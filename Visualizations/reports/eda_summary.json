@@ -1,0 +1,64 @@
+{
+  "train_rows": 22658,
+  "test_rows": 9711,
+  "spam_share_train": 0.4724,
+  "spam_share_by_source": {
+    "0": 0.0031,
+    "1": 0.8845
+  },
+  "median_words": {
+    "legitimate": 187.0,
+    "spam/phishing": 35.0
+  },
+  "mean_words": {
+    "legitimate": 354.4,
+    "spam/phishing": 50.4
+  },
+  "iqr_upper_fence_words": 471.875,
+  "skew_raw": 11.89,
+  "skew_log": 0.18,
+  "corr_with_label": {
+    "word_count_norm": -0.684,
+    "n_urls": -0.146,
+    "n_exclaims": 0.261,
+    "n_digits": -0.299,
+    "upper_ratio": -0.098,
+    "avg_word_len": 0.024,
+    "unique_ratio": 0.482,
+    "is_ceas_source": 0.881
+  },
+  "legit_skewed_terms": [
+    "opensuse",
+    "linux",
+    "perl",
+    "papers",
+    "cheers",
+    "submission",
+    "submissions",
+    "hash",
+    "pages",
+    "spamassassin",
+    "configuration",
+    "workshop",
+    "sponsored",
+    "pdf",
+    "installed"
+  ],
+  "spam_skewed_terms": [
+    "lar",
+    "vacheron",
+    "traditionstreet",
+    "pleasurable",
+    "answerdry",
+    "atches",
+    "herrespect",
+    "cartier",
+    "nline",
+    "vpxl",
+    "vyigra",
+    "enl",
+    "patek",
+    "fident",
+    "iality"
+  ]
+}
