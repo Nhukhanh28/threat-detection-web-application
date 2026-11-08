@@ -27,6 +27,7 @@ PATHS = {
     # --- model folders ---
     "email_distilbert": MODELS / "phishing_email_distilbert_model",
     "sms_distilbert": MODELS / "sms_distilbert_model",
+    "email_models": MODELS / "Phishing_models",
     "sms_models": MODELS / "SMS_models",
     "android_models": MODELS / "android_malware_model",
     "pe_models": MODELS / "basic_malware_model",
