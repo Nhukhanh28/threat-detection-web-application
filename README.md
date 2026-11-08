@@ -50,7 +50,6 @@ Then in VS Code: **File > Open Folder** and choose this folder (the one that con
 |   |-- SMS_models/                        tfidf_vectorizer.pkl, logistic_regression_model.pkl, linear_svc_model.pkl
 |   |-- android_malware_model/             binary_*.pkl, multiclass_rf_model.pkl, count_cols.pkl, ...
 |   `-- basic_malware_model/               binary_xgb_model.pkl, feature_columns.pkl, ...
-`-- Visualizations/            <- figures are saved here automatically by the notebooks
 ```
 > If a file is in the wrong folder, `check_setup.py` prints **[FAIL]** with the exact path expected.
 > Note: the three email baseline `.pkl` files go in `Models/Phishing_models/` (not directly in `Models/`).
@@ -104,7 +103,7 @@ folder itself, so just open the notebook, select the kernel and press **Run All*
 |---|---|---|---|
 | 1 | `Kaggle_Phishing_Email_Processing.ipynb` | Email: cleaning, deduplication, split, EDA | Yes (`Data/raw/CEAS_08.csv`), optional |
 | 2 | `PhuongNguyen-LLMs-DistilBERT-email.ipynb` | Email: TF-IDF baselines + DistilBERT | No |
-| 3 | `NhuKhanh_Baseline_Models.ipynb` | SMS: merging, cleaning, split, EDA (this is the SMS preprocessing notebook) | Yes (2 SMS CSVs), optional |
+| 3 | `NhuKhanh_SMS_Spam_Preprocessing.ipynb` | SMS: merging, cleaning, split, EDA (this is the SMS preprocessing notebook) | Yes (2 SMS CSVs), optional |
 | 4 | `PhuongNguyen-LLMs-DistilBERT-SMS.ipynb` | SMS: TF-IDF classifiers + DistilBERT | No |
 | 5 | `NguyenAnh_Android_Malware_Preprocessing.ipynb` | Android: cleaning, split, TF-IDF, PCA | Yes (`Data/raw/CSV.zip`), optional |
 | 6 | `PhuongNguyen-ML-AndroidMalware.ipynb` | Android: classification + clustering | No |
