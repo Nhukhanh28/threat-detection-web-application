@@ -14,8 +14,8 @@ also supports **Google Colab**: it tries to mount Drive and, if Colab is not ava
 
 ## STEP 1 - Get the project
 ```
-git clone <REPO_URL>
-cd <REPO_FOLDER_NAME>
+git clone https://github.com/COS30049-InnovationProjectHCMC/cos30049-2-sept2026-asm2-group-4.git
+cd cos30049-2-sept2026-asm2-group-4
 ```
 Then in VS Code: **File > Open Folder** and choose this folder (the one that contains this README.md).
 
