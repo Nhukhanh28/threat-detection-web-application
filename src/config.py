@@ -23,7 +23,8 @@ PATHS = {
     "android_train": PROCESSED / "malware" / "android" / "train.csv",
     "android_test": PROCESSED / "malware" / "android" / "test.csv",
     "pe_train": PROCESSED / "malware" / "basic" / "pe_train.csv",
-    "pe_test": PROCESSED / "malware" / "basic" / "pe_test.csv",
+    "pe_test": PROCESSED / "malware" / "basic   " / "pe_test.csv",
+    
     # --- model folders ---
     "email_distilbert": MODELS / "phishing_email_distilbert_model",
     "sms_distilbert": MODELS / "sms_distilbert_model",
