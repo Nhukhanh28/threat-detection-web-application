@@ -103,7 +103,7 @@ folder itself, so just open the notebook, select the kernel and press **Run All*
 |---|---|---|---|
 | 1 | `Kaggle_Phishing_Email_Processing.ipynb` | Email: cleaning, deduplication, split, EDA | Yes (`Data/raw/CEAS_08.csv`), optional |
 | 2 | `PhuongNguyen-LLMs-DistilBERT-email.ipynb` | Email: TF-IDF baselines + DistilBERT | No |
-| 3 | `NhuKhanh_SMS_Spam_Preprocessing` | SMS: merging, cleaning, split, EDA (this is the SMS preprocessing notebook) | Yes (2 SMS CSVs), optional |
+| 3 | `NhuKhanh_SMS_Spam_Preprocessing.ipynb` | SMS: merging, cleaning, split, EDA (this is the SMS preprocessing notebook) | Yes (2 SMS CSVs), optional |
 | 4 | `PhuongNguyen-LLMs-DistilBERT-SMS.ipynb` | SMS: TF-IDF classifiers + DistilBERT | No |
 | 5 | `NguyenAnh_Android_Malware_Preprocessing.ipynb` | Android: cleaning, split, TF-IDF, PCA | Yes (`Data/raw/CSV.zip`), optional |
 | 6 | `PhuongNguyen-ML-AndroidMalware.ipynb` | Android: classification + clustering | No |
