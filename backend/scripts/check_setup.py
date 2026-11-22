@@ -1,4 +1,5 @@
-"""Run this FIRST:  python scripts/check_setup.py
+"""Run this FIRST:  uv run python backend/scripts/check_setup.py
+
 Prints PASS/FAIL for Python version, libraries, and every required file."""
 import sys, importlib
 from pathlib import Path

@@ -1,4 +1,4 @@
-# Teammate checker:  python scripts/test_load_smoke.py
+# Teammate checker:  uv run python backend/scripts/test_load_smoke.py 
 
 import sys
 from pathlib import Path
