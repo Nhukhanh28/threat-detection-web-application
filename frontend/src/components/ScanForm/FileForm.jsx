@@ -14,8 +14,12 @@ import { formatBytes } from '../../validation/rules.js';
 
 const INITIAL = { fileType: '', file: null };
 
-function downloadSample(typeValue) {
-  const blob = new Blob([buildSampleCsv(typeValue)], { type: 'text/csv' });
+async function downloadSample(typeValue) {
+  const base = import.meta.env.VITE_API_URL ?? '/api';
+  const response = await fetch(`${base}/features/${typeValue}`);
+  const data = await response.json();
+  if (!response.ok || !Array.isArray(data?.features)) return;
+  const blob = new Blob([buildSampleCsv(typeValue, data.features)], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

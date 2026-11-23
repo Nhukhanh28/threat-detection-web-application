@@ -6,12 +6,12 @@ Usage in a notebook:   from src.config import PATHS, ROOT
 """
 from pathlib import Path
 
-# Project root = the folder that contains README.md (one level above src/)
+# Backend root = the folder containing this src/ directory.
 ROOT = Path(__file__).resolve().parents[1]
 
-DATA = ROOT / "Data"
+DATA = ROOT / "data"
 PROCESSED = DATA / "processed"
-MODELS = ROOT / "Models"
+MODELS = ROOT / "models"
 FIGURES = ROOT / "Visualizations"
 
 PATHS = {

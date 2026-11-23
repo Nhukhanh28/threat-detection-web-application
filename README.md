@@ -1,16 +1,61 @@
-# React + Vite
+# COS30049 Innovation Project
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Threat-detection project with a FastAPI backend and a React/Vite frontend. The backend classifies email, SMS, Android, and Windows PE inputs and stores prediction history in SQLite.
 
-Currently, two official plugins are available:
+## Prerequisites
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Windows 10/11 with PowerShell
+- Git with Git LFS enabled (the large DistilBERT model weights are stored with LFS)
+- Python 3.12
+- Node.js 20 or newer and npm
 
-## React Compiler
+After cloning, make sure model files are present:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+git lfs install
+git lfs pull
+```
 
-## Expanding the ESLint configuration
+## Start the backend
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+From the repository root, create and activate a dedicated environment, install dependencies, and verify the setup:
+
+```powershell
+py -3.12 -m venv .venv-backend
+.\.venv-backend\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r backend\requirements.txt -r backend\requirements-test.txt
+python backend\scripts\check_setup.py
+Set-Location backend
+python -m uvicorn app.main:app --reload
+```
+
+Keep that terminal open. The API is at <http://127.0.0.1:8000>; interactive documentation is at <http://127.0.0.1:8000/docs>. Stop the server with `Ctrl+C`.
+
+If PowerShell blocks environment activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` in that terminal and activate again.
+
+See [backend/README.md](backend/README.md) for API usage, tests, configuration, model requirements, and troubleshooting.
+
+## Start the frontend
+
+Open a second terminal at the repository root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Use the local URL printed by Vite (normally <http://localhost:5173>). The API's default CORS origin allows this URL.
+
+## Project layout
+
+- `backend/app/` — FastAPI routes, validation, model inference, and history persistence
+- `backend/models/` — model artifacts used by the API
+- `backend/data/` — source and processed datasets used by the notebooks
+- `backend/tests/` — backend API and validation tests
+- `frontend/` — React/Vite web application
+- `notebooks/` — data processing and model development
+- `docs/` — project reports and meeting documents
+
+Do not commit local databases, virtual environments, caches, or credentials. Model weights use Git LFS; dataset/model artifacts are retained because the API and notebooks depend on them.
