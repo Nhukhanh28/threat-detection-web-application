@@ -2,6 +2,28 @@
 
 FastAPI service for email, SMS, Android, and Windows PE threat predictions. It validates requests, runs the configured model ensembles, and stores prediction summaries in a SQLAlchemy-backed history database.
 
+## Quick start
+
+In VS Code, open **Terminal → New Terminal**. From the repository root, activate your backend environment and change to the `backend` directory. Use `.venv-backend` instead if you created the fresh environment in [Install](#install):
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+Set-Location backend
+
+# Start FastAPI with automatic reload when Python files are saved
+python -m uvicorn app.main:app --reload
+```
+
+If your terminal prompt already starts with the environment name and ends in `\backend>`, both setup commands are already done; just run the Uvicorn command.
+
+Leave that terminal running. Open [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) in a browser to try the endpoints. Use a second terminal if you want to run command-line requests while the server is active. Press `Ctrl+C` in the server terminal to stop it. If port 8000 is already in use, stop the other server process or choose another port with `--port 8001`.
+
+The command is `python -m uvicorn app.main:app --reload`:
+
+- `python -m uvicorn` runs Uvicorn using the currently selected Python environment.
+- `app.main:app` means the `app` object in `app/main.py`.
+- `--reload` restarts the development server when source files change. Do not use it for production deployment.
+
 ## Requirements
 
 - Python 3.12 or newer for a fresh environment. Several versions pinned in `requirements.txt` require Python 3.12+.
@@ -40,6 +62,22 @@ python -m uvicorn app.main:app --reload
 ```
 
 The server listens at `http://127.0.0.1:8000`. Keep the terminal open while using the API. Stop the server with `Ctrl+C`.
+
+To check that the server responds, use `/api/health`:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/health
+```
+
+To send a sample SMS request from PowerShell:
+
+```powershell
+Invoke-RestMethod `
+  -Method Post `
+  -Uri http://127.0.0.1:8000/api/predict/sms `
+  -ContentType "application/json" `
+  -Body '{"text":"Your package is waiting. Follow this link to reschedule."}'
+```
 
 ## Interactive API documentation
 
@@ -139,6 +177,34 @@ Keep local model artifacts and databases in their expected locations, and do not
 - `app/db.py` and `app/orm.py`: database engine, request sessions, and SQLAlchemy scan-history model.
 - `models/`: local serialized model artifacts.
 - `tests/`: API and schema tests.
+
+## Where to write backend code
+
+When adding or changing functionality, keep each layer in its usual place:
+
+1. **Request/response shape:** add or update a Pydantic model in `app/schemas.py`. FastAPI uses it to validate JSON and document the endpoint.
+2. **Business or model logic:** put preprocessing and inference in `app/services/`. Keep model loading/inference out of the route handler.
+3. **HTTP endpoint:** add the route to the relevant file in `app/routers/`. Use `APIRouter`, declare the HTTP method/path, accept the schema as a parameter, and return the documented response shape.
+4. **Register a new router:** if you created a new router file, include its router in `app/main.py` with `app.include_router(...)`.
+5. **Test it:** add focused tests in `tests/`. Use the test client's in-memory database and mock expensive model inference for predictable API tests.
+6. **Run and try it:** start Uvicorn with `--reload`, then use Swagger UI's **Try it out** or the PowerShell request example above.
+
+For example, the existing SMS route is in `app/routers/predict.py`, its input model is `TextInput` in `app/schemas.py`, and inference is delegated to the text service in `app/services/text_llm_service.py`. The `app` object includes that router from `app/main.py`.
+
+Here is the shape of a small read-only route. It is an example only; do not add it unless you want an `/api/example` endpoint:
+
+```python
+from fastapi import APIRouter
+
+router = APIRouter(prefix="/api/example", tags=["example"])
+
+
+@router.get("")
+def read_example():
+    return {"message": "Hello from FastAPI"}
+```
+
+Save a new router in `app/routers/`, then import and register `router` in `app/main.py` with `app.include_router(router)`. For a route that accepts JSON, define a Pydantic request model in `app/schemas.py` and use it as the route function's body parameter. Put reusable processing in a service, and add tests for both valid and invalid requests.
 
 ## Testing
 
