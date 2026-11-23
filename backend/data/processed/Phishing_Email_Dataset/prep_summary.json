@@ -1,0 +1,14 @@
+{
+  "raw_rows": 39154,
+  "raw_spam_share": 0.5578,
+  "after_dropna": 39154,
+  "after_empty_removed": 39154,
+  "label_conflicts_dropped": 0,
+  "after_dedup": 32791,
+  "exceed_256_tokens_count": 13115,
+  "exceed_256_tokens_pct": 40.0,
+  "train_rows": 22953,
+  "test_rows": 9838,
+  "train_spam_share": 0.478,
+  "test_spam_share": 0.478
+}

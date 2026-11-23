@@ -1,0 +1,84 @@
+import math
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+class TextInput(BaseModel):
+    """SMS input."""
+
+    text: str = Field(min_length=1, max_length=10000)
+
+    @field_validator("text")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Text must not be blank")
+        return v
+
+
+class EmailInput(BaseModel):
+    subject: str = Field("", max_length=1000)
+    body: str = Field("", max_length=50000)
+
+    @model_validator(mode="after")
+    def not_empty(self):
+        self.subject = self.subject.strip()
+        self.body = self.body.strip()
+        if not (self.subject or self.body):
+            raise ValueError("Provide an email subject or body")
+        return self
+
+
+class FeatureInput(BaseModel):
+    """Malware input: {feature_name: count}. Missing features default to 0."""
+
+    features: dict[str, float] = Field(min_length=1, max_length=2000)
+
+    @field_validator("features")
+    @classmethod
+    def valid_values(cls, v: dict[str, float]) -> dict[str, float]:
+        bad = [k for k, x in v.items() if x < 0 or not math.isfinite(x)]
+        if bad:
+            raise ValueError(f"Values must be finite and non-negative: {bad[:5]}")
+        return v
+
+
+class ModelVote(BaseModel):
+    key: str
+    name: str
+    weight: float
+    label: str
+    threat_score: float
+
+
+class PredictionResponse(BaseModel):
+    id: int
+    channel: str
+    label: str
+    confidence: float
+    threat_score: float
+    trust_score: int  # 0-100, higher means safer
+    action_status: str  # AUTOMATED_PASS / AUTOMATED_BLOCK / FLAGGED_FOR_HUMAN_REVIEW
+    models_agree: bool
+    models: list[ModelVote]
+    class_probabilities: dict[str, float]
+
+
+class MalwareResponse(PredictionResponse):
+    category: str | None = None
+    category_probabilities: dict[str, float] | None = None
+    unknown_features: list[str] = []
+
+
+class ScanOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    channel: str
+    input_preview: str
+    label: str
+    confidence: float
+    threat_score: float
+    created_at: datetime
