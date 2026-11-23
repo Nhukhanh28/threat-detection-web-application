@@ -24,7 +24,7 @@ ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",
 CONFIDENCE_THRESHOLD = 0.85
 
 # Tokeniser limits for DistilBERT inference
-MAX_TOKENS = {"email": 256, "sms": 128}
+MAX_TOKENS = {"email": 512, "sms": 128}
 
 # Each channel combines two models by weighted soft voting. Weights are normalised
 # over the members that actually load. Available keys per channel:

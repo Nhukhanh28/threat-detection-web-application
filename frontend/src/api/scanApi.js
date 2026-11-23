@@ -1,21 +1,14 @@
-// Backend contract (adjust to your server):
-//   POST {API}/scan/email  JSON  { subject, body, sender, receivedAt }
-//   POST {API}/scan/sms    JSON  { message, sender, receivedAt }
-//   POST {API}/scan/file   multipart  fileType = "android" | "pe", file
-//   200 -> JSON result.   400/422 -> { message?, errors?: { fieldName: "message" } }
 // The server must re-validate everything; client checks are only for convenience.
 
-const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, ''); 
+const API_BASE = (import.meta.env?.VITE_API_URL ?? '').replace(/\/$/, '');
 const TIMEOUT_MS = 15000;
+const FILE_TIMEOUT_MS = 60000;
 
 const ENDPOINTS = {
   email: '/api/predict/email',
   sms: '/api/predict/sms',
-  android: '/api/predict/android',
-  pe: '/api/predict/pe',
+  file: '/api/predict/pe/file',
 };
-
-const FIELD_ALIASES = { receivedAt: 'receivedDate', text: 'message' }; // server name -> form field name
 
 export class ScanError extends Error {
   constructor(message, { kind = 'unknown', status = null, fieldErrors = null } = {}) {
@@ -28,58 +21,34 @@ export class ScanError extends Error {
 }
 
 function buildRequest(kind, payload) {
-  const endpoint = ENDPOINTS[kind];
-  if (!endpoint) {
-    throw new ScanError(`Unknown scan type: "${String(kind)}"`, { kind: 'unknown' });
+  if (kind === 'file') {
+    const body = new FormData();
+    body.append('file', payload.file);
+    if (payload.sender) body.append('sender', payload.sender);
+    if (payload.receivedAt) body.append('receivedAt', payload.receivedAt);
+    return { endpoint: ENDPOINTS.file, options: { body } }; // browser supplies the multipart boundary
   }
 
   if (kind === 'email') {
     return {
-      endpoint,
+      endpoint: ENDPOINTS.email,
       options: {
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subject: payload.subject ?? '',
-          body: payload.body,
-        }),
+        body: JSON.stringify({ subject: payload.subject, body: payload.body }),
       },
     };
   }
 
   if (kind === 'sms') {
     return {
-      endpoint,
+      endpoint: ENDPOINTS.sms,
       options: {
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: payload.message,
-        }),
+        body: JSON.stringify({ text: payload.message }),
       },
     };
   }
-
-  if (kind === 'android' || kind === 'pe') {
-    const body =
-      payload && typeof payload === 'object' && 'features' in payload
-        ? payload
-        : { features: payload };
-
-    return {
-      endpoint,
-      options: {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      },
-    };
-  }
-
-  return {
-    endpoint,
-    options: {
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    },
-  };
+  throw new ScanError('Unsupported scan type.', { kind: 'validation' });
 }
 
 async function readJson(response) {
@@ -124,7 +93,7 @@ async function handleResponse(response) {
   throw new ScanError('The server had a problem. Please try again shortly.', { kind: 'server', status });
 }
 
-export async function submitScan(kind, payload, { timeoutMs = TIMEOUT_MS } = {}) {
+export async function submitScan(kind, payload, { timeoutMs = kind === 'file' ? FILE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

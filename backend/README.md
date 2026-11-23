@@ -98,6 +98,7 @@ In Swagger UI, expand an endpoint, select **Try it out**, enter the JSON request
 | `POST` | `/api/predict/sms` | Classify an SMS |
 | `POST` | `/api/predict/android` | Classify Android malware features |
 | `POST` | `/api/predict/pe` | Classify Windows PE features |
+| `POST` | `/api/predict/pe/file` | Upload and statically classify a Windows `.exe` |
 | `GET` | `/api/features/{channel}` | List loaded feature names for `android` or `pe` |
 | `GET` | `/api/history` | List recent prediction records |
 | `GET` | `/api/history/stats` | Count history records by channel and label |
@@ -133,6 +134,8 @@ Malware endpoints expect a non-empty `features` object whose keys are model feat
 ```
 
 The feature object is limited to 2,000 entries. Unknown names are returned in `unknown_features` when at least one submitted name is recognized; if none match the model, the request fails with `422`.
+
+The executable endpoint accepts multipart form data with a `file` field containing a Windows `.exe`. It enforces a 25 MB limit, extracts the PE import-table features expected by the existing model, and does not execute or retain the uploaded bytes. Optional `sender` and `receivedAt` fields are recorded as scan-history context; they are not model inputs. Invalid PE files and files with no imports recognized by the current model are rejected.
 
 ### Prediction response
 
