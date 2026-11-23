@@ -1,7 +1,9 @@
 import { useId, useRef, useState } from 'react';
 import { formatBytes } from '../../validation/rules.js';
 
-export default function FileField({ label, name, value, error, onChange, onBlur, inputRef, accept, hint }) {
+export default function FileField({
+  label, name, value, error, onChange, onBlur, inputRef, accept, hint, dropText, subHint,
+}) {
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
@@ -60,7 +62,7 @@ export default function FileField({ label, name, value, error, onChange, onBlur,
           <path d="M15 31a9 9 0 0 1-1-18 12 12 0 0 1 23 3 8 8 0 0 1-1 16" />
           <path d="M24 39V23m-7 7 7-7 7 7" />
         </svg>
-        <strong>Drag and drop an executable here</strong>
+        <strong>{dropText ?? 'Drag and drop a file here'}</strong>
         <span>or</span>
         <button
           type="button"
@@ -72,7 +74,7 @@ export default function FileField({ label, name, value, error, onChange, onBlur,
         >
           click to browse
         </button>
-        <span className="field__hint">Windows executable (.exe)</span>
+        {subHint && <span className="field__hint">{subHint}</span>}
       </div>
       {value && (
         <div className="file-row file-row__selected">

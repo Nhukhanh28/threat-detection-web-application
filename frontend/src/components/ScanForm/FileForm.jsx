@@ -11,6 +11,7 @@ const INITIAL = { file: null, sender: '', receivedAt: '' };
 const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
   const form = useFormValidation(fileSchema, INITIAL);
   const { clearErrors, setFieldErrors } = form;
+  const maxFileSize = formatBytes(MAX_FILE_BYTES);
 
   useImperativeHandle(ref, () => ({ clearErrors, setFieldErrors }), [clearErrors, setFieldErrors]);
 
@@ -29,9 +30,11 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
   return (
     <form noValidate onSubmit={handleSubmit} className="scan-form__form">
       <FileField
-        label="File Upload"
+        label="Malware file or feature data"
         accept={ALLOWED_EXTENSIONS.join(',')}
-        hint={`Windows executable (.exe), up to ${formatBytes(MAX_FILE_BYTES)}. The file is inspected statically and never executed.`}
+        dropText="Drop a Windows executable or feature file here"
+        subHint="EXE files use the PE model. CSV/JSON model selection is automatic from feature names."
+        hint={`Maximum file size: ${maxFileSize}. CSV needs a header and one data row; JSON uses {"features": {...}}. Raw APK, PDF, DOC, XLS, and ZIP files are not supported.`}
         {...form.getFieldProps('file')}
       />
       <div className="row">
@@ -49,7 +52,7 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
         />
       </div>
       <FormFooter
-        info="We'll inspect the executable's Windows API imports for potential malware. The file is never executed."
+        info="The backend routes EXE files to the PE model and matches CSV/JSON feature names to the Android or PE model. It rejects ambiguous feature sets rather than guessing."
         isSubmitting={isSubmitting}
       />
     </form>

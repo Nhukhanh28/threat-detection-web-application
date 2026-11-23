@@ -7,7 +7,6 @@ const FILE_TIMEOUT_MS = 60000;
 const ENDPOINTS = {
   email: '/api/predict/email',
   sms: '/api/predict/sms',
-  file: '/api/predict/pe/file',
 };
 
 export class ScanError extends Error {
@@ -21,12 +20,12 @@ export class ScanError extends Error {
 }
 
 function buildRequest(kind, payload) {
-  if (kind === 'file') {
+  if (kind === 'malware') {
     const body = new FormData();
     body.append('file', payload.file);
     if (payload.sender) body.append('sender', payload.sender);
     if (payload.receivedAt) body.append('receivedAt', payload.receivedAt);
-    return { endpoint: ENDPOINTS.file, options: { body } }; // browser supplies the multipart boundary
+    return { endpoint: '/api/predict/malware/file', options: { body } };
   }
   if (kind === 'email') {
     return {
@@ -91,7 +90,7 @@ async function handleResponse(response) {
   throw new ScanError('The server had a problem. Please try again shortly.', { kind: 'server', status });
 }
 
-export async function submitScan(kind, payload, { timeoutMs = kind === 'file' ? FILE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
+export async function submitScan(kind, payload, { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

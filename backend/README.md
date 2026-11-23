@@ -96,9 +96,7 @@ In Swagger UI, expand an endpoint, select **Try it out**, enter the JSON request
 | `GET` | `/api/health` | API status, configured ensembles, and model members that loaded |
 | `POST` | `/api/predict/email` | Classify an email |
 | `POST` | `/api/predict/sms` | Classify an SMS |
-| `POST` | `/api/predict/android` | Classify Android malware features |
-| `POST` | `/api/predict/pe` | Classify Windows PE features |
-| `POST` | `/api/predict/pe/file` | Upload and statically classify a Windows `.exe` |
+| `POST` | `/api/predict/malware/file` | Automatically classify a PE `.exe` or Android/PE CSV/JSON feature file |
 | `GET` | `/api/features/{channel}` | List loaded feature names for `android` or `pe` |
 | `GET` | `/api/history` | List recent prediction records |
 | `GET` | `/api/history/stats` | Count history records by channel and label |
@@ -135,13 +133,21 @@ Malware endpoints expect a non-empty `features` object whose keys are model feat
 
 The feature object is limited to 2,000 entries. Unknown names are returned in `unknown_features` when at least one submitted name is recognized; if none match the model, the request fails with `422`.
 
-The executable endpoint accepts multipart form data with a `file` field containing a Windows `.exe`. It enforces a 25 MB limit, extracts the PE import-table features expected by the existing model, and does not execute or retain the uploaded bytes. Optional `sender` and `receivedAt` fields are recorded as scan-history context; they are not model inputs. Invalid PE files and files with no imports recognized by the current model are rejected.
+The single malware file endpoint accepts multipart form data with a `file` field. The backend identifies the model automatically; callers do not select a channel:
+
+- A PE `.exe` is routed to the PE model and inspected statically: the backend extracts PE import-table features. It does not execute or retain the uploaded bytes. Invalid PE files and files with no recognized imports are rejected.
+- A CSV or JSON feature file is routed by comparing its feature names with the loaded Android and PE model schemas. CSV must be UTF-8, have a header and exactly one data row; non-model columns (such as labels or metadata) are ignored. JSON uses `{"features": {"feature_name": 1}}`.
+- If feature names match both models equally, or match neither model, the request is rejected rather than guessing. The prediction response's `channel` identifies which model was used.
+- Android input is a feature vector, not an APK. Raw `.apk` files are not supported because the current Android model has no APK feature extractor.
+- PDF, DOC, XLS, and ZIP uploads are not supported by these malware models.
+
+All uploads have a 25 MB limit. Optional `sender` and `receivedAt` fields are recorded as scan-history context; they are not model inputs. Older per-channel JSON prediction routes remain available for compatibility but are hidden from Swagger UI.
 
 ### Prediction response
 
-Successful predictions include the stored history `id`, channel, label, confidence and threat scores, trust score, automated action, model votes, and class probabilities. Malware responses can also include a category and unknown feature names.
+Successful predictions include the stored history `id`, channel, label, confidence and threat scores, trust score, automated action, model votes, and class probabilities. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
 
-`trust_score` is on a 0–100 scale, with higher meaning safer. The confidence review threshold is configured in `app/config.py` (currently `0.85`); lower-confidence results can be flagged for human review.
+`trust_score` is on a 0–100 scale, with higher meaning safer. PE malware scoring uses a `0.70` malware threshold, while the `0.85` confidence threshold controls whether the result is automatically passed/blocked or sent for human review. The malware threshold is configured in `app/config.py`.
 
 The `action_status` is one of `AUTOMATED_PASS`, `AUTOMATED_BLOCK`, or `FLAGGED_FOR_HUMAN_REVIEW`. Treat model output as a detection result for review, not as a guarantee that a message or file is safe.
 
@@ -168,6 +174,7 @@ Model files are local artifacts under `models/`. If an artifact is missing or ca
 - **CORS:** `ALLOWED_ORIGINS` is a comma-separated environment variable; it defaults to `http://localhost:5173`.
 - **Model paths, ensemble weights, and confidence threshold:** configured in `app/config.py`.
 - **Input and response validation:** defined in `app/schemas.py`.
+- **PE model training:** run `python scripts/train_pe_model.py` from `backend`. It fits the current import-feature schema from `data/processed/malware/basic/pe_train.csv`, validates the chosen threshold on a stratified validation split, reports metrics on `pe_test.csv`, and saves the XGBoost model and matching feature columns under `models/basic_malware_model/`.
 
 Keep local model artifacts and databases in their expected locations, and do not commit credentials or private data.
 

@@ -75,11 +75,13 @@ test('file basic rules', () => {
   assert.equal(maxFileSize(10)(new File(['x'.repeat(10)], 'a.exe')), null);
 });
 
-test('executable file schema validates the upload and optional context', async () => {
-  assert.match(await firstError(fileSchema.file, null), /Choose an executable/);
-  assert.match(await firstError(fileSchema.file, new File(['x'], 'notes.pdf')), /\.exe/);
+test('malware file schema validates supported formats and optional context', async () => {
+  assert.match(await firstError(fileSchema.file, null), /Choose a file/);
+  assert.match(await firstError(fileSchema.file, new File(['x'], 'notes.pdf')), /Windows executable.*CSV\/JSON/);
   assert.match(await firstError(fileSchema.file, new File([], 'empty.exe')), /empty/);
   assert.equal(await firstError(fileSchema.file, new File(['MZ'], 'sample.exe')), null);
+  assert.equal(await firstError(fileSchema.file, new File(['x'], 'features.csv')), null);
+  assert.equal(await firstError(fileSchema.file, new File(['{}'], 'features.json')), null);
   assert.equal(MAX_FILE_BYTES, 25 * 1024 * 1024);
   assert.equal(await firstError(fileSchema.sender, 'sender@example.com'), null);
   assert.ok(await firstError(fileSchema.sender, 'x'.repeat(255)));

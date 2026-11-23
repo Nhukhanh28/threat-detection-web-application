@@ -9,7 +9,7 @@ import './ScanForm.css';
 const TABS = [
   { id: 'email', label: 'Email', Form: EmailForm },
   { id: 'sms', label: 'SMS', Form: SmsForm },
-  { id: 'file', label: 'File', Form: FileForm },
+  { id: 'malware', label: 'Malware', Form: FileForm },
 ];
 
 // Holds the active tab, submit state and server errors.
@@ -20,7 +20,7 @@ export default function ScanForm({ onResult }) {
   const [serverError, setServerError] = useState(null);
 
   const submittingRef = useRef(false); // blocks rapid double-clicks before state updates
-  const formRefs = { email: useRef(null), sms: useRef(null), file: useRef(null) };
+  const formRefs = { email: useRef(null), sms: useRef(null), malware: useRef(null) };
 
   function switchTab(id) {
     if (id === activeTab) return;
