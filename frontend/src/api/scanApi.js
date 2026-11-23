@@ -5,11 +5,17 @@
 //   200 -> JSON result.   400/422 -> { message?, errors?: { fieldName: "message" } }
 // The server must re-validate everything; client checks are only for convenience.
 
-const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, ''); 
 const TIMEOUT_MS = 15000;
 
-const ENDPOINTS = { email: '/scan/email', sms: '/scan/sms', file: '/scan/file' };
-const FIELD_ALIASES = { receivedAt: 'receivedDate' }; // server name -> form field name
+const ENDPOINTS = {
+  email: '/api/predict/email',
+  sms: '/api/predict/sms',
+  android: '/api/predict/android',
+  pe: '/api/predict/pe',
+};
+
+const FIELD_ALIASES = { receivedAt: 'receivedDate', text: 'message' }; // server name -> form field name
 
 export class ScanError extends Error {
   constructor(message, { kind = 'unknown', status = null, fieldErrors = null } = {}) {
@@ -27,6 +33,23 @@ function buildRequest(kind, payload) {
     body.append('fileType', payload.fileType);
     body.append('file', payload.file);
     return { body }; // no Content-Type header: the browser adds the multipart boundary
+  }
+  if (kind === 'email') {
+    return {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        subject: payload.subject,
+        body: payload.body,
+      }),
+    };
+  }
+  if (kind === 'sms') {
+    return {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: payload.message,
+      }),
+    };
   }
   return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
 }
