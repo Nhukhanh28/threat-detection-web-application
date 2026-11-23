@@ -28,30 +28,58 @@ export class ScanError extends Error {
 }
 
 function buildRequest(kind, payload) {
-  if (kind === 'file') {
-    const body = new FormData();
-    body.append('fileType', payload.fileType);
-    body.append('file', payload.file);
-    return { body }; // no Content-Type header: the browser adds the multipart boundary
+  const endpoint = ENDPOINTS[kind];
+  if (!endpoint) {
+    throw new ScanError(`Unknown scan type: "${String(kind)}"`, { kind: 'unknown' });
   }
+
   if (kind === 'email') {
     return {
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        subject: payload.subject,
-        body: payload.body,
-      }),
+      endpoint,
+      options: {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: payload.subject ?? '',
+          body: payload.body,
+        }),
+      },
     };
   }
+
   if (kind === 'sms') {
     return {
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: payload.message,
-      }),
+      endpoint,
+      options: {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: payload.message,
+        }),
+      },
     };
   }
-  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+
+  if (kind === 'android' || kind === 'pe') {
+    const body =
+      payload && typeof payload === 'object' && 'features' in payload
+        ? payload
+        : { features: payload };
+
+    return {
+      endpoint,
+      options: {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+    };
+  }
+
+  return {
+    endpoint,
+    options: {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  };
 }
 
 async function readJson(response) {
