@@ -1,7 +1,21 @@
-const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
+// Backend contract (adjust to your server):
+//   POST {API}/scan/email  JSON  { subject, body, sender, receivedAt }
+//   POST {API}/scan/sms    JSON  { message, sender, receivedAt }
+//   POST {API}/scan/file   multipart  fileType = "android" | "pe", file
+//   200 -> JSON result.   400/422 -> { message?, errors?: { fieldName: "message" } }
+// The server must re-validate everything; client checks are only for convenience.
+
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, ''); 
 const TIMEOUT_MS = 15000;
 
-const ENDPOINTS = { email: '/predict/email', sms: '/predict/sms' };
+const ENDPOINTS = {
+  email: '/api/predict/email',
+  sms: '/api/predict/sms',
+  android: '/api/predict/android',
+  pe: '/api/predict/pe',
+};
+
+const FIELD_ALIASES = { receivedAt: 'receivedDate', text: 'message' }; // server name -> form field name
 
 export class ScanError extends Error {
   constructor(message, { kind = 'unknown', status = null, fieldErrors = null } = {}) {
@@ -13,76 +27,31 @@ export class ScanError extends Error {
   }
 }
 
-async function getFeatureNames(fileType) {
-  const response = await fetch(API_BASE + `/features/${fileType}`);
-  const data = await readJson(response);
-  if (!response.ok || !Array.isArray(data?.features)) {
-    throw new ScanError('Could not load the feature schema for this file type.', { kind: 'server', status: response.status });
+function buildRequest(kind, payload) {
+  if (kind === 'file') {
+    const body = new FormData();
+    body.append('fileType', payload.fileType);
+    body.append('file', payload.file);
+    return { body }; // no Content-Type header: the browser adds the multipart boundary
   }
-  return data.features;
-}
-
-function parseCsv(text) {
-  const rows = text
-    .split(/\r?\n/)
-    .filter((line) => line.trim() !== '')
-    .map((line) => line.split(',').map((cell) => cell.trim()));
-  if (rows.length === 0) throw new Error('The file has no data.');
-
-  const hasHeader = rows[0].some((cell) => cell !== '' && Number.isNaN(Number(cell)));
-  const header = hasHeader ? rows[0] : null;
-  const data = hasHeader ? rows.slice(1) : rows;
-  if (data.length === 0) throw new Error('The file has a header but no data rows.');
-  return { header, row: data[0] };
-}
-
-async function buildFileFeatures(payload) {
-  const names = await getFeatureNames(payload.fileType);
-  const text = await payload.file.text();
-
-  if (payload.file.name.toLowerCase().endsWith('.json')) {
-    const data = JSON.parse(text);
-    const item = Array.isArray(data) ? (data.length > 0 ? data[0] : null) : data;
-    if (item && typeof item === 'object' && !Array.isArray(item) && !Object.keys(item).every((key) => /^-?\d+$/.test(key))) {
-      return { features: Object.fromEntries(Object.entries(item).map(([key, value]) => [key, Number(value)])) };
-    }
-    const values = Array.isArray(item) ? item : Object.values(item ?? {});
-    if (values.length !== names.length && values.length > names.length) {
-      throw new Error(`This file contains too many features (maximum ${names.length}).`);
-    }
-    return { features: Object.fromEntries(names.slice(0, values.length).map((name, index) => [name, Number(values[index])])) };
-  }
-
-  const { header, row } = parseCsv(text);
-  if (header && header.every((name) => names.includes(name))) {
-    return { features: Object.fromEntries(header.map((name, index) => [name, Number(row[index])])) };
-  }
-  if (row.length > names.length) throw new Error(`This file contains too many features (maximum ${names.length}).`);
-  return { features: Object.fromEntries(names.slice(0, row.length).map((name, index) => [name, Number(row[index])])) };
-}
-
-async function buildRequest(kind, payload) {
-  try {
-    let body;
-    if (kind === 'email') {
-      body = { subject: payload.subject, body: payload.body };
-    } else if (kind === 'sms') {
-      body = { text: payload.message };
-    } else if (kind === 'file') {
-      body = await buildFileFeatures(payload);
-    } else {
-      throw new ScanError(`Unknown scan type: ${kind}`);
-    }
+  if (kind === 'email') {
     return {
-      endpoint: kind === 'file' ? `/predict/${payload.fileType}` : ENDPOINTS[kind],
-      options: { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        subject: payload.subject,
+        body: payload.body,
+      }),
     };
-  } catch (err) {
-    if (err instanceof ScanError) throw err;
-    throw new ScanError(err instanceof Error ? err.message : 'Could not read the feature file.', {
-      kind: 'validation',
-    });
   }
+  if (kind === 'sms') {
+    return {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: payload.message,
+      }),
+    };
+  }
+  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
 }
 
 async function readJson(response) {
