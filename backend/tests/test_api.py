@@ -46,3 +46,70 @@ def test_sms_prediction_rejects_blank_text(client):
     response = client.post("/api/predict/sms", json={"text": "   "})
 
     assert response.status_code == 422
+
+
+def test_pe_executable_upload_is_extracted_scored_and_saved(client, monkeypatch):
+    from app.services.malware_service import malware_ml_service
+
+    features = {"GetProcAddress": 1.0, "CreateFileW": 0.0}
+    result = prediction_result()
+    result.update(channel="pe", label="malware", class_probabilities={"benign": 0.06, "malware": 0.94})
+
+    def extract(content):
+        assert content == b"MZtest executable"
+        return features
+
+    def predict(submitted):
+        assert submitted == features
+        return result
+
+    monkeypatch.setattr(malware_ml_service, "extract_pe_features", extract)
+    monkeypatch.setattr(malware_ml_service, "predict_pe", predict)
+
+    response = client.post(
+        "/api/predict/pe/file",
+        files={"file": ("sample.exe", b"MZtest executable", "application/octet-stream")},
+        data={"sender": "sender@example.com", "receivedAt": "2026-10-06T10:24"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["channel"] == "pe"
+    assert response.json()["label"] == "malware"
+    history = client.get("/api/history", params={"channel": "pe"})
+    assert history.status_code == 200
+    assert history.json()[0]["input_preview"] == (
+        "File: sample.exe | Sender: sender@example.com | Received: 2026-10-06T10:24"
+    )
+
+
+def test_pe_executable_upload_rejects_non_exe_extension(client):
+    response = client.post(
+        "/api/predict/pe/file",
+        files={"file": ("document.pdf", b"MZtest", "application/octet-stream")},
+    )
+
+    assert response.status_code == 422
+
+
+def test_pe_executable_upload_enforces_size_limit(client, monkeypatch):
+    from app.routers import malware
+
+    monkeypatch.setattr(malware, "MAX_PE_FILE_BYTES", 4)
+    response = client.post(
+        "/api/predict/pe/file",
+        files={"file": ("large.exe", b"MZ123", "application/octet-stream")},
+    )
+
+    assert response.status_code == 413
+
+
+def test_pe_executable_upload_rejects_invalid_pe(client, monkeypatch):
+    from app.services.malware_service import malware_ml_service
+
+    monkeypatch.setattr(malware_ml_service, "columns", {"pe": ["GetProcAddress"]})
+    response = client.post(
+        "/api/predict/pe/file",
+        files={"file": ("invalid.exe", b"not a PE file", "application/octet-stream")},
+    )
+
+    assert response.status_code == 422
