@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 class TextInput(BaseModel):
     """SMS input."""
+    model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1, max_length=10000)
 
@@ -19,6 +20,8 @@ class TextInput(BaseModel):
 
 
 class EmailInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     subject: str = Field("", max_length=1000)
     body: str = Field("", max_length=50000)
 
@@ -33,6 +36,7 @@ class EmailInput(BaseModel):
 
 class FeatureInput(BaseModel):
     """Malware input: {feature_name: count}. Missing features default to 0."""
+    model_config = ConfigDict(extra="forbid")
 
     features: dict[str, float] = Field(min_length=1, max_length=2000)
 

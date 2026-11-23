@@ -1,31 +1,105 @@
-"""Run this FIRST:  uv run python backend/scripts/check_setup.py
-
-Prints PASS/FAIL for Python version, libraries, and every required file."""
-import sys, importlib
+"""Check the Python environment and model artifacts required by the API."""
+import importlib
+import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.config import PATHS
 
-fails = 0
-print(f"Python {sys.version.split()[0]}")
-if not ((3, 10) <= sys.version_info[:2] < (3, 13)):
-    print("  [WARN] Python 3.10 or 3.11 is recommended."); 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_DIR))
 
-for lib in ["pandas","numpy","sklearn","xgboost","joblib","matplotlib","seaborn","torch","transformers","datasets","accelerate","evaluate","nbformat"]:
-    try:
-        m = importlib.import_module(lib)
-        print(f"  [PASS] {lib} {getattr(m,'__version__','')}")
-    except ImportError:
-        print(f"  [FAIL] {lib} is not installed -> redo README Step 3"); fails += 1
+from app.config import PATHS  # noqa: E402
 
-print("\nRequired files:")
-for name, p in PATHS.items():
-    if p.is_dir():
-        ok = any(f.name != ".gitkeep" for f in p.iterdir())  # folder must hold real files
+
+REQUIRED_MODULES = (
+    "fastapi",
+    "uvicorn",
+    "sqlalchemy",
+    "numpy",
+    "pandas",
+    "sklearn",
+    "xgboost",
+    "joblib",
+    "torch",
+    "transformers",
+)
+
+REQUIRED_FILES = {
+    "email_classical": (
+        "tfidf_vectorizer.pkl",
+        "logistic_regression_model.pkl",
+    ),
+    "email_distilbert": (
+        "config.json",
+        "model.safetensors",
+        "tokenizer.json",
+        "tokenizer_config.json",
+    ),
+    "sms_classical": (
+        "tfidf_vectorizer.pkl",
+        "linear_svc_model.pkl",
+    ),
+    "sms_distilbert": (
+        "config.json",
+        "model.safetensors",
+        "tokenizer.json",
+        "tokenizer_config.json",
+    ),
+    "android": (
+        "count_cols.pkl",
+        "binary_xgb_model.pkl",
+        "binary_rf_model.pkl",
+    ),
+    "pe": (
+        "feature_columns.pkl",
+        "binary_xgb_model.pkl",
+        "binary_rf_model.pkl",
+    ),
+}
+
+
+def main() -> int:
+    failures = 0
+    print(f"Python {sys.version.split()[0]}")
+    if sys.version_info < (3, 12):
+        print("  [FAIL] Python 3.12 or newer is required.")
+        failures += 1
     else:
-        ok = p.is_file()
-    print(f"  [{'PASS' if ok else 'FAIL'}] {name}: {p}")
-    fails += 0 if ok else 1
+        print("  [PASS] Python version")
 
-print("\nRESULT:", "ALL GOOD" if fails == 0 else f"{fails} problem(s) - fix the FAIL lines above")
-sys.exit(1 if fails else 0)
+    print("\nRequired packages:")
+    for module_name in REQUIRED_MODULES:
+        try:
+            module = importlib.import_module(module_name)
+        except (ImportError, OSError) as exc:
+            print(f"  [FAIL] {module_name}: {exc}")
+            failures += 1
+        else:
+            version = getattr(module, "__version__", "installed")
+            print(f"  [PASS] {module_name} {version}")
+
+    print("\nRequired model files:")
+    for path_key, filenames in REQUIRED_FILES.items():
+        missing = []
+        for name in filenames:
+            path = PATHS[path_key] / name
+            if not path.is_file():
+                missing.append(name)
+            elif path.suffix in {".safetensors", ".bin"}:
+                with path.open("rb") as model_file:
+                    if model_file.read(128).startswith(b"version https://git-lfs.github.com/spec/v1"):
+                        missing.append(f"{name} (Git LFS pointer; run git lfs pull)")
+        if missing:
+            print(f"  [FAIL] {path_key}: {', '.join(missing)}")
+            failures += len(missing)
+        else:
+            print(f"  [PASS] {path_key}: {PATHS[path_key]}")
+
+    if failures:
+        print(f"\nSetup check failed: {failures} problem(s). See the setup instructions in README.md.")
+        return 1
+
+    print("\nSetup check passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

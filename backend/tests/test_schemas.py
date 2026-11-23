@@ -28,3 +28,8 @@ def test_email_input_rejects_empty_email():
 def test_feature_input_rejects_negative_counts():
     with pytest.raises(ValidationError):
         FeatureInput(features={"open": -1})
+
+
+def test_text_input_rejects_unknown_fields():
+    with pytest.raises(ValidationError):
+        TextInput(text="hello", sender="+84 90")

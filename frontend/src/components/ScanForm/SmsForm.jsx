@@ -1,12 +1,10 @@
 import { forwardRef, useImperativeHandle } from 'react';
-import TextField from '../fields/TextField.jsx';
 import TextAreaField from '../fields/TextAreaField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { smsSchema, SMS_LIMITS } from '../../validation/smsSchema.js';
-import { nowForDateInput } from '../../validation/rules.js';
 
-const INITIAL = { message: '', sender: '', receivedDate: '' };
+const INITIAL = { message: '' };
 
 const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
   const form = useFormValidation(smsSchema, INITIAL);
@@ -21,8 +19,6 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
     if (!valid) return;
     onScan({
       message: values.message.trim(),
-      sender: values.sender.trim(),
-      receivedAt: values.receivedDate ? new Date(values.receivedDate).toISOString() : null,
     });
   }
 
@@ -36,18 +32,8 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
         warnMessage="Long message: only the first part is analysed."
         {...form.getFieldProps('message')}
       />
-      <div className="row">
-        <TextField label="Sender" optional placeholder="e.g. +84 90 123 4567" {...form.getFieldProps('sender')} />
-        <TextField
-          label="Received date"
-          optional
-          type="datetime-local"
-          max={nowForDateInput()}
-          {...form.getFieldProps('receivedDate')}
-        />
-      </div>
       <FormFooter
-        info="We'll analyze the message text, sender and metadata for potential threats."
+        info="We'll analyze the SMS text for potential threats."
         isSubmitting={isSubmitting}
       />
     </form>

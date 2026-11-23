@@ -4,9 +4,8 @@ import TextAreaField from '../fields/TextAreaField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { emailSchema, EMAIL_LIMITS } from '../../validation/emailSchema.js';
-import { nowForDateInput } from '../../validation/rules.js';
 
-const INITIAL = { subject: '', body: '', sender: '', receivedDate: '' };
+const INITIAL = { subject: '', body: '' };
 
 const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
   const form = useFormValidation(emailSchema, INITIAL);
@@ -22,8 +21,6 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
     onScan({
       subject: values.subject.trim(),
       body: values.body.trim(),
-      sender: values.sender.trim(),
-      receivedAt: values.receivedDate ? new Date(values.receivedDate).toISOString() : null,
     });
   }
 
@@ -38,18 +35,8 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
         warnMessage="Long email: only the first part is analysed."
         {...form.getFieldProps('body')}
       />
-      <div className="row">
-        <TextField label="Sender" optional placeholder="e.g. security@bank.com" {...form.getFieldProps('sender')} />
-        <TextField
-          label="Received date"
-          optional
-          type="datetime-local"
-          max={nowForDateInput()}
-          {...form.getFieldProps('receivedDate')}
-        />
-      </div>
       <FormFooter
-        info="We'll analyze the email content, sender and metadata for potential threats."
+        info="We'll analyze the email subject and body for potential threats."
         isSubmitting={isSubmitting}
       />
     </form>

@@ -1,10 +1,10 @@
 import { required, fileExtension, notEmptyFile, maxFileSize } from './rules.js';
 
-// ASSUMPTION: the column counts below are the number of feature columns each
-// model expects. Change them if your model's input differs (e.g. a label column).
+// The backend provides the exact feature names for each channel. The browser
+// only checks that uploaded values are structurally valid before submission.
 export const FILE_TYPES = [
-  { value: 'android', label: 'Android (system-call counts)', short: 'Android', columns: 455 },
-  { value: 'pe', label: 'Windows PE (import flags)', short: 'Windows PE', columns: 1000 },
+  { value: 'android', label: 'Android (system-call counts)', short: 'Android' },
+  { value: 'pe', label: 'Windows PE (import flags)', short: 'Windows PE' },
 ];
 
 export const ALLOWED_EXTENSIONS = ['.csv', '.json'];
@@ -13,7 +13,7 @@ export const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const SAMPLE_BYTES = 64 * 1024; // only the start of a CSV is checked on the client
 const MAX_ROWS_CHECKED = 50;
 
-function checkCsv(text, type) {
+function checkCsv(text) {
   const rows = text
     .split(/\r?\n/)
     .filter((l) => l.trim() !== '')
@@ -23,9 +23,7 @@ function checkCsv(text, type) {
   // First row is a header if any cell is non-numeric (a "-1" counts as numeric).
   const hasHeader = rows[0].some((c) => c !== '' && Number.isNaN(Number(c)));
   const width = rows[0].length;
-  if (width !== type.columns) {
-    return `Expected ${type.columns} feature columns for ${type.short}, found ${width}.`;
-  }
+  if (width < 1 || width > 2000) return `Expected at most 2000 feature columns, found ${width}.`;
   const data = hasHeader ? rows.slice(1) : rows;
   if (data.length === 0) return 'The file has a header but no data rows.';
 
@@ -40,7 +38,7 @@ function checkCsv(text, type) {
 }
 
 // JSON: an object {feature: value}, an array of numbers, or an array of either.
-function checkJson(text, type) {
+function checkJson(text) {
   let data;
   try {
     data = JSON.parse(text);
@@ -57,9 +55,7 @@ function checkJson(text, type) {
       return `Item ${i + 1} must be an object of feature values.`;
     }
     const vals = Array.isArray(item) ? item : Object.values(item);
-    if (vals.length !== type.columns) {
-      return `Item ${i + 1} has ${vals.length} features (expected ${type.columns} for ${type.short}).`;
-    }
+    if (vals.length < 1 || vals.length > 2000) return `Item ${i + 1} must contain 1 to 2000 features.`;
     if (vals.some((v) => typeof v !== 'number' || !Number.isFinite(v) || v < 0)) {
       return `Item ${i + 1}: all values must be non-negative numbers.`;
     }
@@ -101,10 +97,12 @@ export const fileSchema = {
 };
 
 // Sample template so users can see the expected format.
-export function buildSampleCsv(typeValue) {
-  const type = FILE_TYPES.find((t) => t.value === typeValue);
-  if (!type) return '';
-  const header = Array.from({ length: type.columns }, (_, i) => `feature_${i + 1}`).join(',');
-  const row = Array.from({ length: type.columns }, () => 0).join(',');
+export function buildSampleCsv(typeValue, featureNames) {
+  if (!FILE_TYPES.some((type) => type.value === typeValue)) return '';
+  const names = featureNames ?? (typeValue === 'android'
+    ? Array.from({ length: 455 }, (_, i) => `feature_${i + 1}`)
+    : Array.from({ length: 1000 }, (_, i) => `feature_${i + 1}`));
+  const header = names.join(',');
+  const row = Array.from({ length: names.length }, () => 0).join(',');
   return `${header}\n${row}\n`;
 }

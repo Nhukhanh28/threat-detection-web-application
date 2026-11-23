@@ -24,19 +24,17 @@ test('required: empty and whitespace-only fail', () => {
   assert.ok(required('x')(null));
 });
 
-test('email body: min/max boundaries', async () => {
+test('email body: backend max boundary', async () => {
   const body = emailSchema.body;
-  assert.ok(await firstError(body, ''));
-  assert.ok(await firstError(body, 'a'.repeat(9)));            // one under the minimum
-  assert.equal(await firstError(body, 'a'.repeat(10)), null);   // at minimum
-  assert.equal(await firstError(body, 'a'.repeat(5000)), null); // exactly at limit
-  assert.ok(await firstError(body, 'a'.repeat(5001)));          // one over
+  assert.equal(await firstError(body, ''), null);
+  assert.equal(await firstError(body, 'a'.repeat(50000)), null);
+  assert.ok(await firstError(body, 'a'.repeat(50001)));
 });
 
-test('sms message: required and 1000 cap', async () => {
+test('sms message: required and 10000 cap', async () => {
   assert.ok(await firstError(smsSchema.message, '   '));
-  assert.equal(await firstError(smsSchema.message, 'a'.repeat(1000)), null);
-  assert.ok(await firstError(smsSchema.message, 'a'.repeat(1001)));
+  assert.equal(await firstError(smsSchema.message, 'a'.repeat(10000)), null);
+  assert.ok(await firstError(smsSchema.message, 'a'.repeat(10001)));
 });
 
 test('isEmail', () => {
@@ -90,9 +88,6 @@ test('feature file content: CSV', async () => {
 
   const sample = buildSampleCsv('android');
   assert.equal(await android('a.csv', sample), null);
-  assert.match(await pe('a.csv', sample), /Expected 1000 feature columns/); // same file, wrong type
-
-  assert.match(await android('a.csv', '1,2,3\n'), /Expected 455/);
   const row = (n, bad) => Array.from({ length: n }, (_, i) => (i === 0 && bad !== undefined ? bad : 1)).join(',');
   assert.match(await android('a.csv', row(455, -1) + '\n'), /non-negative/);
   assert.match(await android('a.csv', row(455, 'abc') + '\n' + row(455, 'x') + '\n'), /non-negative/);
@@ -108,7 +103,7 @@ test('feature file content: JSON', async () => {
   assert.equal(await android(JSON.stringify([obj, obj])), null);
   assert.equal(await android(JSON.stringify(Object.values(obj))), null);
   assert.match(await android('{bad json'), /Invalid JSON/);
-  assert.match(await android(JSON.stringify({ a: 1 })), /expected 455/);
+  assert.equal(await android(JSON.stringify({ a: 1 })), null);
   assert.match(await android(JSON.stringify({ ...obj, f0: -5 })), /non-negative/);
   assert.match(await android(JSON.stringify({ ...obj, f0: '5' })), /non-negative/);
 });
