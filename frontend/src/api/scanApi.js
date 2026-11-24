@@ -7,7 +7,13 @@ const FILE_TIMEOUT_MS = 60000;
 const ENDPOINTS = {
   email: '/api/predict/email',
   sms: '/api/predict/sms',
-  file: '/api/predict/pe/file',
+  android: '/api/predict/android',
+  pe: '/api/predict/pe',
+};
+
+const FIELD_ALIASES = {
+  text: 'message', // map backend SMS "text" back to form field "message" if needed
+  receivedAt: 'receivedDate',
 };
 
 export class ScanError extends Error {
@@ -20,13 +26,32 @@ export class ScanError extends Error {
   }
 }
 
+function resolveFileEndpoint(payload) {
+  const rawType = String(payload?.fileType ?? '').toLowerCase();
+  if (rawType === 'android' || rawType === 'pe') {
+    return ENDPOINTS[rawType];
+  }
+  throw new ScanError('Please select a valid malware model type (android or pe).', {
+    kind: 'validation',
+    fieldErrors: { fileType: 'Select Android or PE.' },
+  });
+}
+
 function buildRequest(kind, payload) {
   if (kind === 'file') {
-    const body = new FormData();
-    body.append('file', payload.file);
-    if (payload.sender) body.append('sender', payload.sender);
-    if (payload.receivedAt) body.append('receivedAt', payload.receivedAt);
-    return { endpoint: ENDPOINTS.file, options: { body } }; // browser supplies the multipart boundary
+    const endpoint = resolveFileEndpoint(payload);
+    const features =
+      payload?.features && typeof payload.features === 'object'
+        ? payload.features
+        : payload;
+
+    return {
+      endpoint,
+      options: {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ features }),
+      },
+    };
   }
 
   if (kind === 'email') {
@@ -34,20 +59,31 @@ function buildRequest(kind, payload) {
       endpoint: ENDPOINTS.email,
       options: {
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject: payload.subject, body: payload.body }),
+        body: JSON.stringify({
+          subject: payload.subject,
+          body: payload.body,
+          ...(payload.sender !== undefined ? { sender: payload.sender } : {}),
+          ...(payload.receivedAt !== undefined ? { receivedAt: payload.receivedAt } : {}),
+        }),
       },
     };
   }
 
   if (kind === 'sms') {
+    const smsText = payload?.text ?? payload?.message ?? '';
     return {
       endpoint: ENDPOINTS.sms,
       options: {
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: payload.message }),
+        body: JSON.stringify({
+          text: smsText,
+          ...(payload?.sender !== undefined ? { sender: payload.sender } : {}),
+          ...(payload?.receivedAt !== undefined ? { receivedAt: payload.receivedAt } : {}),
+        }),
       },
     };
   }
+
   throw new ScanError('Unsupported scan type.', { kind: 'validation' });
 }
 
@@ -59,11 +95,78 @@ async function readJson(response) {
   }
 }
 
-function mapFieldErrors(errors) {
-  if (!errors || typeof errors !== 'object') return null;
+function formatDetailItem(item) {
+  if (typeof item === 'string') return item;
+  if (item && typeof item === 'object') {
+    if (typeof item.msg === 'string') return item.msg;
+    if (typeof item.message === 'string') return item.message;
+  }
+  return 'Invalid value.';
+}
+
+function mapFieldErrors(data) {
+  if (!data || typeof data !== 'object') return null;
+
   const mapped = {};
-  for (const [key, msg] of Object.entries(errors)) mapped[key] = msg;
-  return mapped;
+
+  // 1) Explicit { errors: { fieldName: "message" } }
+  if (data.errors && typeof data.errors === 'object' && !Array.isArray(data.errors)) {
+    for (const [key, msg] of Object.entries(data.errors)) {
+      const formKey = FIELD_ALIASES[key] ?? key;
+      mapped[formKey] = typeof msg === 'string' ? msg : formatDetailItem(msg);
+    }
+    return Object.keys(mapped).length ? mapped : null;
+  }
+
+  // 2) FastAPI detail array: [{ loc: ["body", "field"], msg: "..." }]
+  if (Array.isArray(data.detail)) {
+    for (const item of data.detail) {
+      if (!item || typeof item !== 'object') continue;
+      const loc = Array.isArray(item.loc) ? item.loc : [];
+      const rawField = loc[loc.length - 1];
+      if (typeof rawField === 'string' && rawField !== 'body') {
+        const formKey = FIELD_ALIASES[rawField] ?? rawField;
+        if (!mapped[formKey]) {
+          mapped[formKey] = formatDetailItem(item);
+        }
+      }
+    }
+    return Object.keys(mapped).length ? mapped : null;
+  }
+
+  // 3) Dictionary detail: { detail: { fieldName: "message" } }
+  if (data.detail && typeof data.detail === 'object' && !Array.isArray(data.detail)) {
+    for (const [key, msg] of Object.entries(data.detail)) {
+      const formKey = FIELD_ALIASES[key] ?? key;
+      mapped[formKey] = typeof msg === 'string' ? msg : formatDetailItem(msg);
+    }
+    return Object.keys(mapped).length ? mapped : null;
+  }
+
+  return null;
+}
+
+function extractValidationMessage(data) {
+  if (typeof data?.message === 'string' && data.message.trim()) {
+    return data.message;
+  }
+  if (typeof data?.detail === 'string' && data.detail.trim()) {
+    return data.detail;
+  }
+  if (Array.isArray(data?.detail) && data.detail.length > 0) {
+    const messages = data.detail
+      .map((item) => {
+        const msg = formatDetailItem(item);
+        const loc = Array.isArray(item?.loc) ? item.loc.filter((part) => part !== 'body') : [];
+        const field = loc[loc.length - 1];
+        return field ? `${field}: ${msg}` : msg;
+      })
+      .filter(Boolean);
+    if (messages.length > 0) {
+      return messages.join(' • ');
+    }
+  }
+  return 'The server rejected the submission.';
 }
 
 async function handleResponse(response) {
@@ -71,34 +174,46 @@ async function handleResponse(response) {
   const { status } = response;
 
   if (response.ok) {
-    if (data == null) throw new ScanError('The server sent an unreadable response.', { kind: 'server', status });
+    if (data == null) {
+      throw new ScanError('The server sent an unreadable response.', { kind: 'server', status });
+    }
     return data;
   }
   if (status === 413) {
-    throw new ScanError('That file is too large for the server. Try a smaller file.', { kind: 'too_large', status });
+    throw new ScanError('That file is too large for the server. Try a smaller file.', {
+      kind: 'too_large',
+      status,
+    });
   }
   if (status === 400 || status === 422) {
-    const detail = typeof data?.detail === 'string'
-      ? data.detail
-      : data?.detail?.[0]?.msg;
-    throw new ScanError(detail ?? data?.message ?? 'The server rejected the submission.', {
+    throw new ScanError(extractValidationMessage(data), {
       kind: 'validation',
       status,
-      fieldErrors: mapFieldErrors(data?.errors),
+      fieldErrors: mapFieldErrors(data),
     });
   }
   if (status === 429) {
-    throw new ScanError('Too many requests. Wait a moment and try again.', { kind: 'server', status });
+    throw new ScanError('Too many requests. Wait a moment and try again.', {
+      kind: 'server',
+      status,
+    });
   }
-  throw new ScanError('The server had a problem. Please try again shortly.', { kind: 'server', status });
+  throw new ScanError('The server had a problem. Please try again shortly.', {
+    kind: 'server',
+    status,
+  });
 }
 
-export async function submitScan(kind, payload, { timeoutMs = kind === 'file' ? FILE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
+export async function submitScan(
+  kind,
+  payload,
+  { timeoutMs = kind === 'file' ? FILE_TIMEOUT_MS : TIMEOUT_MS } = {}
+) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const request = await buildRequest(kind, payload);
-    const response = await fetch(API_BASE + request.endpoint, {
+    const response = await fetch(`${API_BASE}${request.endpoint}`, {
       method: 'POST',
       signal: controller.signal,
       ...request.options,
@@ -106,11 +221,13 @@ export async function submitScan(kind, payload, { timeoutMs = kind === 'file' ? 
     return await handleResponse(response);
   } catch (err) {
     if (err instanceof ScanError) throw err;
-    if (err.name === 'AbortError') {
+    if (err?.name === 'AbortError') {
       throw new ScanError('The scan took too long. Please try again.', { kind: 'timeout' });
     }
-    throw new ScanError('Could not reach the server. Check your connection and try again.', { kind: 'network' });
+    throw new ScanError('Could not reach the server. Check your connection and try again.', {
+      kind: 'network',
+    });
   } finally {
     clearTimeout(timer);
   }
-}
+};
