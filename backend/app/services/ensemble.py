@@ -39,11 +39,23 @@ def build_members(channel: str, factories: dict) -> list[Member]:
 class SoftVotingEnsemble:
     """Weighted average of member probabilities, with a review threshold."""
 
-    def __init__(self, channel, class_names, members, threshold=CONFIDENCE_THRESHOLD):
+    def __init__(
+        self,
+        channel,
+        class_names,
+        members,
+        threshold=CONFIDENCE_THRESHOLD,
+        positive_threshold: float | None = None,
+    ):
+        if positive_threshold is not None and (
+            len(class_names) != 2 or not 0.0 < positive_threshold < 1.0
+        ):
+            raise ValueError("A positive threshold requires two classes and must be between 0 and 1")
         self.channel = channel
         self.class_names = class_names  # (safe_label, harmful_label)
         self.members = members
         self.threshold = threshold
+        self.positive_threshold = positive_threshold
 
     @property
     def member_keys(self) -> list[str]:
@@ -55,7 +67,10 @@ class SoftVotingEnsemble:
         weights = weights / weights.sum()
         avg = np.average(probs, axis=0, weights=weights)
 
-        best = int(avg.argmax())
+        candidate = int(avg.argmax())
+        best = candidate
+        if self.positive_threshold is not None:
+            best = int(avg[1] >= self.positive_threshold)
         confidence = float(avg[best])
         threat = float(avg[1])
 
@@ -77,6 +92,7 @@ class SoftVotingEnsemble:
         return {
             "channel": self.channel,
             "label": self.class_names[best],
+            "candidate_label": self.class_names[candidate],
             "confidence": round(confidence, 4),
             "threat_score": round(threat, 4),
             "trust_score": round((1 - threat) * 100),

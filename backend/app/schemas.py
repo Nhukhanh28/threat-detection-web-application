@@ -73,6 +73,7 @@ class PredictionResponse(BaseModel):
 class MalwareResponse(PredictionResponse):
     category: str | None = None
     category_probabilities: dict[str, float] | None = None
+    candidate_label: str | None = None
     unknown_features: list[str] = []
 
 

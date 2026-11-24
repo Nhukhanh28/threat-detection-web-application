@@ -38,20 +38,12 @@ function resolveFileEndpoint(payload) {
 }
 
 function buildRequest(kind, payload) {
-  if (kind === 'file') {
-    const endpoint = resolveFileEndpoint(payload);
-    const features =
-      payload?.features && typeof payload.features === 'object'
-        ? payload.features
-        : payload;
-
-    return {
-      endpoint,
-      options: {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ features }),
-      },
-    };
+  if (kind === 'malware') {
+    const body = new FormData();
+    body.append('file', payload.file);
+    if (payload.sender) body.append('sender', payload.sender);
+    if (payload.receivedAt) body.append('receivedAt', payload.receivedAt);
+    return { endpoint: '/api/predict/malware/file', options: { body } };
   }
 
   if (kind === 'email') {
@@ -204,11 +196,7 @@ async function handleResponse(response) {
   });
 }
 
-export async function submitScan(
-  kind,
-  payload,
-  { timeoutMs = kind === 'file' ? FILE_TIMEOUT_MS : TIMEOUT_MS } = {}
-) {
+export async function submitScan(kind, payload, { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

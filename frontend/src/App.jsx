@@ -11,16 +11,26 @@ export default function App() {
         <section className="scan-result" aria-live="polite">
           <h2>Scan Result</h2>
           <p>
-            <strong>{result.label}</strong>
+            <strong>{result.label === 'uncertain' ? 'Uncertain — review recommended' : result.label}</strong>
             {result.category && ` - ${result.category}`}
           </p>
+          {['android', 'pe'].includes(result.channel) && (
+            <p><strong>Model used:</strong> {result.channel === 'pe' ? 'Windows PE' : 'Android API-call features'}</p>
+          )}
+          {result.candidate_label && result.label === 'uncertain' && (
+            <p>Model candidate: {result.candidate_label}</p>
+          )}
           <dl>
             <div><dt>Confidence</dt><dd>{(result.confidence * 100).toFixed(1)}%</dd></div>
             <div><dt>Threat score</dt><dd>{(result.threat_score * 100).toFixed(1)}%</dd></div>
             <div><dt>Recommended action</dt><dd>{result.action_status.replaceAll('_', ' ')}</dd></div>
           </dl>
           <p className="field__hint">
-            This result is based on the model's static PE import features; it is not a guarantee that a file is safe.
+            {result.channel === 'pe'
+              ? 'PE results use static import features; files are not executed. This is not a guarantee that a file is safe.'
+              : result.channel === 'android'
+                ? 'Android results use API-call feature values. Raw APK files are not analyzed.'
+                : 'Model results are not a guarantee that a message is safe.'}
           </p>
         </section>
       )}
