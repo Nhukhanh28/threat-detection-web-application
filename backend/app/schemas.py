@@ -86,6 +86,9 @@ class ScanOut(BaseModel):
     label: str
     confidence: float
     threat_score: float
+    trust_score: int | None = None
+    action_status: str | None = None 
+    result_json: str | None = None
     created_at: datetime
 
 class HistoryPageOut(BaseModel):
