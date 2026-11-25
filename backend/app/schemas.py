@@ -87,3 +87,20 @@ class ScanOut(BaseModel):
     confidence: float
     threat_score: float
     created_at: datetime
+
+class HistoryPageOut(BaseModel):
+    items: list[ScanOut]
+    total: int
+    limit: int
+    offset: int
+
+class ChannelLabelStat(BaseModel):
+    channel: str
+    label: str
+    count: int
+
+class HistorySummaryOut(BaseModel):
+    total_scans: int
+    threats_detected: int
+    safe_scans: int
+    by_channel: dict[str, int]
