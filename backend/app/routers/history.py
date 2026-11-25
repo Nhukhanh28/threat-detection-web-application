@@ -4,11 +4,12 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.orm import ScanRecord
-from app.schemas import ChannelLabelStat, HistoryPageOut, HistorySummaryOut
+from app.schemas import ChannelLabelStat, HistoryPageOut, HistorySummaryOut, ScanOut
 
 router = APIRouter(prefix="/api/history", tags=["history"])
 
 SAFE_LABELS = {"ham", "legitimate", "benign", "safe"}
+
 
 @router.get("", response_model=HistoryPageOut)
 def list_history(
@@ -19,6 +20,7 @@ def list_history(
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ):
+    """List scan history with optional channel, label, keyword search and pagination."""
     query = db.query(ScanRecord)
     if channel:
         query = query.filter(ScanRecord.channel == channel)
@@ -73,6 +75,14 @@ def history_summary(db: Session = Depends(get_db)):
         safe_scans=safe_scans,
         by_channel=by_channel,
     )
+
+@router.get("/{scan_id}", response_model=ScanOut)
+def get_scan(scan_id: int, db: Session = Depends(get_db)):
+    """Retrieve a single scan record by ID"""
+    record = db.get(ScanRecord, scan_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Scan not found")
+    return record
 
 @router.delete("/{scan_id}")
 def delete_scan(scan_id: int, db: Session = Depends(get_db)):
