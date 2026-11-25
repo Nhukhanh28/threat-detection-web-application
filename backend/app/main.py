@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import ALLOWED_ORIGINS, CONFIDENCE_THRESHOLD, ENSEMBLES
 from app.db import Base, engine
+from app import orm # Ensure the ScanRecord model is loaded before creating tables 
 from app.routers import history, malware, predict
 from app.services.malware_service import malware_ml_service
 from app.services.text_llm_service import text_ml_service
