@@ -1,5 +1,6 @@
 import math
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -61,17 +62,30 @@ class ModelVote(BaseModel):
     threat_score: float
 
 
+class FeatureContribution(BaseModel):
+    """One bar of the explainability chart."""
+    feature: str
+    display_name: str
+    value: float
+    contribution: float  # positive pushes towards the harmful class
+    direction: Literal["threat", "safe"]
+
+
 class PredictionResponse(BaseModel):
     id: int
     channel: str
     label: str
     confidence: float
     threat_score: float
-    trust_score: int  # 0-100, higher means safer
+    trust_score: int  # 0-100: how far the verdict can be trusted (see services/scoring.py)
+    risk_score: int | None = None  # 0-100: how dangerous the input looks, P(harmful) x 100
+    agreement: float | None = None  # weighted share of models that voted for the final label
     action_status: str  # AUTOMATED_PASS / AUTOMATED_BLOCK / FLAGGED_FOR_HUMAN_REVIEW
     models_agree: bool
     models: list[ModelVote]
     class_probabilities: dict[str, float]
+    top_features: list[FeatureContribution] = []
+    explained_by: str | None = None  # model that produced top_features
 
 
 class MalwareResponse(PredictionResponse):
@@ -79,6 +93,23 @@ class MalwareResponse(PredictionResponse):
     category_probabilities: dict[str, float] | None = None
     candidate_label: str | None = None
     unknown_features: list[str] = []
+
+
+class BatchItem(BaseModel):
+    """Result for one uploaded file, or one row of a multi-row CSV."""
+    filename: str
+    row: int | None = None  # CSV data row number (1 = first row after the header)
+    ok: bool
+    result: MalwareResponse | None = None
+    error: str | None = None
+
+
+class BatchResponse(BaseModel):
+    total: int
+    succeeded: int
+    failed: int
+    label_counts: dict[str, int]
+    items: list[BatchItem]
 
 
 class ScanOut(BaseModel):

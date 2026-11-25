@@ -24,6 +24,9 @@ ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",
 CONFIDENCE_THRESHOLD = 0.85
 PE_MALWARE_THRESHOLD = 0.70
 
+# Number of top contributing features returned with each prediction (explainability chart)
+EXPLAIN_TOP_K = 10
+
 # Tokeniser limits for DistilBERT inference
 MAX_TOKENS = {"email": 512, "sms": 128}
 
