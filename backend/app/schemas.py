@@ -9,6 +9,8 @@ class TextInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1, max_length=10000)
+    sender: str | None = None
+    received_at: str | None = Field(None, alias="receivedAt")
 
     @field_validator("text")
     @classmethod
@@ -24,6 +26,8 @@ class EmailInput(BaseModel):
 
     subject: str = Field("", max_length=1000)
     body: str = Field("", max_length=50000)
+    sender: str | None = None
+    received_at: str | None = Field(None, alias="receivedAt")
 
     @model_validator(mode="after")
     def not_empty(self):

@@ -16,7 +16,7 @@ python -m uvicorn app.main:app --reload
 
 If your terminal prompt already starts with the environment name and ends in `\backend>`, both setup commands are already done; just run the Uvicorn command.
 
-Leave that terminal running. Open [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) in a browser to try the endpoints. Use a second terminal if you want to run command-line requests while the server is active. Press `Ctrl+C` in the server terminal to stop it. If port 8000 is already in use, stop the other server process or choose another port with `--port 8001`.
+Leave that terminal running. Open [hdocs](http://127.0.0.1:8000/docs) in a browser to try the endpoints. Use a second terminal if you want to run cttp://127.0.0.1:8000/ommand-line requests while the server is active. Press `Ctrl+C` in the server terminal to stop it. If port 8000 is already in use, stop the other server process or choose another port with `--port 8001`.
 
 The command is `python -m uvicorn app.main:app --reload`:
 

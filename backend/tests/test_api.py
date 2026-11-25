@@ -1,3 +1,6 @@
+import pytest
+
+
 def prediction_result():
     return {
         "channel": "sms",
@@ -20,26 +23,90 @@ def prediction_result():
     }
 
 
-def test_sms_prediction_is_returned_and_saved_to_history(client, monkeypatch):
+@pytest.mark.parametrize(
+    ("text", "label", "probabilities"),
+    [
+        ("WIN a FREE £1000 cash prize! Text WIN to 87121 now", "spam", [0.06, 0.94]),
+        ("Hi, are we still meeting for lunch tomorrow?", "ham", [0.93, 0.07]),
+    ],
+)
+def test_known_sms_samples_are_returned_and_saved(
+    client,
+    monkeypatch,
+    text,
+    label,
+    probabilities,
+):
     from app.services.text_llm_service import text_ml_service
 
-    monkeypatch.setattr(
-        text_ml_service, "predict_sms", lambda _text: prediction_result()
+    result = prediction_result()
+    result.update(
+        label=label,
+        confidence=max(probabilities),
+        threat_score=probabilities[1],
+        trust_score=round((1 - probabilities[1]) * 100),
+        action_status="AUTOMATED_BLOCK" if label == "spam" else "AUTOMATED_PASS",
+        class_probabilities={"ham": probabilities[0], "spam": probabilities[1]},
     )
+    monkeypatch.setattr(text_ml_service, "predict_sms", lambda _text: result)
 
-    response = client.post("/api/predict/sms", json={"text": "Claim your prize"})
+    response = client.post("/api/predict/sms", json={"text": text})
 
     assert response.status_code == 200
-    result = response.json()
-    assert result["label"] == "spam"
-    assert result["id"] > 0
+    returned = response.json()
+    assert returned["label"] == label
+    assert returned["confidence"] == max(probabilities)
+    assert returned["class_probabilities"] == {
+        "ham": probabilities[0],
+        "spam": probabilities[1],
+    }
+    assert sum(returned["class_probabilities"].values()) == pytest.approx(1)
+    assert returned["id"] > 0
 
     history = client.get("/api/history", params={"channel": "sms"})
 
     assert history.status_code == 200
     assert len(history.json()) == 1
-    assert history.json()[0]["id"] == result["id"]
-    assert history.json()[0]["input_preview"] == "Claim your prize"
+    assert history.json()[0]["id"] == returned["id"]
+    assert history.json()[0]["input_preview"] == text
+
+
+def test_email_prediction_returns_label_confidence_and_probabilities(client, monkeypatch):
+    from app.services.text_llm_service import text_ml_service
+
+    result = prediction_result()
+    result.update(
+        channel="email",
+        label="phishing",
+        class_probabilities={"legitimate": 0.12, "phishing": 0.88},
+        confidence=0.88,
+        threat_score=0.88,
+    )
+    monkeypatch.setattr(
+        text_ml_service,
+        "predict_email",
+        lambda _subject, _body: result,
+    )
+
+    response = client.post(
+        "/api/predict/email",
+        json={
+            "subject": "Urgent account verification",
+            "body": "Click the link now",
+            "sender": "security@example.com",
+            "receivedAt": "2026-10-06T10:24",
+        },
+    )
+
+    assert response.status_code == 200
+    returned = response.json()
+    assert returned["label"] == "phishing"
+    assert returned["confidence"] == 0.88
+    assert returned["class_probabilities"] == {
+        "legitimate": 0.12,
+        "phishing": 0.88,
+    }
+    assert sum(returned["class_probabilities"].values()) == pytest.approx(1)
 
 
 def test_sms_prediction_rejects_blank_text(client):
