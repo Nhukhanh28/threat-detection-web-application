@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.config import ALLOWED_ORIGINS, CONFIDENCE_THRESHOLD, ENSEMBLES
 from app.db import Base, engine
 from app import orm # Ensure the ScanRecord model is loaded before creating tables 
-from app.routers import history, malware, predict
+from app.routers import history, malware, predict, monitoring
 from app.services.malware_service import malware_ml_service
 from app.services.text_llm_service import text_ml_service
 
@@ -35,6 +35,7 @@ app.add_middleware(
 app.include_router(predict.router)
 app.include_router(history.router)
 app.include_router(malware.router)
+app.include_router(monitoring.router)
 
 
 @app.get("/api/health", tags=["health"])
