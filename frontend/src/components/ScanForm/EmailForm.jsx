@@ -1,17 +1,26 @@
-import { forwardRef, useImperativeHandle } from 'react';
+import { forwardRef, useCallback, useImperativeHandle } from 'react';
 import TextField from '../fields/TextField.jsx';
 import TextAreaField from '../fields/TextAreaField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { emailSchema, EMAIL_LIMITS } from '../../validation/emailSchema.js';
 
-const INITIAL = { subject: '', body: '' };
+const INITIAL = { subject: '', body: '', sender: '', receivedAt: '' };
 
 const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
   const form = useFormValidation(emailSchema, INITIAL);
-  const { clearErrors, setFieldErrors } = form;
+  const { clearErrors, setFieldErrors, setValue } = form;
 
-  useImperativeHandle(ref, () => ({ clearErrors, setFieldErrors }), [clearErrors, setFieldErrors]);
+  const loadExample = useCallback((example) => {
+    clearErrors();
+    Object.entries(example.fields).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
+
+  useImperativeHandle(
+    ref,
+    () => ({ clearErrors, setFieldErrors, loadExample }),
+    [clearErrors, setFieldErrors, loadExample],
+  );
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -21,6 +30,8 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
     onScan({
       subject: values.subject.trim(),
       body: values.body.trim(),
+      sender: values.sender.trim(),
+      receivedAt: values.receivedAt,
     });
   }
 
@@ -35,6 +46,20 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
         warnMessage="Long email: only the first part is analysed."
         {...form.getFieldProps('body')}
       />
+      <div className="row">
+        <TextField
+          label="Sender"
+          optional
+          placeholder="e.g. sender@domain.com"
+          {...form.getFieldProps('sender')}
+        />
+        <TextField
+          label="Received Date"
+          type="datetime-local"
+          optional
+          {...form.getFieldProps('receivedAt')}
+        />
+      </div>
       <FormFooter
         info="We'll analyze the email subject and body for potential threats."
         isSubmitting={isSubmitting}

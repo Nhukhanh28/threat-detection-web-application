@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle } from 'react';
+import { forwardRef, useCallback, useImperativeHandle } from 'react';
 import TextField from '../fields/TextField.jsx';
 import FileField from '../fields/FileField.jsx';
 import FormFooter from './FormFooter.jsx';
@@ -10,10 +10,20 @@ const INITIAL = { file: null, sender: '', receivedAt: '' };
 
 const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
   const form = useFormValidation(fileSchema, INITIAL);
-  const { clearErrors, setFieldErrors } = form;
+  const { clearErrors, setFieldErrors, setValue } = form;
   const maxFileSize = formatBytes(MAX_FILE_BYTES);
 
-  useImperativeHandle(ref, () => ({ clearErrors, setFieldErrors }), [clearErrors, setFieldErrors]);
+  const loadExample = useCallback((example) => {
+    clearErrors();
+    setValue('file', new File([example.fileContent], example.fileName, { type: 'application/json' }));
+    Object.entries(example.fields).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
+
+  useImperativeHandle(
+    ref,
+    () => ({ clearErrors, setFieldErrors, loadExample }),
+    [clearErrors, setFieldErrors, loadExample],
+  );
 
   async function handleSubmit(e) {
     e.preventDefault();
