@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 .venv/
 node_modules/
+
+# Generated model metadata
+backend/models/*/training_args.bin
