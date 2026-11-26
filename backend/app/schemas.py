@@ -107,3 +107,17 @@ class HistorySummaryOut(BaseModel):
     threats_detected: int
     safe_scans: int
     by_channel: dict[str, int]
+
+class HealthOut(BaseModel):
+    status: str
+    database: str
+    timestamp: str
+
+class ChannelModelInfo(BaseModel):
+    name: str
+    models: list[str]
+    labels: list[str]
+    status: str
+
+class ModelInfoOut(BaseModel):
+    channels: dict[str, ChannelModelInfo]
