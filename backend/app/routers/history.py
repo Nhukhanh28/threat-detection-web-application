@@ -27,7 +27,7 @@ def list_history(
     if label: 
         query = query.filter(func.lower(ScanRecord.label) == label.strip().lower())
     if search and search.strip():
-        query = query.filter(ScanRecord.input_review.ilike(f"%{search.strip()}%"))
+        query = query.filter(ScanRecord.input_preview.ilike(f"%{search.strip()}%"))
 
     total = query.count()
     items = (
