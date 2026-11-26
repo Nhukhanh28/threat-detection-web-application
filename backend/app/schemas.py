@@ -78,7 +78,23 @@ class MalwareResponse(PredictionResponse):
 
 
 class ScanOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "example": {
+                "id": 12,
+                "channel": "email", 
+                "input_preview": "Urgent: Verify your bank account immediately at http://secure-login-update.com", 
+                "label": "phishing",
+                "confidence": 0.964,
+                "threat_score": 96.4,
+                "trust_score": 4,
+                "action_status": "AUTOMATED_BLOCK",
+                "result_json": None,
+                "created_at": "2026-11-26T14:30:00Z",
+            }
+        },
+    )
 
     id: int
     channel: str
@@ -92,12 +108,46 @@ class ScanOut(BaseModel):
     created_at: datetime
 
 class HistoryPageOut(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "items": [
+                    {
+                        "id": 12,
+                        "channel": "email",
+                        "input_preview": "Urgent: Verify your bank account immediately...",
+                        "label": "phishing",
+                        "confidence": 0.964,
+                        "threat_score": 96.4,
+                        "trust_score": 4,
+                        "action_status": "AUTOMATED_BLOCK",
+                        "result_json": None,
+                        "created_at": "2026-11-26T14:30:00Z",
+                    }
+                ],
+                "total": 1,
+                "limit": 10,
+                "offset": 0,
+            }
+        }
+    )
+
     items: list[ScanOut]
     total: int
     limit: int
     offset: int
 
 class ChannelLabelStat(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "channel": "email",
+                "label": "phishing",
+                "count": 24,
+            }
+        }
+    )
+
     channel: str
     label: str
     count: int
@@ -120,4 +170,25 @@ class ChannelModelInfo(BaseModel):
     status: str
 
 class ModelInfoOut(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "channels": {
+                    "email": {
+                        "name": "Phishing Email Classifier",
+                        "models": ["TF-IDF + Logistic Regression / Linear SVC"],
+                        "labels": ["ham", "phishing"],
+                        "status": "loaded",
+                    },
+                    "sms": {
+                        "name": "SMS Spam Detector",
+                        "models": ["TF-IDF + Multinomial Naive Bayes / SVC"],
+                        "labels": ["ham", "spam"],
+                        "status": "loaded",
+                    },
+                }
+            }
+        }
+    )
+
     channels: dict[str, ChannelModelInfo]
