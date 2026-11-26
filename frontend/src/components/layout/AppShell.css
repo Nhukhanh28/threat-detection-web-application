@@ -1,0 +1,129 @@
+/* Header across the top, navigation on the left (Figma). Below 900px the
+   navigation becomes a horizontal, scrollable bar under the header. */
+.shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'header header'
+    'nav main';
+  min-height: 100vh;
+}
+
+.shell__header {
+  grid-area: header;
+  background: var(--header-bg);
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+}
+
+.shell__title {
+  color: var(--ink-strong);
+  font-size: 24px;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: -0.2px;
+}
+
+.shell__nav {
+  grid-area: nav;
+  background: #e8eef4;
+  padding: 24px 16px;
+}
+
+.shell__nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shell__link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.shell__link:hover {
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+.shell__link--active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--ink-strong);
+  font-weight: 700;
+}
+
+.shell__icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shell__main {
+  grid-area: main;
+  padding: 32px 40px 48px;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'header'
+      'nav'
+      'main';
+  }
+
+  .shell__header {
+    padding: 14px 20px;
+  }
+
+  .shell__title {
+    font-size: 18px;
+  }
+
+  .shell__nav {
+    padding: 10px 12px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .shell__nav ul {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .shell__link {
+    padding: 8px 12px;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .shell__icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .shell__main {
+    padding: 20px 16px 32px;
+  }
+}

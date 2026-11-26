@@ -1,5 +1,5 @@
 import math
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -121,4 +121,44 @@ class ScanOut(BaseModel):
     label: str
     confidence: float
     threat_score: float
+    risk_score: int | None = None
+    trust_score: int | None = None
+    action_status: str | None = None
     created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def mark_utc(cls, v: datetime) -> datetime:
+        """Times are stored in UTC without a zone; label them so browsers convert correctly."""
+        return v.replace(tzinfo=timezone.utc) if v.tzinfo is None else v
+
+
+class DashboardCards(BaseModel):
+    """Counts for today so far and for yesterday up to the same time (caller's time zone)."""
+    total_today: int
+    total_yesterday: int
+    threats_today: int
+    threats_yesterday: int
+    safe_today: int
+    safe_yesterday: int
+    review_today: int
+    review_yesterday: int
+
+
+class DistributionSlice(BaseModel):
+    category: str  # Phishing / Spam / Malware
+    count: int
+
+
+class ActivityBucket(BaseModel):
+    start: datetime  # start of the hour, UTC
+    scans: int
+    threats: int
+
+
+class DashboardOut(BaseModel):
+    generated_at: datetime
+    cards: DashboardCards
+    distribution: list[DistributionSlice]
+    activity: list[ActivityBucket]  # 24 hourly buckets, oldest first, ending with the current hour
+    recent: list[ScanOut]

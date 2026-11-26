@@ -1,0 +1,20 @@
+/* Four score tiles; ScanForm.css styles the rest of .scan-result */
+.scan-result dl.scan-result__scores {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.scan-result__note {
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .scan-result dl.scan-result__scores {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .scan-result dl.scan-result__scores {
+    grid-template-columns: 1fr;
+  }
+}

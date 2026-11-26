@@ -101,6 +101,7 @@ In Swagger UI, expand an endpoint, select **Try it out**, enter the JSON request
 | `GET` | `/api/features/{channel}` | List loaded feature names for `android` or `pe` |
 | `GET` | `/api/history` | List recent prediction records |
 | `GET` | `/api/history/stats` | Count history records by channel and label |
+| `GET` | `/api/history/dashboard` | Dashboard summary: today vs. same time yesterday, threat distribution, 24 hourly buckets, recent scans |
 | `DELETE` | `/api/history/{scan_id}` | Delete one history record |
 
 ### Example request bodies
@@ -192,6 +193,7 @@ Model files are local artifacts under `models/`. If an artifact is missing or ca
 ## Configuration and data
 
 - **History database:** SQLite at `backend/scans.db` by default. Set `DATABASE_URL` before starting the server to use another SQLAlchemy database URL.
+  On startup the app adds any new nullable columns (such as `risk_score`, `trust_score` and `action_status`) to an existing `scans` table, so older `scans.db` files keep working without being deleted.
 - **CORS:** `ALLOWED_ORIGINS` is a comma-separated environment variable; it defaults to `http://localhost:5173`.
 - **Model paths, ensemble weights, and confidence threshold:** configured in `app/config.py`.
 - **Input and response validation:** defined in `app/schemas.py`.
@@ -253,6 +255,7 @@ The test files cover:
 - `tests/test_scoring.py`: risk score, trust score, model agreement and the human-review decision.
 - `tests/test_explain.py`: top contributing terms/features for the text and XGBoost explainers.
 - `tests/test_batch_upload.py`: batch and single file uploads, per-item errors and history saving.
+- `tests/test_dashboard.py`: dashboard counts, time zones, hourly activity and the database column upgrade.
 - `tests/conftest.py`: an isolated in-memory SQLite database for each API test.
 - `scripts/test_load_smoke.py`: loading and running saved model artifacts.
 

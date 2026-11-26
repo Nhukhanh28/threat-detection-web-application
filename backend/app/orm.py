@@ -17,6 +17,10 @@ class ScanRecord(Base):
     label: Mapped[str] = mapped_column(String(30))
     confidence: Mapped[float] = mapped_column(Float)
     threat_score: Mapped[float] = mapped_column(Float)
+    # Added for the Dashboard; nullable so rows saved before this change still load
+    risk_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    trust_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    action_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc)
     )
