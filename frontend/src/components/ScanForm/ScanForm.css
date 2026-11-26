@@ -84,10 +84,3 @@
 .banner--info { background: #e5f2f4; color: #0f4c5c; }
 .banner__icon { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; flex: none; }
 .banner--error { background: #fdecea; color: #8a1f14; justify-content: space-between; margin-bottom: 20px; }
-.scan-result { margin-top: 20px; padding: 24px; border: 1px solid #d6e1e8; border-radius: 12px; background: #fff; color: #14323f; text-align: left; }
-.scan-result h2 { margin: 0 0 12px; }
-.scan-result dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
-.scan-result dl div { background: #f1f7fa; border-radius: 6px; padding: 12px; }
-.scan-result dt { color: #5d7380; font-size: 13px; }
-.scan-result dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-@media (max-width: 640px) { .scan-result dl { grid-template-columns: 1fr; } }
