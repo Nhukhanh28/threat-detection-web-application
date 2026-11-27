@@ -15,7 +15,7 @@ const TABS = [
 
 // Holds the active tab, submit state and server errors.
 // All three forms stay mounted (inactive ones are hidden), so each tab keeps its draft.
-const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
+const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting, onClearResult }, ref) {
   const [activeTab, setActiveTab] = useState('email');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState(null);
@@ -43,6 +43,12 @@ const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
     setActiveTab(id);
   }
 
+  function clearActiveForm() {
+    formRefs[activeTab].current?.resetForm();
+    setServerError(null);
+    onClearResult?.();
+  }
+
   async function handleScan(kind, payload) {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -51,7 +57,7 @@ const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
     setServerError(null);
     try {
       const result = await submitScan(kind, payload);
-      onResult?.(result, kind);
+      onResult?.(result, kind, payload);
     } catch (err) {
       if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
         formRefs[kind].current?.setFieldErrors(err.fieldErrors);
@@ -98,7 +104,12 @@ const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
 
       {TABS.map(({ id, Form }) => (
         <div key={id} id={`panel-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={activeTab !== id}>
-          <Form ref={formRefs[id]} isSubmitting={isSubmitting} onScan={(payload) => handleScan(id, payload)} />
+          <Form
+            ref={formRefs[id]}
+            isSubmitting={isSubmitting}
+            onScan={(payload) => handleScan(id, payload)}
+            onClear={clearActiveForm}
+          />
         </div>
       ))}
     </section>

@@ -1,4 +1,4 @@
-import { required, maxLength } from './rules.js';
+import { required, maxLength, notFuture } from './rules.js';
 
 export const SMS_LIMITS = {
   max: 10000,
@@ -10,4 +10,5 @@ export const smsSchema = {
     required('Paste the SMS text to scan.'),
     maxLength(SMS_LIMITS.max, `SMS text is too long (max ${SMS_LIMITS.max} characters).`),
   ],
+  receivedAt: [notFuture()],
 };

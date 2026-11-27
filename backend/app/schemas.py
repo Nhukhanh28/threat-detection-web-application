@@ -26,7 +26,7 @@ class EmailInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     subject: str = Field("", max_length=1000)
-    body: str = Field("", max_length=50000)
+    body: str = Field("", min_length=1, max_length=50000)
     sender: str | None = None
     received_at: str | None = Field(None, alias="receivedAt")
 
@@ -34,8 +34,8 @@ class EmailInput(BaseModel):
     def not_empty(self):
         self.subject = self.subject.strip()
         self.body = self.body.strip()
-        if not (self.subject or self.body):
-            raise ValueError("Provide an email subject or body")
+        if not self.body:
+            raise ValueError("Provide an email body")
         return self
 
 

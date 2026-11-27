@@ -4,14 +4,20 @@ import FileField from '../fields/FileField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { fileSchema, ALLOWED_EXTENSIONS, MAX_FILE_BYTES } from '../../validation/fileSchema.js';
-import { formatBytes } from '../../validation/rules.js';
+import { formatBytes, todayForDateInput } from '../../validation/rules.js';
 
 const INITIAL = { file: null, sender: '', receivedAt: '' };
 
-const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
+const FileForm = forwardRef(function FileForm({ isSubmitting, onScan, onClear }, ref) {
   const form = useFormValidation(fileSchema, INITIAL);
   const { clearErrors, setFieldErrors, setValue } = form;
   const maxFileSize = formatBytes(MAX_FILE_BYTES);
+  const receivedDateMax = todayForDateInput();
+
+  const resetForm = useCallback(() => {
+    clearErrors();
+    Object.entries(INITIAL).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
 
   const loadExample = useCallback((example) => {
     clearErrors();
@@ -21,8 +27,8 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
 
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample }),
-    [clearErrors, setFieldErrors, loadExample],
+    () => ({ clearErrors, setFieldErrors, loadExample, resetForm }),
+    [clearErrors, setFieldErrors, loadExample, resetForm],
   );
 
   async function handleSubmit(e) {
@@ -56,7 +62,8 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
         />
         <TextField
           label="Received Date"
-          type="datetime-local"
+          type="date"
+          max={receivedDateMax}
           optional
           {...form.getFieldProps('receivedAt')}
         />
@@ -64,6 +71,7 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
       <FormFooter
         info="The backend routes EXE files to the PE model and matches CSV/JSON feature names to the Android or PE model. It rejects ambiguous feature sets rather than guessing."
         isSubmitting={isSubmitting}
+        onClear={onClear}
       />
     </form>
   );

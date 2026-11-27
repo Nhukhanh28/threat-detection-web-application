@@ -1,64 +1,98 @@
-import TopFeaturesChart from './charts/TopFeaturesChart.jsx';
+import RiskGauge from './charts/RiskGauge.jsx';
 import './ScanResult.css';
 
-const ACTION_TEXT = {
-  AUTOMATED_BLOCK: 'Block',
-  AUTOMATED_PASS: 'Allow',
-  FLAGGED_FOR_HUMAN_REVIEW: 'Send for human review',
+const CLASSIFICATIONS = {
+  phishing: 'Phishing',
+  spam: 'Spam',
+  malware: 'Malware',
+  uncertain: 'Uncertain',
+  legitimate: 'Legitimate',
+  ham: 'Legitimate',
+  benign: 'Benign',
 };
 
-// Result card shown under the scan form (moved here from App.jsx, plus risk/trust and Chart 3).
+const HEADLINES = {
+  phishing: 'PHISHING DETECTED',
+  spam: 'SPAM DETECTED',
+  malware: 'MALWARE DETECTED',
+  uncertain: 'UNCERTAIN — REVIEW RECOMMENDED',
+  legitimate: 'NO THREAT DETECTED',
+  ham: 'NO THREAT DETECTED',
+  benign: 'NO THREAT DETECTED',
+};
+
+function recommendedAction(result) {
+  if (result.channel === 'pe' || result.channel === 'android') {
+    if (result.action_status === 'AUTOMATED_PASS') {
+      return 'No malware was detected. This static scan is not a guarantee that the file is safe.';
+    }
+    return 'Do not open or run this file. Have it reviewed before use.';
+  }
+  if (result.action_status === 'AUTOMATED_BLOCK') {
+    return 'Do not click links or reply. Block the sender and verify through your bank’s official channel.';
+  }
+  if (result.action_status === 'AUTOMATED_PASS') {
+    return 'No threat was detected. Verify unexpected requests through an official channel.';
+  }
+  return 'Do not act on this yet. Review the message before proceeding.';
+}
+
 export default function ScanResult({ result }) {
   if (!result) return null;
-  const riskScore = result.risk_score ?? Math.round(result.threat_score * 100);
+
+  const riskScore = Number.isFinite(result.risk_score)
+    ? result.risk_score
+    : Number.isFinite(result.threat_score)
+      ? Math.round(result.threat_score * 100)
+      : null;
+  const confidence = Number.isFinite(result.confidence)
+    ? `${(result.confidence * 100).toFixed(1)}%`
+    : 'Not available';
+  const trustScore = Number.isFinite(result.trust_score) ? `${result.trust_score}/100` : 'Not available';
+  const classification = CLASSIFICATIONS[result.label]
+    ?? String(result.label || 'Not available').replaceAll('_', ' ');
+  const headline = HEADLINES[result.label] ?? classification.toUpperCase();
+  const tone = result.action_status === 'FLAGGED_FOR_HUMAN_REVIEW' || result.label === 'uncertain'
+    ? 'review'
+    : ['phishing', 'spam', 'malware'].includes(result.label) || result.action_status === 'AUTOMATED_BLOCK'
+      ? 'threat'
+      : 'safe';
+  const indicatorsDetected = Array.isArray(result.top_features) ? result.top_features.length : 0;
 
   return (
-    <section className="scan-result" aria-live="polite">
-      <h2>Scan Result</h2>
-      <p>
-        <strong>{result.label === 'uncertain' ? 'Uncertain — review recommended' : result.label}</strong>
-        {result.category && ` - ${result.category}`}
-      </p>
-      {['android', 'pe'].includes(result.channel) && (
-        <p><strong>Model used:</strong> {result.channel === 'pe' ? 'Windows PE' : 'Android API-call features'}</p>
+    <section className={`trust-assessment trust-assessment--${tone}`} aria-labelledby="trust-assessment-title" aria-live="polite">
+      <h2 id="trust-assessment-title">Risk and trust assessment</h2>
+      <div className="trust-assessment__overview">
+        <div className="trust-assessment__summary">
+          <p className={`trust-assessment__headline trust-assessment__headline--${tone}`}>
+            {headline}
+          </p>
+          <p className="trust-assessment__explanation">
+            Risk measures potential danger. Trust measures confidence in the classification; they are separate scores.
+          </p>
+        </div>
+        <div className="trust-assessment__gauge">
+          <RiskGauge score={riskScore} tone={tone} />
+        </div>
+      </div>
+      <div className={`trust-assessment__metrics trust-assessment__metrics--${tone}`}>
+        <div>
+          <span>Indicators detected</span>
+          <strong>{indicatorsDetected}</strong>
+        </div>
+        <div><span>Trust score</span><strong>{trustScore}</strong></div>
+        <div><span>Confidence</span><strong>{confidence}</strong></div>
+        <div><span>Classification</span><strong>{classification}</strong></div>
+      </div>
+      {result.models_agree === false && (
+        <p className="trust-assessment__warning" role="status">
+          The models disagree. Treat this classification with caution.
+        </p>
       )}
-      {result.candidate_label && result.label === 'uncertain' && (
-        <p>Model candidate: {result.candidate_label}</p>
-      )}
-      <dl className="scan-result__scores">
-        <div>
-          <dt>Risk score</dt>
-          <dd>{riskScore}/100</dd>
-        </div>
-        <div>
-          <dt>Trust score</dt>
-          <dd>{result.trust_score}/100</dd>
-        </div>
-        <div>
-          <dt>Confidence</dt>
-          <dd>{(result.confidence * 100).toFixed(1)}%</dd>
-        </div>
-        <div>
-          <dt>Recommended action</dt>
-          <dd>{ACTION_TEXT[result.action_status] ?? result.action_status.replaceAll('_', ' ')}</dd>
-        </div>
-      </dl>
-      <p className="field__hint">
-        Risk is how dangerous the input looks. Trust is how far you can rely on this verdict; it drops when
-        the models disagree, and below 85 the scan is sent for human review.
-      </p>
-      <TopFeaturesChart
-        features={result.top_features}
-        channel={result.channel}
-        explainedBy={result.explained_by}
-      />
-      <p className="field__hint scan-result__note">
-        {result.channel === 'pe'
-          ? 'PE results use static import features; files are not executed. This is not a guarantee that a file is safe.'
-          : result.channel === 'android'
-            ? 'Android results use API-call feature values. Raw APK files are not analyzed.'
-            : 'Model results are not a guarantee that a message is safe.'}
-      </p>
+      <div className="trust-assessment__action">
+        <strong>Recommended action</strong>
+        <p>{recommendedAction(result)}</p>
+      </div>
     </section>
   );
 }

@@ -56,17 +56,25 @@ export const isPhoneOrSenderId =
 
 // ---------- date rules ----------
 
-// `datetime-local` inputs use "YYYY-MM-DDTHH:mm" in local time.
-export function nowForDateInput() {
+export function todayForDateInput() {
   const d = new Date();
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 16);
+  return d.toISOString().slice(0, 10);
 }
 
 export const notFuture =
   (message = "Date can't be in the future.") =>
   (v) => {
     if (isBlank(v)) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+      const [year, month, day] = v.split('-').map(Number);
+      const date = new Date(0);
+      date.setFullYear(year, month - 1, day);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        return 'Enter a valid date.';
+      }
+      return v <= todayForDateInput() ? null : message;
+    }
     const d = new Date(v);
     if (Number.isNaN(d.getTime())) return 'Enter a valid date.';
     return d.getTime() > Date.now() ? message : null;

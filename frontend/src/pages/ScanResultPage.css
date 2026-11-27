@@ -1,0 +1,37 @@
+.scan-result-page {
+  gap: 14px;
+}
+
+.scan-result-page__head {
+  margin-bottom: 0;
+}
+
+.scan-result-page .page__head h1 {
+  font-size: 26px;
+  letter-spacing: -.3px;
+}
+
+.scan-result-page .page__sub {
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.scan-result-page__empty {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.file-result-panel .message-preview__metadata {
+  padding: 22px 18px;
+}
+
+@media (max-width: 640px) {
+  .scan-result-page .page__head h1 {
+    font-size: 23px;
+  }
+}

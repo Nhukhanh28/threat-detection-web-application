@@ -4,12 +4,19 @@ import TextAreaField from '../fields/TextAreaField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { emailSchema, EMAIL_LIMITS } from '../../validation/emailSchema.js';
+import { todayForDateInput } from '../../validation/rules.js';
 
 const INITIAL = { subject: '', body: '', sender: '', receivedAt: '' };
 
-const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
+const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan, onClear }, ref) {
   const form = useFormValidation(emailSchema, INITIAL);
   const { clearErrors, setFieldErrors, setValue } = form;
+  const receivedDateMax = todayForDateInput();
+
+  const resetForm = useCallback(() => {
+    clearErrors();
+    Object.entries(INITIAL).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
 
   const loadExample = useCallback((example) => {
     clearErrors();
@@ -18,8 +25,8 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
 
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample }),
-    [clearErrors, setFieldErrors, loadExample],
+    () => ({ clearErrors, setFieldErrors, loadExample, resetForm }),
+    [clearErrors, setFieldErrors, loadExample, resetForm],
   );
 
   async function handleSubmit(e) {
@@ -37,10 +44,17 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
 
   return (
     <form noValidate onSubmit={handleSubmit} className="scan-form__form">
-      <TextField label="Subject" optional placeholder="e.g. Urgent: verify your account" {...form.getFieldProps('subject')} />
+      <TextField
+        label="Subject"
+        optional
+        placeholder="e.g. Urgent: verify your account"
+        maxLength={EMAIL_LIMITS.subject}
+        {...form.getFieldProps('subject')}
+      />
       <TextAreaField
         label="Email body"
         placeholder="Paste the email content here…"
+        required
         max={EMAIL_LIMITS.bodyMax}
         warnAt={EMAIL_LIMITS.bodyWarnAt}
         warnMessage="Long email: only the first part is analysed."
@@ -55,7 +69,8 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
         />
         <TextField
           label="Received Date"
-          type="datetime-local"
+          type="date"
+          max={receivedDateMax}
           optional
           {...form.getFieldProps('receivedAt')}
         />
@@ -63,6 +78,7 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
       <FormFooter
         info="We'll analyze the email subject and body for potential threats."
         isSubmitting={isSubmitting}
+        onClear={onClear}
       />
     </form>
   );

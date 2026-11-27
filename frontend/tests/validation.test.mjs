@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   required, isEmail, isPhoneOrSenderId, notFuture,
-  fileExtension, notEmptyFile, maxFileSize,
+  fileExtension, notEmptyFile, maxFileSize, todayForDateInput,
 } from '../src/validation/rules.js';
 import { emailSchema } from '../src/validation/emailSchema.js';
 import { smsSchema } from '../src/validation/smsSchema.js';
@@ -24,9 +24,11 @@ test('required: empty and whitespace-only fail', () => {
   assert.ok(required('x')(null));
 });
 
-test('email body: backend max boundary', async () => {
+test('email body: required and backend max boundary', async () => {
   const body = emailSchema.body;
-  assert.equal(await firstError(body, ''), null);
+  assert.ok(await firstError(body, ''));
+  assert.ok(await firstError(body, '   '));
+  assert.equal(await firstError(body, 'Email content'), null);
   assert.equal(await firstError(body, 'a'.repeat(50000)), null);
   assert.ok(await firstError(body, 'a'.repeat(50001)));
 });
@@ -63,7 +65,18 @@ test('notFuture', () => {
   assert.equal(f(''), null);
   assert.equal(f('2020-01-01T10:00'), null);
   assert.ok(f('2999-01-01T10:00'));
+  assert.equal(f(todayForDateInput()), null);
+  assert.equal(f('2020-01-01'), null);
+  assert.ok(f('2999-01-01'));
+  assert.ok(f('2025-02-31'));
   assert.ok(f('garbage'));
+});
+
+test('email and SMS received dates allow past dates and reject future dates', async () => {
+  for (const schema of [emailSchema, smsSchema]) {
+    assert.equal(await firstError(schema.receivedAt, '2020-01-01'), null);
+    assert.ok(await firstError(schema.receivedAt, '2999-01-01'));
+  }
 });
 
 test('file basic rules', () => {
@@ -85,5 +98,5 @@ test('malware file schema validates supported formats and optional context', asy
   assert.equal(MAX_FILE_BYTES, 25 * 1024 * 1024);
   assert.equal(await firstError(fileSchema.sender, 'sender@example.com'), null);
   assert.ok(await firstError(fileSchema.sender, 'x'.repeat(255)));
-  assert.ok(await firstError(fileSchema.receivedAt, '2999-01-01T10:00'));
+  assert.ok(await firstError(fileSchema.receivedAt, '2999-01-01'));
 });
