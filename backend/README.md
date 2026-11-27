@@ -1,44 +1,75 @@
-# Backend
+# Backend API
 
-FastAPI service for email, SMS, Android, and Windows PE threat predictions. It validates requests, runs the configured model ensembles, and stores prediction history in a local SQLite database.
+FastAPI service for email, SMS, Android, and Windows PE threat predictions. It validates requests, runs the configured model ensembles, and stores prediction summaries in a SQLAlchemy-backed history database.
 
-## First-time setup (Windows PowerShell)
-`py -0p` lists the Python versions registered with the Windows launcher. Confirm Python 3.12 is listed before creating the environment. If it is missing, install Python 3.12, then open a **new** PowerShell window and run `py -0p` again. For example:
+## Quick start
 
-```powershell
-winget install -e --id Python.Python.3.12
-```
-
-Run these commands from the **repository root**. Use Python 3.12 or newer; the saved model artifacts and pinned ML dependencies require it (`networkx==3.7` does not install on Python 3.11).
+In VS Code, open **Terminal → New Terminal**. From the repository root, activate your backend environment and change to the `backend` directory. Use `.venv-backend` instead if you created the fresh environment in [Install](#install):
 
 ```powershell
-git lfs install
-git lfs pull
-py -0p
-py -3.12 -m venv .venv-backend
-.\.venv-backend\Scripts\Activate.ps1
-python --version
-python -m pip install --upgrade pip
-python -m pip install -r backend\requirements.txt -r backend\requirements-test.txt
-python backend\scripts\check_setup.py
-```
-
-After activating `.venv-backend`, `python --version` must report Python 3.12 or newer before you install requirements. If creating or activating `.venv-backend` fails, stop and resolve that first; otherwise `python -m pip` may install packages into a different active environment. If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` in the same terminal, then activate again.
-
-Git LFS is needed to download the large `.safetensors` and `.bin` model files. The setup check reports missing libraries or model files; do not start the API until it passes.
-
-## Start and check the API
-
-From the repository root:
-
-```powershell
+.\.venv\Scripts\Activate.ps1
 Set-Location backend
+
+# Start FastAPI with automatic reload when Python files are saved
 python -m uvicorn app.main:app --reload
 ```
 
-Leave this terminal running. Open <http://127.0.0.1:8000/docs> for interactive API documentation, or check API and model status at <http://127.0.0.1:8000/api/health>. Stop the server with `Ctrl+C`. If port 8000 is occupied, add `--port 8001` and use that port in the URL.
+If your terminal prompt already starts with the environment name and ends in `\backend>`, both setup commands are already done; just run the Uvicorn command.
 
-Example SMS prediction (run in a second PowerShell terminal):
+Leave that terminal running. Open [hdocs](http://127.0.0.1:8000/docs) in a browser to try the endpoints. Use a second terminal if you want to run cttp://127.0.0.1:8000/ommand-line requests while the server is active. Press `Ctrl+C` in the server terminal to stop it. If port 8000 is already in use, stop the other server process or choose another port with `--port 8001`.
+
+The command is `python -m uvicorn app.main:app --reload`:
+
+- `python -m uvicorn` runs Uvicorn using the currently selected Python environment.
+- `app.main:app` means the `app` object in `app/main.py`.
+- `--reload` restarts the development server when source files change. Do not use it for production deployment.
+
+## Requirements
+
+- Python 3.12 or newer for a fresh environment. Several versions pinned in `requirements.txt` require Python 3.12+.
+- The model artifacts under `backend/models/` for the prediction channels you want to use.
+- PowerShell on Windows for the commands below.
+
+If the backend is already running in your existing environment, you can install only the test dependencies as described in [Testing](#testing). Do not install the full `requirements.txt` into the repository's existing Python 3.11 environment; some pinned ML package versions are not available for it.
+
+## Install
+
+Run these commands from the repository root to create a fresh Python 3.12 environment:
+
+```powershell
+py -3.12 -m venv .venv-backend
+.\.venv-backend\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r backend\requirements.txt -r backend\requirements-test.txt
+Set-Location backend
+```
+
+If PowerShell blocks activation, allow scripts for the current terminal process, then activate:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.\.venv-backend\Scripts\Activate.ps1
+```
+
+If your terminal prompt already ends in `\backend>`, you are already in the backend directory; do not run `cd backend` again.
+
+## Run the API
+
+From the `backend` directory, start the development server:
+
+```powershell
+python -m uvicorn app.main:app --reload
+```
+
+The server listens at `http://127.0.0.1:8000`. Keep the terminal open while using the API. Stop the server with `Ctrl+C`.
+
+To check that the server responds, use `/api/health`:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/health
+```
+
+To send a sample SMS request from PowerShell:
 
 ```powershell
 Invoke-RestMethod `
@@ -48,54 +79,167 @@ Invoke-RestMethod `
   -Body '{"text":"Your package is waiting. Follow this link to reschedule."}'
 ```
 
-## API endpoints
+## Interactive API documentation
+
+With the server running, open:
+
+- **Swagger UI:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- **ReDoc:** [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+- **OpenAPI JSON:** [http://127.0.0.1:8000/openapi.json](http://127.0.0.1:8000/openapi.json)
+
+In Swagger UI, expand an endpoint, select **Try it out**, enter the JSON request body, then select **Execute**. The response status and JSON appear below the request. The API docs describe request and response schemas directly from the FastAPI/Pydantic models.
+
+## Endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/health` | API status, configured ensembles, and loaded model members |
+| `GET` | `/api/health` | API status, configured ensembles, and model members that loaded |
 | `POST` | `/api/predict/email` | Classify an email |
 | `POST` | `/api/predict/sms` | Classify an SMS |
-| `POST` | `/api/predict/android` | Classify Android malware features |
-| `POST` | `/api/predict/pe` | Classify Windows PE features |
+| `POST` | `/api/predict/malware/file` | Automatically classify a PE `.exe` or Android/PE CSV/JSON feature file |
 | `GET` | `/api/features/{channel}` | List loaded feature names for `android` or `pe` |
 | `GET` | `/api/history` | List recent prediction records |
 | `GET` | `/api/history/stats` | Count history records by channel and label |
 | `DELETE` | `/api/history/{scan_id}` | Delete one history record |
 
-Use the feature endpoints to get the exact feature keys expected by the malware routes. A prediction response is a model result, not a guarantee that a message or file is safe.
+### Example request bodies
 
-## Run tests
+Email subject and body are optional individually, but at least one must contain non-whitespace text:
 
-Activate `.venv-backend`, then use the command that matches your current directory.
-From the **repository root**:
-
-```powershell
-python -m pytest backend\tests
+```json
+{
+  "subject": "Urgent account notice",
+  "body": "Please review this message."
+}
 ```
 
-Or, from the **`backend` directory**:
+SMS text must contain non-whitespace text and be at most 10,000 characters:
 
-```powershell
-python -m pytest tests
+```json
+{
+  "text": "Your package is waiting. Follow this link to reschedule."
+}
 ```
 
-The tests use an isolated in-memory SQLite database and mocked inference; they do not measure model accuracy.
+Malware endpoints expect a non-empty `features` object whose keys are model feature names and whose values are finite, non-negative numbers. Missing known features are treated as zero. Use `GET /api/features/android` or `GET /api/features/pe` to obtain the feature names for the currently loaded model.
 
-## Configuration and local files
+```json
+{
+  "features": {
+    "feature_name_from_features_endpoint": 1
+  }
+}
+```
 
-- `DATABASE_URL` changes the database URL. By default, the API creates `backend/scans.db` and its tables automatically.
-- `ALLOWED_ORIGINS` is a comma-separated list; the default is `http://localhost:5173`.
-- Model directories, ensemble weights, and confidence threshold are in `app/config.py`.
-- Model files are loaded from `models/`. Check startup output and `/api/health` if a channel reports no loaded models.
-- `data/` and `models/` contain artifacts used by the notebooks and application; keep them when cleaning or setting up the project.
+The feature object is limited to 2,000 entries. Unknown names are returned in `unknown_features` when at least one submitted name is recognized; if none match the model, the request fails with `422`.
 
-The backend does not need the training datasets to serve predictions; the notebooks use them for data preparation and model work. Do not commit credentials, private data, virtual environments, Python caches, or personal prediction history.
+The single malware file endpoint accepts multipart form data with a `file` field. The backend identifies the model automatically; callers do not select a channel:
 
-## Troubleshooting
+- A PE `.exe` is routed to the PE model and inspected statically: the backend extracts PE import-table features. It does not execute or retain the uploaded bytes. Invalid PE files and files with no recognized imports are rejected.
+- A CSV or JSON feature file is routed by comparing its feature names with the loaded Android and PE model schemas. CSV must be UTF-8, have a header and exactly one data row; non-model columns (such as labels or metadata) are ignored. JSON uses `{"features": {"feature_name": 1}}`.
+- If feature names match both models equally, or match neither model, the request is rejected rather than guessing. The prediction response's `channel` identifies which model was used.
+- Android input is a feature vector, not an APK. Raw `.apk` files are not supported because the current Android model has no APK feature extractor.
+- PDF, DOC, XLS, and ZIP uploads are not supported by these malware models.
 
-- **`py -3.12` not found:** install Python 3.12, then recreate the environment with the commands above.
-- **Missing model files or a Git LFS pointer file:** run `git lfs install` and `git lfs pull` from the repository root.
-- **A channel has no loaded models:** run `python scripts/check_setup.py` from the repository root, then inspect the API startup messages and `/api/health`.
-- **A request returns `422`:** check its JSON body and feature names in `/docs`.
-- **A prediction endpoint returns `503`:** check `/api/health`; the required model channel may not have loaded.
-- **A history deletion returns `404`:** that scan ID does not exist.
+All uploads have a 25 MB limit. Optional `sender` and `receivedAt` fields are recorded as scan-history context; they are not model inputs. Older per-channel JSON prediction routes remain available for compatibility but are hidden from Swagger UI.
+
+### Prediction response
+
+Successful predictions include the stored history `id`, channel, label, confidence and threat scores, trust score, automated action, model votes, and class probabilities. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
+
+`trust_score` is on a 0–100 scale, with higher meaning safer. PE malware scoring uses a `0.70` malware threshold, while the `0.85` confidence threshold controls whether the result is automatically passed/blocked or sent for human review. The malware threshold is configured in `app/config.py`.
+
+The `action_status` is one of `AUTOMATED_PASS`, `AUTOMATED_BLOCK`, or `FLAGGED_FOR_HUMAN_REVIEW`. Treat model output as a detection result for review, not as a guarantee that a message or file is safe.
+
+### History options
+
+`GET /api/history` accepts:
+
+- `channel`: optional filter: `email`, `sms`, `android`, or `pe`.
+- `limit`: optional result count from 1 to 500; defaults to 50.
+
+For example: `/api/history?channel=sms&limit=10`.
+
+Deleting an unknown history ID returns `404`.
+
+## Models and startup
+
+On startup, the app creates any missing database tables and attempts to load the configured text and malware model artifacts. The configured ensemble weights and expected artifact paths are in `app/config.py`; loading is implemented in `app/services/`.
+
+Model files are local artifacts under `models/`. If an artifact is missing or cannot load, that model member/channel may be unavailable; check the server startup logs and `GET /api/health` (`loaded`) to see which members are active. A healthy API process does not necessarily mean every prediction model loaded. The feature-name endpoint returns `503` if that channel's feature model is unavailable.
+
+## Configuration and data
+
+- **History database:** SQLite at `backend/scans.db` by default. Set `DATABASE_URL` before starting the server to use another SQLAlchemy database URL.
+- **CORS:** `ALLOWED_ORIGINS` is a comma-separated environment variable; it defaults to `http://localhost:5173`.
+- **Model paths, ensemble weights, and confidence threshold:** configured in `app/config.py`.
+- **Input and response validation:** defined in `app/schemas.py`.
+- **PE model training:** run `python scripts/train_pe_model.py` from `backend`. It fits the current import-feature schema from `data/processed/malware/basic/pe_train.csv`, validates the chosen threshold on a stratified validation split, reports metrics on `pe_test.csv`, and saves the XGBoost model and matching feature columns under `models/basic_malware_model/`.
+
+Keep local model artifacts and databases in their expected locations, and do not commit credentials or private data.
+
+## Project layout
+
+- `app/main.py`: creates the FastAPI app, registers routes and initializes the database/models.
+- `app/routers/`: HTTP endpoints for predictions, malware features, and scan history.
+- `app/schemas.py`: Pydantic request and response models.
+- `app/services/`: text preprocessing, model loading, malware inference, and ensemble logic.
+- `app/db.py` and `app/orm.py`: database engine, request sessions, and SQLAlchemy scan-history model.
+- `models/`: local serialized model artifacts.
+- `tests/`: API and schema tests.
+
+## Where to write backend code
+
+When adding or changing functionality, keep each layer in its usual place:
+
+1. **Request/response shape:** add or update a Pydantic model in `app/schemas.py`. FastAPI uses it to validate JSON and document the endpoint.
+2. **Business or model logic:** put preprocessing and inference in `app/services/`. Keep model loading/inference out of the route handler.
+3. **HTTP endpoint:** add the route to the relevant file in `app/routers/`. Use `APIRouter`, declare the HTTP method/path, accept the schema as a parameter, and return the documented response shape.
+4. **Register a new router:** if you created a new router file, include its router in `app/main.py` with `app.include_router(...)`.
+5. **Test it:** add focused tests in `tests/`. Use the test client's in-memory database and mock expensive model inference for predictable API tests.
+6. **Run and try it:** start Uvicorn with `--reload`, then use Swagger UI's **Try it out** or the PowerShell request example above.
+
+For example, the existing SMS route is in `app/routers/predict.py`, its input model is `TextInput` in `app/schemas.py`, and inference is delegated to the text service in `app/services/text_llm_service.py`. The `app` object includes that router from `app/main.py`.
+
+Here is the shape of a small read-only route. It is an example only; do not add it unless you want an `/api/example` endpoint:
+
+```python
+from fastapi import APIRouter
+
+router = APIRouter(prefix="/api/example", tags=["example"])
+
+
+@router.get("")
+def read_example():
+    return {"message": "Hello from FastAPI"}
+```
+
+Save a new router in `app/routers/`, then import and register `router` in `app/main.py` with `app.include_router(router)`. For a route that accepts JSON, define a Pydantic request model in `app/schemas.py` and use it as the route function's body parameter. Put reusable processing in a service, and add tests for both valid and invalid requests.
+
+## Testing
+
+From the `backend` directory, install the test dependencies and run the test suite:
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest
+```
+
+The test files cover:
+
+- `tests/test_schemas.py`: request-model validation and cleanup.
+- `tests/test_api.py`: FastAPI request handling and prediction history persistence, using deterministic mocked inference.
+- `tests/conftest.py`: an isolated in-memory SQLite database for each API test.
+- `scripts/test_load_smoke.py`: loading and running saved model artifacts.
+
+The API tests do not measure model accuracy. Evaluate accuracy separately with labeled examples and metrics such as precision, recall, and F1. Saved scikit-learn artifacts may emit a version-mismatch warning if they were trained with a different scikit-learn version; the smoke test passing does not prove prediction quality.
+
+## Common issues
+
+- **`cd backend` says the path does not exist:** check the prompt. If it already shows `...\backend>`, you are already in that directory.
+- **`No module named pip`:** run `python -m ensurepip --upgrade`, then retry the appropriate install command.
+- **No module named pytest:** run `python -m pip install -r requirements-test.txt` from `backend`.
+- **Full dependency install rejects a package version:** confirm the selected Python version meets the package pins in `requirements.txt`; the current pins require Python 3.12+.
+- **A prediction returns `503`:** check `/api/health` and the server logs for missing or unloadable model artifacts.
+- **A request returns `422`:** compare the request body and feature names with the schema and examples in `/docs`.
+- **A history deletion returns `404`:** confirm the scan ID exists; the API does not delete a record that is not found.

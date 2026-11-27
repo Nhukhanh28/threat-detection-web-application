@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  required, minLength, maxLength, isEmail, isPhoneOrSenderId, notFuture,
+  required, isEmail, isPhoneOrSenderId, notFuture,
   fileExtension, notEmptyFile, maxFileSize,
 } from '../src/validation/rules.js';
 import { emailSchema } from '../src/validation/emailSchema.js';
 import { smsSchema } from '../src/validation/smsSchema.js';
-import { fileSchema, featureFileContent, buildSampleCsv } from '../src/validation/fileSchema.js';
+import { fileSchema, MAX_FILE_BYTES } from '../src/validation/fileSchema.js';
 
 const firstError = async (rules, value, all = {}) => {
   for (const r of rules) {
@@ -39,7 +39,7 @@ test('sms message: required and 10000 cap', async () => {
 
 test('isEmail', () => {
   const f = isEmail();
-  assert.equal(f(''), null); // optional
+  assert.equal(f(''), null);
   assert.ok(f('abc@'));
   assert.ok(f('abc'));
   assert.ok(f('a b@c.com'));
@@ -67,54 +67,23 @@ test('notFuture', () => {
 });
 
 test('file basic rules', () => {
-  const exts = fileExtension(['.csv', '.json']);
-  assert.ok(exts(new File(['x'], 'malware.exe')));
-  assert.equal(exts(new File(['x'], 'DATA.CSV')), null);
-  assert.ok(notEmptyFile()(new File([], 'a.csv')));
-  assert.ok(maxFileSize(10)(new File(['x'.repeat(11)], 'a.csv')));
-  assert.equal(maxFileSize(10)(new File(['x'.repeat(10)], 'a.csv')), null);
+  const exts = fileExtension(['.exe']);
+  assert.ok(exts(new File(['x'], 'malware.csv')));
+  assert.equal(exts(new File(['x'], 'APP.EXE')), null);
+  assert.ok(notEmptyFile()(new File([], 'a.exe')));
+  assert.ok(maxFileSize(10)(new File(['x'.repeat(11)], 'a.exe')));
+  assert.equal(maxFileSize(10)(new File(['x'.repeat(10)], 'a.exe')), null);
 });
 
-test('file schema: no file / wrong ext / empty / right type', async () => {
-  const v = { fileType: 'android' };
-  assert.match(await firstError(fileSchema.file, null, v), /Choose a file/);
-  assert.match(await firstError(fileSchema.file, new File(['x'], 'a.exe'), v), /\.csv or \.json/);
-  assert.match(await firstError(fileSchema.file, new File([], 'a.csv'), v), /empty/);
-});
-
-test('feature file content: CSV', async () => {
-  const android = (name, text) => featureFileContent(new File([text], name), { fileType: 'android' });
-  const pe = (name, text) => featureFileContent(new File([text], name), { fileType: 'pe' });
-
-  const sample = buildSampleCsv('android');
-  assert.equal(await android('a.csv', sample), null);
-  const row = (n, bad) => Array.from({ length: n }, (_, i) => (i === 0 && bad !== undefined ? bad : 1)).join(',');
-  assert.match(await android('a.csv', row(455, -1) + '\n'), /non-negative/);
-  assert.match(await android('a.csv', row(455, 'abc') + '\n' + row(455, 'x') + '\n'), /non-negative/);
-  const header = Array.from({ length: 455 }, (_, i) => `f${i}`).join(',');
-  assert.match(await android('a.csv', header + '\n'), /no data rows/);
-  assert.equal(await android('a.csv', row(455) + '\r\n' + row(455) + '\r\n'), null); // headerless, CRLF
-});
-
-test('feature file content: JSON', async () => {
-  const android = (text) => featureFileContent(new File([text], 'a.json'), { fileType: 'android' });
-  const obj = Object.fromEntries(Array.from({ length: 455 }, (_, i) => [`f${i}`, i]));
-  assert.equal(await android(JSON.stringify(obj)), null);
-  assert.equal(await android(JSON.stringify([obj, obj])), null);
-  assert.equal(await android(JSON.stringify(Object.values(obj))), null);
-  assert.match(await android('{bad json'), /Invalid JSON/);
-  assert.equal(await android(JSON.stringify({ a: 1 })), null);
-  assert.match(await android(JSON.stringify({ ...obj, f0: -5 })), /non-negative/);
-  assert.match(await android(JSON.stringify({ ...obj, f0: '5' })), /non-negative/);
-});
-
-test('large CSV: partial last line of the sampled chunk is ignored', async () => {
-  const row = Array.from({ length: 455 }, () => 1).join(',');
-  const big = Array.from({ length: 400 }, () => row).join('\n') + '\n'; // > 64 KB
-  assert.ok(big.length > 64 * 1024);
-  assert.equal(await featureFileContent(new File([big], 'big.csv'), { fileType: 'android' }), null);
-});
-
-test('missing file type does not crash the content check', async () => {
-  assert.equal(await featureFileContent(new File(['1'], 'a.csv'), { fileType: '' }), null);
+test('malware file schema validates supported formats and optional context', async () => {
+  assert.match(await firstError(fileSchema.file, null), /Choose a file/);
+  assert.match(await firstError(fileSchema.file, new File(['x'], 'notes.pdf')), /Windows executable.*CSV\/JSON/);
+  assert.match(await firstError(fileSchema.file, new File([], 'empty.exe')), /empty/);
+  assert.equal(await firstError(fileSchema.file, new File(['MZ'], 'sample.exe')), null);
+  assert.equal(await firstError(fileSchema.file, new File(['x'], 'features.csv')), null);
+  assert.equal(await firstError(fileSchema.file, new File(['{}'], 'features.json')), null);
+  assert.equal(MAX_FILE_BYTES, 25 * 1024 * 1024);
+  assert.equal(await firstError(fileSchema.sender, 'sender@example.com'), null);
+  assert.ok(await firstError(fileSchema.sender, 'x'.repeat(255)));
+  assert.ok(await firstError(fileSchema.receivedAt, '2999-01-01T10:00'));
 });

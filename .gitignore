@@ -28,6 +28,7 @@ node_modules/
 
 # Generated model metadata
 backend/models/*/training_args.bin
+
 # Python
 __pycache__/
 *.py[cod]

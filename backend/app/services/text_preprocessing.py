@@ -63,20 +63,34 @@ def prepare_email_classical(subject, body) -> str:
 
 # ---- SMS (NhuKhanh_SMS_Spam_Preprocessing notebook) ----
 def _repair_mojibake(text: str) -> str:
-    """The notebook repaired broken encodings with latin1 -> utf-8 and dropped anything
-    that failed. Live user text is already proper Unicode (e.g. a typed '£'), so only
-    apply the repair when it round-trips cleanly; otherwise keep the text as typed."""
+    """Apply the same latin1 -> utf-8 repair used in the SMS preprocessing notebook."""
     try:
-        return text.encode("latin1").decode("utf-8")
-    except (UnicodeEncodeError, UnicodeDecodeError):
+        return text.encode("latin1", errors="ignore").decode("utf-8", errors="ignore")
+    except Exception:
         return text
 
 
-def prepare_sms(text) -> str:
-    """Light cleaning used for both the DistilBERT and the TF-IDF SMS models."""
+def prepare_sms_light(text) -> str:
+    """Light cleaning used for the DistilBERT SMS model."""
     if not isinstance(text, str) or not text.strip():
         return ""
     text = _repair_mojibake(text)
     text = re.sub(r"<.*?>", "", text)
     text = re.sub(r"[\r\n\t]+", " ", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def prepare_sms_classical(text) -> str:
+    """Aggressive cleaning used by the TF-IDF SMS models."""
+    if not isinstance(text, str) or not text.strip():
+        return ""
+    text = _repair_mojibake(text)
+    text = text.lower()
+    text = re.sub(r"http\S+|www\S+|https\S+", "url_token", text, flags=re.MULTILINE)
+    text = re.sub(r"[^a-z0-9\s£€¥!]", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def prepare_sms(text) -> str:
+    """Backward-compatible alias for the light/DistilBERT SMS representation."""
+    return prepare_sms_light(text)

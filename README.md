@@ -50,12 +50,12 @@ Use the local URL printed by Vite (normally <http://localhost:5173>). The API's 
 
 ## Project layout
 
-- `backend/app/` — FastAPI routes, validation, model inference, and history persistence
-- `backend/models/` — model artifacts used by the API
-- `backend/data/` — source and processed datasets used by the notebooks
-- `backend/tests/` — backend API and validation tests
-- `frontend/` — React/Vite web application
-- `notebooks/` — data processing and model development
-- `docs/` — project reports and meeting documents
+- `backend/app/` ? FastAPI routes, validation, model inference, and history persistence
+- `backend/models/` ? model artifacts used by the API
+- `backend/data/` ? source and processed datasets used by the notebooks
+- `backend/tests/` ? backend API and validation tests
+- `frontend/` ? React/Vite web application
+- `notebooks/` ? data processing and model development
+- `docs/` ? project reports and meeting documents
 
 Do not commit local databases, virtual environments, caches, or credentials. Model weights use Git LFS; dataset/model artifacts are retained because the API and notebooks depend on them.

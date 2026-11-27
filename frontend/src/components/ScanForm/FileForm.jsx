@@ -1,75 +1,68 @@
-import { forwardRef, useImperativeHandle } from 'react';
-import SelectField from '../fields/SelectField.jsx';
+import { forwardRef, useCallback, useImperativeHandle } from 'react';
+import TextField from '../fields/TextField.jsx';
 import FileField from '../fields/FileField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
-import {
-  fileSchema,
-  FILE_TYPES,
-  ALLOWED_EXTENSIONS,
-  MAX_FILE_BYTES,
-  buildSampleCsv,
-} from '../../validation/fileSchema.js';
+import { fileSchema, ALLOWED_EXTENSIONS, MAX_FILE_BYTES } from '../../validation/fileSchema.js';
 import { formatBytes } from '../../validation/rules.js';
 
-const INITIAL = { fileType: '', file: null };
-
-async function downloadSample(typeValue) {
-  const base = import.meta.env.VITE_API_URL ?? '/api';
-  const response = await fetch(`${base}/features/${typeValue}`);
-  const data = await response.json();
-  if (!response.ok || !Array.isArray(data?.features)) return;
-  const blob = new Blob([buildSampleCsv(typeValue, data.features)], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `sample_${typeValue}_features.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+const INITIAL = { file: null, sender: '', receivedAt: '' };
 
 const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
   const form = useFormValidation(fileSchema, INITIAL);
-  const { clearErrors, setFieldErrors, setValue, revalidate } = form;
+  const { clearErrors, setFieldErrors, setValue } = form;
+  const maxFileSize = formatBytes(MAX_FILE_BYTES);
 
-  useImperativeHandle(ref, () => ({ clearErrors, setFieldErrors }), [clearErrors, setFieldErrors]);
+  const loadExample = useCallback((example) => {
+    clearErrors();
+    setValue('file', new File([example.fileContent], example.fileName, { type: 'application/json' }));
+    Object.entries(example.fields).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
 
-  const typeProps = form.getFieldProps('fileType');
-  const handleTypeChange = (e) => {
-    setValue('fileType', e.target.value);
-    revalidate('file'); // the same file can be valid for one type and invalid for the other
-  };
+  useImperativeHandle(
+    ref,
+    () => ({ clearErrors, setFieldErrors, loadExample }),
+    [clearErrors, setFieldErrors, loadExample],
+  );
 
   async function handleSubmit(e) {
     e.preventDefault();
     if (isSubmitting) return;
     const { valid, values } = await form.validateAll();
     if (!valid) return;
-    onScan({ fileType: values.fileType, file: values.file });
+    onScan({
+      file: values.file,
+      sender: values.sender.trim(),
+      receivedAt: values.receivedAt,
+    });
   }
 
   return (
     <form noValidate onSubmit={handleSubmit} className="scan-form__form">
-      <SelectField
-        label="File type"
-        options={FILE_TYPES.map(({ value, label }) => ({ value, label }))}
-        {...typeProps}
-        onChange={handleTypeChange}
-      />
       <FileField
-        label="Feature file"
+        label="Malware file or feature data"
         accept={ALLOWED_EXTENSIONS.join(',')}
-        hint={`${ALLOWED_EXTENSIONS.join(' or ')}, up to ${formatBytes(MAX_FILE_BYTES)}. Contains extracted features, not the program itself.`}
+        dropText="Drop a Windows executable or feature file here"
+        subHint="EXE files use the PE model. CSV/JSON model selection is automatic from feature names."
+        hint={`Maximum file size: ${maxFileSize}. CSV needs a header and one data row; JSON uses {"features": {...}}. Raw APK, PDF, DOC, XLS, and ZIP files are not supported.`}
         {...form.getFieldProps('file')}
-      >
-        {form.values.fileType && (
-          <button type="button" className="link-btn" onClick={() => downloadSample(form.values.fileType)}>
-            Download sample template
-          </button>
-        )}
-      </FileField>
+      />
+      <div className="row">
+        <TextField
+          label="Sender"
+          optional
+          placeholder="e.g. sender@domain.com"
+          {...form.getFieldProps('sender')}
+        />
+        <TextField
+          label="Received Date"
+          type="datetime-local"
+          optional
+          {...form.getFieldProps('receivedAt')}
+        />
+      </div>
       <FormFooter
-        info="We'll check the feature file's format, then analyze it for potential malware. The file is never executed."
+        info="The backend routes EXE files to the PE model and matches CSV/JSON feature names to the Android or PE model. It rejects ambiguous feature sets rather than guessing."
         isSubmitting={isSubmitting}
       />
     </form>

@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle } from 'react';
+import { forwardRef, useCallback, useImperativeHandle } from 'react';
 import TextAreaField from '../fields/TextAreaField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
@@ -8,9 +8,18 @@ const INITIAL = { message: '' };
 
 const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
   const form = useFormValidation(smsSchema, INITIAL);
-  const { clearErrors, setFieldErrors } = form;
+  const { clearErrors, setFieldErrors, setValue } = form;
 
-  useImperativeHandle(ref, () => ({ clearErrors, setFieldErrors }), [clearErrors, setFieldErrors]);
+  const loadExample = useCallback((example) => {
+    clearErrors();
+    setValue('message', example.fields.message);
+  }, [clearErrors, setValue]);
+
+  useImperativeHandle(
+    ref,
+    () => ({ clearErrors, setFieldErrors, loadExample }),
+    [clearErrors, setFieldErrors, loadExample],
+  );
 
   async function handleSubmit(e) {
     e.preventDefault();

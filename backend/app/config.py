@@ -22,19 +22,20 @@ ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",
 
 # Below this ensemble confidence a scan is flagged for human review (from the Assignment 2 test notebook)
 CONFIDENCE_THRESHOLD = 0.85
+PE_MALWARE_THRESHOLD = 0.70
 
 # Tokeniser limits for DistilBERT inference
-MAX_TOKENS = {"email": 256, "sms": 128}
+MAX_TOKENS = {"email": 512, "sms": 128}
 
-# Each channel combines two models by weighted soft voting. Weights are normalised
+# Ensembles combine configured models by weighted soft voting. Weights are normalised
 # over the members that actually load. Available keys per channel:
 #   email:   distilbert, tfidf_lr, tfidf_nb
 #   sms:     distilbert, tfidf_svm, tfidf_lr
 #   android: xgboost, random_forest, logistic_regression
-#   pe:      xgboost, random_forest, logistic_regression
+#   pe:      xgboost
 ENSEMBLES = {
     "email": {"distilbert": 0.6, "tfidf_lr": 0.4},
     "sms": {"distilbert": 0.5, "tfidf_svm": 0.5},
     "android": {"xgboost": 0.5, "random_forest": 0.5},
-    "pe": {"xgboost": 0.5, "random_forest": 0.5},
+    "pe": {"xgboost": 1.0},
 }

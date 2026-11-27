@@ -8,7 +8,8 @@ from app.services.ensemble import SoftVotingEnsemble, build_members
 from app.services.text_preprocessing import (
     prepare_email_classical,
     prepare_email_light,
-    prepare_sms,
+    prepare_sms_classical,
+    prepare_sms_light,
 )
 
 
@@ -100,10 +101,11 @@ class TextMLService:
 
     def predict_sms(self, text: str) -> dict:
         ens = self._ensemble("sms")
-        cleaned = prepare_sms(text)
-        if not cleaned:
+        light = prepare_sms_light(text)
+        classical = prepare_sms_classical(text)
+        if not light or not classical:
             raise ValueError("Message is empty after cleaning")
-        return ens.predict({"light": cleaned, "classical": cleaned})
+        return ens.predict({"light": light, "classical": classical})
 
     def status(self) -> dict:
         return {ch: (e.member_keys if e else []) for ch, e in self.ensembles.items()}
