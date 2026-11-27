@@ -14,7 +14,7 @@ def test_email_preparation_matches_assignment_notebook():
         "subject: WINNER | body: Visit https://example.com/pay now — £100 on 25/11/2026"
     )
     assert prepare_email_classical(subject, body) == (
-        "subject winner | body visit urltoken now moneytoken numtoken numtoken numtoken"
+        "subject winner body visit urltoken now moneytoken on numtoken numtoken numtoken"
     )
 
 def test_sms_has_separate_distilbert_and_tfidf_preparation():

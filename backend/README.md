@@ -97,9 +97,11 @@ In Swagger UI, expand an endpoint, select **Try it out**, enter the JSON request
 | `POST` | `/api/predict/email` | Classify an email |
 | `POST` | `/api/predict/sms` | Classify an SMS |
 | `POST` | `/api/predict/malware/file` | Automatically classify a PE `.exe` or Android/PE CSV/JSON feature file |
+| `POST` | `/api/predict/malware/batch` | Scan up to 20 files at once; each `.exe`, CSV row or JSON list item is one scan |
 | `GET` | `/api/features/{channel}` | List loaded feature names for `android` or `pe` |
 | `GET` | `/api/history` | List recent prediction records |
 | `GET` | `/api/history/stats` | Count history records by channel and label |
+| `GET` | `/api/history/dashboard` | Dashboard summary: today vs. same time yesterday, threat distribution, 24 hourly buckets, recent scans |
 | `DELETE` | `/api/history/{scan_id}` | Delete one history record |
 
 ### Example request bodies
@@ -143,11 +145,31 @@ The single malware file endpoint accepts multipart form data with a `file` field
 
 All uploads have a 25 MB limit. Optional `sender` and `receivedAt` fields are recorded as scan-history context; they are not model inputs. Older per-channel JSON prediction routes remain available for compatibility but are hidden from Swagger UI.
 
+### Batch upload
+
+`POST /api/predict/malware/batch` accepts multipart form data with one or more `files` fields (at most 20) plus the same optional `sender` and `receivedAt` fields. Each file follows the single-file rules above, except that a CSV may contain up to 200 data rows and a JSON file may contain a list of up to 200 `{"features": {...}}` objects. Every `.exe`, CSV row and JSON list item becomes one scan and is saved to history (CSV previews include the row number).
+
+A file or row that fails does not stop the rest of the batch: it appears in `items` with `ok: false` and an `error` message. The response also gives `total`, `succeeded`, `failed` and `label_counts` for a summary chart.
+
 ### Prediction response
 
-Successful predictions include the stored history `id`, channel, label, confidence and threat scores, trust score, automated action, model votes, and class probabilities. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
+Successful predictions include the stored history `id`, channel, label, confidence and threat scores, risk score, trust score, model agreement, automated action, model votes, class probabilities and the top contributing features. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
 
-`trust_score` is on a 0–100 scale, with higher meaning safer. PE malware scoring uses a `0.70` malware threshold, while the `0.85` confidence threshold controls whether the result is automatically passed/blocked or sent for human review. The malware threshold is configured in `app/config.py`.
+Scores are on a 0–100 scale:
+
+- `risk_score`: how dangerous the input looks, `P(harmful) × 100`. Higher means more dangerous.
+- `trust_score`: how far the verdict can be trusted. It is the ensemble's confidence in the chosen label, reduced when the models disagree: `trust = 100 × confidence × (0.5 + 0.5 × agreement)`, where `agreement` is the weighted share of models that voted for the final label. With all models agreeing, trust equals confidence; if every model disagrees, it is halved. The formula is in `app/services/scoring.py`.
+
+A scan whose trust score is below 85 (the `0.85` confidence threshold) is sent for human review instead of being passed or blocked automatically. PE malware scoring also uses a `0.70` malware threshold. Both thresholds are configured in `app/config.py`.
+
+### Top contributing features
+
+Every prediction includes `top_features`: up to 10 features (set by `EXPLAIN_TOP_K` in `app/config.py`) ranked by how strongly they pushed this result, for the explainability chart. Each item has `feature`, a readable `display_name`, the input `value`, a signed `contribution` (positive pushes towards the harmful class) and `direction` (`threat` or `safe`). `explained_by` names the model used:
+
+- **Email and SMS:** the TF-IDF linear model (Logistic Regression for email, Linear SVM for SMS); contribution = TF-IDF weight × model coefficient. Terms are the cleaned words the model sees, with link, money and number placeholders shown as `[link]`, `[money amount]` and `[number]`. DistilBERT is not explained directly because that would be too slow per request.
+- **Android and PE:** the XGBoost model's per-prediction contributions (TreeSHAP, in log-odds). For PE, a feature with `value: 0` means the import is absent, and its absence still affects the score.
+
+If the explaining model fails to load, predictions still work and `top_features` is empty.
 
 The `action_status` is one of `AUTOMATED_PASS`, `AUTOMATED_BLOCK`, or `FLAGGED_FOR_HUMAN_REVIEW`. Treat model output as a detection result for review, not as a guarantee that a message or file is safe.
 
@@ -171,6 +193,7 @@ Model files are local artifacts under `models/`. If an artifact is missing or ca
 ## Configuration and data
 
 - **History database:** SQLite at `backend/scans.db` by default. Set `DATABASE_URL` before starting the server to use another SQLAlchemy database URL.
+  On startup the app adds any new nullable columns (such as `risk_score`, `trust_score` and `action_status`) to an existing `scans` table, so older `scans.db` files keep working without being deleted.
 - **CORS:** `ALLOWED_ORIGINS` is a comma-separated environment variable; it defaults to `http://localhost:5173`.
 - **Model paths, ensemble weights, and confidence threshold:** configured in `app/config.py`.
 - **Input and response validation:** defined in `app/schemas.py`.
@@ -229,6 +252,10 @@ The test files cover:
 
 - `tests/test_schemas.py`: request-model validation and cleanup.
 - `tests/test_api.py`: FastAPI request handling and prediction history persistence, using deterministic mocked inference.
+- `tests/test_scoring.py`: risk score, trust score, model agreement and the human-review decision.
+- `tests/test_explain.py`: top contributing terms/features for the text and XGBoost explainers.
+- `tests/test_batch_upload.py`: batch and single file uploads, per-item errors and history saving.
+- `tests/test_dashboard.py`: dashboard counts, time zones, hourly activity and the database column upgrade.
 - `tests/conftest.py`: an isolated in-memory SQLite database for each API test.
 - `scripts/test_load_smoke.py`: loading and running saved model artifacts.
 

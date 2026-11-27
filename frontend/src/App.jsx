@@ -1,72 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
-import ExampleScanInput from './components/ExampleScanInput.jsx';
-import HowItWorks from './components/HowItWorks.jsx';
-import ScanForm from './components/ScanForm/ScanForm.jsx';
-import ScanProgress from './components/ScanProgress.jsx';
-import ScanResult from './components/ScanResult.jsx';
-import './AppLayout.css';
+import AppShell from './components/layout/AppShell.jsx';
+import { useHashRoute } from './lib/useHashRoute.js';
+import DashboardPage from './pages/DashboardPage.jsx';
+import ModelInfoPage from './pages/ModelInfoPage.jsx';
+import NewScanPage from './pages/NewScanPage.jsx';
+import PlaceholderPage from './pages/PlaceholderPage.jsx';
+
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { id: 'scan', label: 'New Scan', icon: 'scan' },
+  { id: 'history', label: 'Historical Reports', icon: 'history' },
+  { id: 'models', label: 'Model Info', icon: 'models' },
+];
 
 export default function App() {
-  const [result, setResult] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const scanFormRef = useRef(null);
-  const submissionStartedAt = useRef(null);
-  const hideProgressTimer = useRef(null);
-  const isLoadingPreview = new URLSearchParams(window.location.search).get('preview') === 'loading';
-
-  useEffect(() => () => {
-    if (hideProgressTimer.current !== null) {
-      clearTimeout(hideProgressTimer.current);
-    }
-  }, []);
-
-  function handleSubmitting(submitting) {
-    if (hideProgressTimer.current !== null) {
-      clearTimeout(hideProgressTimer.current);
-      hideProgressTimer.current = null;
-    }
-
-    if (submitting) {
-      submissionStartedAt.current = Date.now();
-      setIsSubmitting(true);
-      return;
-    }
-
-    const elapsedMs = submissionStartedAt.current === null
-      ? 5000
-      : Date.now() - submissionStartedAt.current;
-    const remainingMs = Math.max(0, 5000 - elapsedMs);
-
-    hideProgressTimer.current = setTimeout(() => {
-      setIsSubmitting(false);
-      submissionStartedAt.current = null;
-      hideProgressTimer.current = null;
-    }, remainingMs);
-  }
+  const route = useHashRoute(NAV_ITEMS.map((item) => item.id), 'dashboard');
 
   return (
-    <>
-      <main className="app-shell" hidden={isSubmitting || isLoadingPreview}>
-        <header className="page-header">
-          <h1>Message / File Submission</h1>
-          <p>Scan suspicious emails, SMS or files for phishing, spam and malware threats</p>
-        </header>
-        <div className="submission-layout">
-          <div className="submission-primary">
-            <ScanForm
-              ref={scanFormRef}
-              onResult={setResult}
-              onSubmitting={handleSubmitting}
-            />
-            <ScanResult result={result} />
-          </div>
-          <aside className="submission-sidebar" aria-label="Scanning guide">
-            <HowItWorks />
-            <ExampleScanInput onSelect={(channel) => scanFormRef.current?.loadExample(channel)} />
-          </aside>
-        </div>
-      </main>
-      {(isSubmitting || isLoadingPreview) && <ScanProgress />}
-    </>
+    <AppShell items={NAV_ITEMS} activeId={route}>
+      {route === 'dashboard' && <DashboardPage />}
+      {route === 'scan' && <NewScanPage />}
+      {route === 'models' && <ModelInfoPage />}
+      {route === 'history' && (
+        <PlaceholderPage title="Historical Reports">
+          The searchable scan history is being built separately. Recent scans are listed on the Dashboard.
+        </PlaceholderPage>
+      )}
+    </AppShell>
   );
 }

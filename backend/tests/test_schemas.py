@@ -32,4 +32,4 @@ def test_feature_input_rejects_negative_counts():
 
 def test_text_input_rejects_unknown_fields():
     with pytest.raises(ValidationError):
-        TextInput(text="hello", sender="+84 90")
+        TextInput(text="hello", unknown_field="unexpected")

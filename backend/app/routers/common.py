@@ -19,6 +19,9 @@ def run_prediction(db: Session, channel: str, preview: str, predict_fn, *args) -
         label=result["label"],
         confidence=result["confidence"],
         threat_score=result["threat_score"],
+        risk_score=result.get("risk_score"),
+        trust_score=result.get("trust_score"),
+        action_status=result.get("action_status"),
     )
     db.add(record)
     db.commit()

@@ -26,17 +26,6 @@ export class ScanError extends Error {
   }
 }
 
-function resolveFileEndpoint(payload) {
-  const rawType = String(payload?.fileType ?? '').toLowerCase();
-  if (rawType === 'android' || rawType === 'pe') {
-    return ENDPOINTS[rawType];
-  }
-  throw new ScanError('Please select a valid malware model type (android or pe).', {
-    kind: 'validation',
-    fieldErrors: { fileType: 'Select Android or PE.' },
-  });
-}
-
 function buildRequest(kind, payload) {
   if (kind === 'malware') {
     const body = new FormData();
