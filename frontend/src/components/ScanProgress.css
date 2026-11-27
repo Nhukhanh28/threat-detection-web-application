@@ -1,0 +1,248 @@
+.scan-progress {
+  --progress-blue: #0788e8;
+  --progress-green: #00b894;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  background: #fff;
+  color: #14475a;
+  font-family: Inter, system-ui, sans-serif;
+  text-align: center;
+}
+
+.scan-progress__card {
+  display: flex;
+  width: min(100%, 800px);
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 48px 32px;
+}
+
+.scan-progress__spinner {
+  display: grid;
+  width: 240px;
+  height: 240px;
+  flex: none;
+  place-items: center;
+  border: 18px solid transparent;
+  border-top-color: var(--progress-blue);
+  border-right-color: var(--progress-blue);
+  border-bottom-color: var(--progress-green);
+  border-left-color: var(--progress-green);
+  border-radius: 50%;
+  animation: scan-progress-rotate 1.7s linear infinite;
+}
+
+.scan-progress__spinner svg {
+  width: 92px;
+  fill: none;
+  stroke: #236b86;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+
+.scan-progress__card h2 {
+  margin: 24px 0 4px;
+  color: #236b86;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.scan-progress__description {
+  color: #71839c;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.scan-progress__steps {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 48px 0 48px;
+  padding: 0;
+  list-style: none;
+}
+
+.scan-progress__step {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  color: #858b90;
+  transition: color 0.4s ease;
+}
+
+.scan-progress__step:not(:last-child)::after {
+  position: absolute;
+  top: 39px;
+  left: calc(50% + 50px);
+  width: calc(100% - 78px);
+  height: 4px;
+  background: #dce0e3;
+  content: '';
+  transition: background-color 0.5s ease;
+}
+
+.scan-progress__step-icon {
+  z-index: 1;
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border: 10px solid #cbd1d6;
+  border-radius: 50%;
+  background: #edf0f2;
+  color: #236b86;
+  font-size: 27px;
+  transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease;
+}
+
+.scan-progress__step-label {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.scan-progress__step-status {
+  margin-top: 6px;
+  color: #9aa0a5;
+  font-size: 11px;
+  transition: color 0.4s ease;
+}
+
+.scan-progress__step--complete {
+  color: #008c75;
+}
+
+.scan-progress__step--complete::after {
+  background: var(--progress-green) !important;
+}
+
+.scan-progress__step--complete .scan-progress__step-icon {
+  border-color: #c9f1e7;
+  background: var(--progress-green);
+  color: #fff;
+}
+
+.scan-progress__step--active {
+  color: #1564a0;
+}
+
+.scan-progress__step--active .scan-progress__step-icon {
+  border-color: #d5e9fb;
+  background: var(--progress-blue);
+  color: #fff;
+  animation: scan-progress-pulse 1.5s ease-in-out infinite;
+}
+
+.scan-progress__step--active .scan-progress__step-status {
+  color: var(--progress-blue);
+}
+
+.scan-progress__notice {
+  display: flex;
+  width: min(100%, 528px);
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #e5f2f4;
+  color: #1b5b6b;
+  font-size: 12px;
+  text-align: left;
+}
+
+.scan-progress__notice > span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #236b86;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+@keyframes scan-progress-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes scan-progress-pulse {
+  50% { box-shadow: 0 0 0 5px rgba(8, 136, 232, 0.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-progress__spinner,
+  .scan-progress__step--active .scan-progress__step-icon {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .scan-progress__card {
+    padding: 36px 16px;
+  }
+
+  .scan-progress__spinner {
+    width: 176px;
+    height: 176px;
+    border-width: 14px;
+  }
+
+  .scan-progress__spinner svg {
+    width: 72px;
+  }
+
+  .scan-progress__card h2 {
+    font-size: 23px;
+  }
+
+  .scan-progress__description {
+    max-width: 360px;
+    font-size: 15px;
+  }
+
+  .scan-progress__desktop-break {
+    display: none;
+  }
+
+  .scan-progress__steps {
+    gap: 2px;
+    margin: 38px 0;
+  }
+
+  .scan-progress__step:not(:last-child)::after {
+    top: 29px;
+    left: calc(50% + 31px);
+    width: calc(100% - 48px);
+    height: 3px;
+  }
+
+  .scan-progress__step-icon {
+    width: 44px;
+    height: 44px;
+    border-width: 7px;
+    font-size: 20px;
+  }
+
+  .scan-progress__step-label {
+    font-size: 10px;
+  }
+
+  .scan-progress__step-status {
+    font-size: 9px;
+  }
+
+  .scan-progress__notice {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,115 @@
+from pathlib import Path
+
+import joblib
+import numpy as np
+
+from app.config import MAX_TOKENS, PATHS
+from app.services.ensemble import SoftVotingEnsemble, build_members
+from app.services.text_preprocessing import (
+    prepare_email_classical,
+    prepare_email_light,
+    prepare_sms_classical,
+    prepare_sms_light,
+)
+
+
+def _sigmoid(x):
+    return 1.0 / (1.0 + np.exp(-x))
+
+
+def _distilbert_fn(path: Path, max_length: int):
+    """Load a fine-tuned DistilBERT checkpoint; returns [P(safe), P(harmful)] for one text."""
+    import torch  # imported here so a missing torch only disables this member
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+    if not (path.exists() and any(path.iterdir())):
+        raise FileNotFoundError(path)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    tokenizer = AutoTokenizer.from_pretrained(path)
+    model = AutoModelForSequenceClassification.from_pretrained(path).to(device).eval()
+
+    def predict(prepared: dict) -> np.ndarray:
+        enc = tokenizer(
+            prepared["light"], truncation=True, max_length=max_length, return_tensors="pt"
+        ).to(device)
+        with torch.inference_mode():
+            return torch.softmax(model(**enc).logits, dim=-1)[0].cpu().numpy()
+
+    return predict
+
+
+def _tfidf_proba_fn(vectorizer, model):
+    return lambda prepared: model.predict_proba(vectorizer.transform([prepared["classical"]]))[0]
+
+
+def _tfidf_svm_fn(vectorizer, model):
+    """LinearSVC has no probabilities; squash the decision score with a sigmoid."""
+    def predict(prepared: dict) -> np.ndarray:
+        spam = float(_sigmoid(model.decision_function(vectorizer.transform([prepared["classical"]]))[0]))
+        return np.array([1.0 - spam, spam])
+
+    return predict
+
+
+class TextMLService:
+    """Email and SMS detection. Each channel is a weighted ensemble of two models."""
+
+    def __init__(self):
+        self.ensembles: dict[str, SoftVotingEnsemble | None] = {"email": None, "sms": None}
+
+    def load_models(self):
+        self._load_email()
+        self._load_sms()
+
+    def _load_email(self):
+        cdir = PATHS["email_classical"]
+        vec = lambda: joblib.load(cdir / "tfidf_vectorizer.pkl")  # noqa: E731
+        factories = {
+            "distilbert": ("DistilBERT", lambda: _distilbert_fn(PATHS["email_distilbert"], MAX_TOKENS["email"])),
+            "tfidf_lr": ("TF-IDF + Logistic Regression", lambda: _tfidf_proba_fn(vec(), joblib.load(cdir / "logistic_regression_model.pkl"))),
+            "tfidf_nb": ("TF-IDF + Naive Bayes", lambda: _tfidf_proba_fn(vec(), joblib.load(cdir / "naive_bayes_model.pkl"))),
+        }
+        members = build_members("email", factories)
+        if members:
+            self.ensembles["email"] = SoftVotingEnsemble("email", ("legitimate", "phishing"), members)
+
+    def _load_sms(self):
+        cdir = PATHS["sms_classical"]
+        vec = lambda: joblib.load(cdir / "tfidf_vectorizer.pkl")  # noqa: E731
+        factories = {
+            "distilbert": ("DistilBERT", lambda: _distilbert_fn(PATHS["sms_distilbert"], MAX_TOKENS["sms"])),
+            "tfidf_svm": ("TF-IDF + Linear SVM", lambda: _tfidf_svm_fn(vec(), joblib.load(cdir / "linear_svc_model.pkl"))),
+            "tfidf_lr": ("TF-IDF + Logistic Regression", lambda: _tfidf_proba_fn(vec(), joblib.load(cdir / "logistic_regression_model.pkl"))),
+        }
+        members = build_members("sms", factories)
+        if members:
+            self.ensembles["sms"] = SoftVotingEnsemble("sms", ("ham", "spam"), members)
+
+    def _ensemble(self, channel: str) -> SoftVotingEnsemble:
+        ens = self.ensembles[channel]
+        if ens is None:
+            raise RuntimeError(f"No {channel} models are loaded")
+        return ens
+
+    def predict_email(self, subject: str, body: str) -> dict:
+        ens = self._ensemble("email")
+        light = prepare_email_light(subject, body)
+        classical = prepare_email_classical(subject, body)
+        if not light or not classical:
+            raise ValueError("Email is empty after cleaning")
+        return ens.predict({"light": light, "classical": classical})
+
+    def predict_sms(self, text: str) -> dict:
+        ens = self._ensemble("sms")
+        light = prepare_sms_light(text)
+        classical = prepare_sms_classical(text)
+        if not light or not classical:
+            raise ValueError("Message is empty after cleaning")
+        return ens.predict({"light": light, "classical": classical})
+
+    def status(self) -> dict:
+        return {ch: (e.member_keys if e else []) for ch, e in self.ensembles.items()}
+
+
+# Single shared instance for the whole FastAPI app
+text_ml_service = TextMLService()

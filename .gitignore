@@ -23,4 +23,24 @@ dist-ssr
 *.sln
 *.sw?
 .venv/
+.venv-backend/
 node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration and runtime data
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+
+backend/scans.db
