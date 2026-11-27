@@ -6,9 +6,11 @@ import './pages.css';
 
 export default function NewScanPage() {
   const [result, setResult] = useState(null);
+  const [source, setSource] = useState(null);
 
-  function handleResult(next) {
+  function handleResult(next, submitted) {
     setResult(next);
+    setSource(submitted);
     announceScanCompleted(next); // the Dashboard refreshes as soon as a scan is saved
   }
 
@@ -19,7 +21,7 @@ export default function NewScanPage() {
         <p className="page__sub">Submit an email, a text message or a file to check it for threats.</p>
       </header>
       <ScanForm onResult={handleResult} />
-      <ScanResult result={result} />
+      <ScanResult result={result} source={source} />
     </div>
   );
 }

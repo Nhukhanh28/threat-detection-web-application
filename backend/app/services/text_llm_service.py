@@ -12,6 +12,7 @@ from app.services.text_preprocessing import (
     prepare_sms_classical,
     prepare_sms_light,
 )
+from app.services.text_indicators import analyze_text_indicators
 
 
 def _sigmoid(x):
@@ -133,7 +134,9 @@ class TextMLService:
         if not light or not classical:
             raise ValueError("Email is empty after cleaning")
         result = ens.predict({"light": light, "classical": classical})
-        return self._explain("email", classical, result)
+        result = self._explain("email", classical, result)
+        result["indicators"] = analyze_text_indicators(subject=subject, body=body)
+        return result
 
     def predict_sms(self, text: str) -> dict:
         ens = self._ensemble("sms")
@@ -142,7 +145,9 @@ class TextMLService:
         if not light or not classical:
             raise ValueError("Message is empty after cleaning")
         result = ens.predict({"light": light, "classical": classical})
-        return self._explain("sms", classical, result)
+        result = self._explain("sms", classical, result)
+        result["indicators"] = analyze_text_indicators(message=text)
+        return result
 
     def status(self) -> dict:
         return {ch: (e.member_keys if e else []) for ch, e in self.ensembles.items()}

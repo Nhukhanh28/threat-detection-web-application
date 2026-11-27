@@ -9,8 +9,8 @@ const FILTERS = [
 ];
 
 const HOW_TO_READ = {
-  email: 'Words from the cleaned email, scored by the TF-IDF Logistic Regression model.',
-  sms: 'Words from the cleaned message, scored by the TF-IDF Linear SVM model.',
+  email: 'Statistical word weights from the TF-IDF explainer; they are not confirmed reasons by themselves.',
+  sms: 'Statistical word weights from the TF-IDF explainer; they are not confirmed reasons by themselves.',
   android: 'API and system calls, scored by the XGBoost model (contribution in log-odds).',
   pe: 'Imported Windows API functions, scored by the XGBoost model (contribution in log-odds).',
 };
@@ -31,7 +31,7 @@ export default function TopFeaturesChart({ features, channel, explainedBy }) {
     <section className="features" aria-labelledby={titleId}>
       <div className="features__head">
         <div>
-          <h3 id={titleId}>Why this result: top contributing features</h3>
+          <h3 id={titleId}>{['email', 'sms'].includes(channel) ? 'Text model term scores' : 'Top contributing features'}</h3>
           <p className="features__sub">
             {HOW_TO_READ[channel] ?? 'Features ranked by how strongly they moved this result.'}
             {explainedBy ? ` Explained by ${explainedBy}.` : ''}

@@ -3,8 +3,168 @@
   grid-template-columns: repeat(4, 1fr);
 }
 
+.scan-result__summary {
+  max-width: 760px;
+  line-height: 1.5;
+}
+
 .scan-result__note {
   margin-top: 16px;
+}
+
+.scan-result__technical {
+  margin-top: 20px;
+}
+
+.scan-result__technical > summary {
+  color: #1f6080;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 0;
+}
+
+.scan-result__technical > p {
+  color: #5d7380;
+  font-size: 13px;
+}
+
+.text-evidence {
+  margin-top: 24px;
+}
+
+.text-evidence__heading {
+  margin-bottom: 14px;
+}
+
+.text-evidence__heading h3,
+.text-evidence__heading p {
+  margin: 0;
+}
+
+.text-evidence__heading p {
+  margin-top: 4px;
+  color: #5d7380;
+  font-size: 13px;
+}
+
+.text-evidence__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.text-evidence__message,
+.text-evidence__signals {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #d5e0e7;
+  border-radius: 10px;
+  background: #fff;
+  color: #173847;
+}
+
+.text-evidence__message h4,
+.text-evidence__signals h4 {
+  margin: 0 0 12px;
+  color: #14515f;
+  font-size: 16px;
+}
+
+.text-evidence__subject {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.text-evidence__body {
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.text-evidence__mark {
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: #fff0bd;
+  color: #553b00;
+  box-decoration-break: clone;
+}
+
+.text-evidence__legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 0;
+  color: #5d7380;
+  font-size: 12px;
+}
+
+.text-evidence__legend span {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #f4d774;
+}
+
+.text-evidence__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.text-evidence__card {
+  padding: 12px;
+  border: 1px solid #e3e8ec;
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.text-evidence__card h5 {
+  margin: 0;
+  color: #173847;
+  font-size: 14px;
+}
+
+.text-evidence__card p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.text-evidence__card .text-evidence__location {
+  color: #647987;
+  font-size: 12px;
+}
+
+.text-evidence__card blockquote {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-left: 3px solid #e2bd4b;
+  background: #fff8df;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.text-evidence__card .text-evidence__action {
+  color: #244b59;
+}
+
+.text-evidence__empty {
+  margin: 0;
+  color: #5d7380;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .text-evidence__grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 900px) {

@@ -51,7 +51,7 @@ const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
     setServerError(null);
     try {
       const result = await submitScan(kind, payload);
-      onResult?.(result, kind);
+      onResult?.(result, { kind, payload });
     } catch (err) {
       if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
         formRefs[kind].current?.setFieldErrors(err.fieldErrors);

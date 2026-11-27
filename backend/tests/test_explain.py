@@ -97,6 +97,7 @@ def test_text_service_returns_explanation_with_prediction(vectorizer):
     assert result["explained_by"] == "TF-IDF + Logistic Regression"
     assert result["top_features"]
     assert result["top_features"][0]["direction"] == "threat"
+    assert result["indicators"][0]["kind"] == "link"
 
 
 def test_prediction_still_works_when_explainer_fails():

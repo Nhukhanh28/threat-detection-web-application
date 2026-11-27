@@ -71,6 +71,16 @@ class FeatureContribution(BaseModel):
     direction: Literal["threat", "safe"]
 
 
+class TextIndicator(BaseModel):
+    """A plain-language, rule-matched clue found in an email or SMS."""
+    kind: Literal["link", "urgency", "account_threat", "credential_request", "payment_request"]
+    title: str
+    explanation: str
+    evidence: str
+    location: Literal["subject", "body", "message"]
+    recommendation: str
+
+
 class PredictionResponse(BaseModel):
     id: int
     channel: str
@@ -84,15 +94,16 @@ class PredictionResponse(BaseModel):
     models_agree: bool
     models: list[ModelVote]
     class_probabilities: dict[str, float]
-    top_features: list[FeatureContribution] = []
+    top_features: list[FeatureContribution] = Field(default_factory=list)
     explained_by: str | None = None  # model that produced top_features
+    indicators: list[TextIndicator] = Field(default_factory=list)
 
 
 class MalwareResponse(PredictionResponse):
     category: str | None = None
     category_probabilities: dict[str, float] | None = None
     candidate_label: str | None = None
-    unknown_features: list[str] = []
+    unknown_features: list[str] = Field(default_factory=list)
 
 
 class BatchItem(BaseModel):
