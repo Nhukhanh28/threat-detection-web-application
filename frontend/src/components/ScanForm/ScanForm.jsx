@@ -15,7 +15,7 @@ const TABS = [
 
 // Holds the active tab, submit state and server errors.
 // All three forms stay mounted (inactive ones are hidden), so each tab keeps its draft.
-const ScanForm = forwardRef(function ScanForm({ onResult }, ref) {
+const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
   const [activeTab, setActiveTab] = useState('email');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState(null);
@@ -47,6 +47,7 @@ const ScanForm = forwardRef(function ScanForm({ onResult }, ref) {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setIsSubmitting(true);
+    onSubmitting?.(true);
     setServerError(null);
     try {
       const result = await submitScan(kind, payload);
@@ -60,6 +61,7 @@ const ScanForm = forwardRef(function ScanForm({ onResult }, ref) {
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
+      onSubmitting?.(false);
     }
   }
 
