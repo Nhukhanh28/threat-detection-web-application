@@ -1,3 +1,5 @@
+"""API router providing endpoints to list, filter, summarize, inspect and delete scan history."""
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Path
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -8,6 +10,7 @@ from app.schemas import ChannelLabelStat, HistoryPageOut, HistorySummaryOut, Sca
 
 router = APIRouter(prefix="/api/history", tags=["history"])
 
+# Labels treated as benign when splitting safe scans vs detected threats
 SAFE_LABELS = {"ham", "legitimate", "benign", "safe"}
 
 
@@ -64,7 +67,9 @@ def list_history(
     if search and search.strip():
         query = query.filter(ScanRecord.input_preview.ilike(f"%{search.strip()}%"))
 
+    # Count total matching rows before applying offset/limit so frontend pagination knows total pages 
     total = query.count()
+    # Use ScanRecord.id.desc() as a deterministic tie-breaker when timestamps are identical
     items = (
         query.order_by(ScanRecord.created_at.desc(), ScanRecord.id.desc())
         .offset(offset)
@@ -135,6 +140,7 @@ def history_summary(db: Session = Depends(get_db)):
 
     total_scans = 0
     safe_scans = 0
+    # Pre=populate all 4 channels with 0 so frontend cards always receive fixed keys
     by_channel: dict[str, int] = {"email": 0, "sms": 0, "android": 0, "pe": 0}
 
     for channel, label, count in rows:
@@ -145,6 +151,7 @@ def history_summary(db: Session = Depends(get_db)):
 
     return HistorySummaryOut(
         total_scans=total_scans,
+        # Every scan outside SAFE_LABELS is treated as a threat
         threats_detected=total_scans - safe_scans,
         safe_scans=safe_scans,
         by_channel=by_channel,

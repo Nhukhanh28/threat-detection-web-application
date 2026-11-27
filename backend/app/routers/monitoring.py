@@ -1,3 +1,5 @@
+"""API router providing health checks, ML model metadata and scan statistics."""
+
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
@@ -34,8 +36,10 @@ def health_check(db: Session = Depends(get_db)):
     """Check API server uptime and SQLite database connectivity."""
     db_status = "ok"
     try:
+        # Lightweight ping query to verify live SQLite connection
         db.execute(text("SELECT 1"))
     except Exception as exc:
+        # Report degraded state instead of raising HTTP 500 when DB is unreachable 
         db_status = f"error: {exc}"
 
     return HealthOut(

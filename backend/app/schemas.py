@@ -1,3 +1,5 @@
+"""Pydantic schemas for request validation, ML prediction payloads, and API responses."""
+
 import math
 from datetime import datetime
 
@@ -6,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 class TextInput(BaseModel):
     """SMS input."""
+    # Reject unknown payload keys instead of silently ignoring them
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1, max_length=10000)
@@ -13,6 +16,7 @@ class TextInput(BaseModel):
     @field_validator("text")
     @classmethod
     def not_blank(cls, v: str) -> str:
+        """Strip surrounding whitespace and reject whitespace-only strings."""
         v = v.strip()
         if not v:
             raise ValueError("Text must not be blank")
@@ -20,13 +24,16 @@ class TextInput(BaseModel):
 
 
 class EmailInput(BaseModel):
+    """Email input requiring at least a subject or a body."""
     model_config = ConfigDict(extra="forbid")
 
     subject: str = Field("", max_length=1000)
     body: str = Field("", max_length=50000)
 
+    # Run after field parsing so both subject and body can be stripped and checked together
     @model_validator(mode="after")
     def not_empty(self):
+        """Ensure at least one of subject or body contains non-whitespace text."""
         self.subject = self.subject.strip()
         self.body = self.body.strip()
         if not (self.subject or self.body):
@@ -43,6 +50,8 @@ class FeatureInput(BaseModel):
     @field_validator("features")
     @classmethod
     def valid_values(cls, v: dict[str, float]) -> dict[str, float]:
+        """Reject negative, NaN, or infinite feature values before inference."""
+        # Guard against NaN/Inf values that would break scikit-learn/XGBoost arrays
         bad = [k for k, x in v.items() if x < 0 or not math.isfinite(x)]
         if bad:
             raise ValueError(f"Values must be finite and non-negative: {bad[:5]}")
@@ -50,6 +59,7 @@ class FeatureInput(BaseModel):
 
 
 class ModelVote(BaseModel):
+    """Individual classifier contribution inside an ensemble prediction."""
     key: str
     name: str
     weight: float
@@ -58,6 +68,7 @@ class ModelVote(BaseModel):
 
 
 class PredictionResponse(BaseModel):
+    """Unified prediction response returned by text and malware scan endpoints."""
     id: int
     channel: str
     label: str
@@ -71,6 +82,7 @@ class PredictionResponse(BaseModel):
 
 
 class MalwareResponse(PredictionResponse):
+    """Extended prediction response including malware family classification metadata."""
     category: str | None = None
     category_probabilities: dict[str, float] | None = None
     candidate_label: str | None = None
@@ -78,6 +90,8 @@ class MalwareResponse(PredictionResponse):
 
 
 class ScanOut(BaseModel):
+    """Serialized historical scan record returned by history endpoints."""
+    # Allow Pydantic to read attributes directly from SQLAlchemy ScanRecord ORM objects
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
@@ -108,6 +122,7 @@ class ScanOut(BaseModel):
     created_at: datetime
 
 class HistoryPageOut(BaseModel):
+    """Paginated response wrapper containing scan items and total matching count."""
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -138,6 +153,7 @@ class HistoryPageOut(BaseModel):
     offset: int
 
 class ChannelLabelStat(BaseModel):
+    """Aggregated scan count for a single (channel, label) pair."""
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -153,23 +169,27 @@ class ChannelLabelStat(BaseModel):
     count: int
 
 class HistorySummaryOut(BaseModel):
+    """High-level KPI couonters used to populate dashboard summary cards."""
     total_scans: int
     threats_detected: int
     safe_scans: int
     by_channel: dict[str, int]
 
 class HealthOut(BaseModel):
+    """System health payload reporting API status, DB connectivity and UTC timestamp."""
     status: str
     database: str
     timestamp: str
 
 class ChannelModelInfo(BaseModel):
+    """Model architecture metadata and serving status for one detection channel."""
     name: str
     models: list[str]
     labels: list[str]
     status: str
 
 class ModelInfoOut(BaseModel):
+    """Mapping of each detection channel to its deployed model metadata."""
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
