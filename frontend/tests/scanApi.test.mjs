@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { submitScan } from '../src/api/scanApi.js';
+import { fetchScanResult, submitScan } from '../src/api/scanApi.js';
 
 test('malware scan submits an executable to the unified malware endpoint', async () => {
   const originalFetch = globalThis.fetch;
@@ -88,6 +88,27 @@ test('email scan submits JSON to its prediction endpoint', async () => {
 
     assert.equal(requestUrl, '/api/predict/email');
     assert.deepEqual(JSON.parse(requestOptions.body), { subject: 'Notice', body: 'Review this' });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('saved scan results are fetched from the history endpoint by ID', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestUrl;
+  let requestOptions;
+  globalThis.fetch = async (url, options) => {
+    requestUrl = url;
+    requestOptions = options;
+    return { ok: true, status: 200, json: async () => ({ id: 42, label: 'spam' }) };
+  };
+
+  try {
+    const result = await fetchScanResult(42);
+
+    assert.equal(result.id, 42);
+    assert.equal(requestUrl, '/api/history/42');
+    assert.equal(requestOptions.method, 'GET');
   } finally {
     globalThis.fetch = originalFetch;
   }
