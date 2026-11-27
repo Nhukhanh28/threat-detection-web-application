@@ -3,8 +3,9 @@ from pathlib import Path
 import joblib
 import numpy as np
 
-from app.config import MAX_TOKENS, PATHS
+from app.config import EXPLAIN_TOP_K, MAX_TOKENS, PATHS
 from app.services.ensemble import SoftVotingEnsemble, build_members
+from app.services.explain import LinearTextExplainer
 from app.services.text_preprocessing import (
     prepare_email_classical,
     prepare_email_light,
@@ -54,12 +55,46 @@ def _tfidf_svm_fn(vectorizer, model):
 class TextMLService:
     """Email and SMS detection. Each channel is a weighted ensemble of two models."""
 
+    # Linear TF-IDF model used to explain each channel: (folder key, model file, display name)
+    EXPLAINERS = {
+        "email": ("email_classical", "logistic_regression_model.pkl", "TF-IDF + Logistic Regression"),
+        "sms": ("sms_classical", "linear_svc_model.pkl", "TF-IDF + Linear SVM"),
+    }
+
     def __init__(self):
         self.ensembles: dict[str, SoftVotingEnsemble | None] = {"email": None, "sms": None}
+        self.explainers: dict[str, LinearTextExplainer] = {}
 
     def load_models(self):
         self._load_email()
         self._load_sms()
+        for channel in self.EXPLAINERS:
+            self._load_explainer(channel)
+
+    def _load_explainer(self, channel: str):
+        folder, filename, name = self.EXPLAINERS[channel]
+        cdir = PATHS[folder]
+        try:
+            self.explainers[channel] = LinearTextExplainer(
+                joblib.load(cdir / "tfidf_vectorizer.pkl"), joblib.load(cdir / filename), name
+            )
+            print(f"[{channel}] loaded explainer: {name}")
+        except Exception as e:  # noqa: BLE001 - explanations are optional
+            print(f"[{channel}] explainer NOT loaded: {name} ({type(e).__name__}: {e})")
+
+    def _explain(self, channel: str, classical_text: str, result: dict) -> dict:
+        """Add the top contributing terms; a failure here never blocks the prediction."""
+        explainer = self.explainers.get(channel)
+        result["top_features"] = []
+        result["explained_by"] = None
+        if explainer is None:
+            return result
+        try:
+            result["top_features"] = explainer.explain(classical_text, EXPLAIN_TOP_K)
+            result["explained_by"] = explainer.name
+        except Exception as e:  # noqa: BLE001
+            print(f"[{channel}] explanation failed ({type(e).__name__}: {e})")
+        return result
 
     def _load_email(self):
         cdir = PATHS["email_classical"]
@@ -97,7 +132,8 @@ class TextMLService:
         classical = prepare_email_classical(subject, body)
         if not light or not classical:
             raise ValueError("Email is empty after cleaning")
-        return ens.predict({"light": light, "classical": classical})
+        result = ens.predict({"light": light, "classical": classical})
+        return self._explain("email", classical, result)
 
     def predict_sms(self, text: str) -> dict:
         ens = self._ensemble("sms")
@@ -105,7 +141,8 @@ class TextMLService:
         classical = prepare_sms_classical(text)
         if not light or not classical:
             raise ValueError("Message is empty after cleaning")
-        return ens.predict({"light": light, "classical": classical})
+        result = ens.predict({"light": light, "classical": classical})
+        return self._explain("sms", classical, result)
 
     def status(self) -> dict:
         return {ch: (e.member_keys if e else []) for ch, e in self.ensembles.items()}

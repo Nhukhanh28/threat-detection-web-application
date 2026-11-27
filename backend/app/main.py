@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import ALLOWED_ORIGINS, CONFIDENCE_THRESHOLD, ENSEMBLES
-from app.db import Base, engine
+from app.db import Base, add_missing_columns, engine
 from app.routers import history, malware, predict
 from app.services.malware_service import malware_ml_service
 from app.services.text_llm_service import text_ml_service
@@ -17,6 +17,8 @@ log = logging.getLogger("uvicorn.error")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)  # create tables if missing
+    for column in add_missing_columns(engine):  # upgrade older scans.db files
+        log.info("Added database column %s", column)
     text_ml_service.load_models()
     malware_ml_service.load_models()
     yield
