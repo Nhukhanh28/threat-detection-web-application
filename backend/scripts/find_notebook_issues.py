@@ -1,12 +1,12 @@
 """Teammate checker:  python scripts/find_notebook_issues.py
-Scans Notebooks/*.ipynb and reports:
+Scans the repository's notebooks/*.ipynb and reports:
  1. Colab/Drive paths that will break locally
  2. Chart cells NOT followed by a markdown insight cell
  3. read_csv / joblib.load / to_csv / savefig calls not inside try/except"""
 import json, re, sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CHART = re.compile(r"(plt\.show|\.plot\(|sns\.|plt\.figure|plt\.subplots|ConfusionMatrixDisplay|\.hist\()")
 RISKY = re.compile(r"(read_csv|joblib\.load|joblib\.dump|\.to_csv|savefig|from_pretrained|save_pretrained)")
 COLAB = re.compile(r"(/content/|drive\.mount|google\.colab|MyDrive)")
@@ -14,9 +14,9 @@ COLAB = re.compile(r"(/content/|drive\.mount|google\.colab|MyDrive)")
 def src(c): return "".join(c.get("source", ""))
 
 total = 0
-nbs = sorted((ROOT / "Notebooks").glob("*.ipynb"))
+nbs = sorted((ROOT / "notebooks").glob("*.ipynb"))
 if not nbs:
-    print("No notebooks found in Notebooks/. Copy them there first."); sys.exit(1)
+    print(f"No notebooks found in {ROOT / 'notebooks'}."); sys.exit(1)
 
 for nb in nbs:
     try:
