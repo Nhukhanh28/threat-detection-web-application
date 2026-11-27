@@ -1,5 +1,4 @@
 import ProbabilityChart from './charts/ProbabilityChart.jsx';
-import TrustGauge from './charts/TrustGauge.jsx';
 import './ScanResult.css';
 
 export default function ScanResult({ result }) {
