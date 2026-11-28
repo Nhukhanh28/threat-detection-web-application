@@ -15,10 +15,15 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
     setValue('message', example.fields.message);
   }, [clearErrors, setValue]);
 
+  const setDraft = useCallback((draft) => {
+    clearErrors();
+    Object.entries(draft).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
+
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample }),
-    [clearErrors, setFieldErrors, loadExample],
+    () => ({ clearErrors, setFieldErrors, loadExample, setDraft }),
+    [clearErrors, setFieldErrors, loadExample, setDraft],
   );
 
   async function handleSubmit(e) {

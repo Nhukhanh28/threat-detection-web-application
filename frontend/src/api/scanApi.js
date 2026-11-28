@@ -179,22 +179,27 @@ async function handleResponse(response) {
       status,
     });
   }
+  if (status === 404) {
+    throw new ScanError('The saved scan result was not found.', {
+      kind: 'server',
+      status,
+    });
+  }
   throw new ScanError('The server had a problem. Please try again shortly.', {
     kind: 'server',
     status,
   });
 }
 
-export async function submitScan(kind, payload, { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
+async function fetchWithTimeout(url, options, timeoutMs, signal) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const abort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', abort, { once: true });
+
   try {
-    const request = await buildRequest(kind, payload);
-    const response = await fetch(`${API_BASE}${request.endpoint}`, {
-      method: 'POST',
-      signal: controller.signal,
-      ...request.options,
-    });
+    const response = await fetch(url, { ...options, signal: controller.signal });
     return await handleResponse(response);
   } catch (err) {
     if (err instanceof ScanError) throw err;
@@ -206,5 +211,29 @@ export async function submitScan(kind, payload, { timeoutMs = kind === 'malware'
     });
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
-};
+}
+
+export async function submitScan(
+  kind,
+  payload,
+  { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TIMEOUT_MS, signal } = {},
+) {
+  const request = await buildRequest(kind, payload);
+  return fetchWithTimeout(`${API_BASE}${request.endpoint}`, {
+    method: 'POST',
+    ...request.options,
+  }, timeoutMs, signal);
+}
+
+export async function fetchScanResult(scanId, { signal } = {}) {
+  const id = Number(scanId);
+  if (!Number.isInteger(id) || id < 1) {
+    throw new ScanError('The scan ID is invalid.', { kind: 'validation' });
+  }
+
+  return fetchWithTimeout(`${API_BASE}/api/history/${id}`, {
+    method: 'GET',
+  }, TIMEOUT_MS, signal);
+}

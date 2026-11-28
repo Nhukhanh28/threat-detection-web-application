@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -116,6 +117,17 @@ def dashboard_summary(
         "activity": buckets,
         "recent": recent,
     }
+
+
+@router.get("/{scan_id}")
+def get_scan_result(scan_id: int, db: Session = Depends(get_db)):
+    """Return the full prediction response saved for a scan."""
+    record = db.get(ScanRecord, scan_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Scan not found")
+    if record.result_json is None:
+        raise HTTPException(status_code=404, detail="Full result is not available for this scan")
+    return json.loads(record.result_json)
 
 
 @router.delete("/{scan_id}")

@@ -16,10 +16,15 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
     Object.entries(example.fields).forEach(([name, value]) => setValue(name, value));
   }, [clearErrors, setValue]);
 
+  const setDraft = useCallback((draft) => {
+    clearErrors();
+    Object.entries(draft).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
+
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample }),
-    [clearErrors, setFieldErrors, loadExample],
+    () => ({ clearErrors, setFieldErrors, loadExample, setDraft }),
+    [clearErrors, setFieldErrors, loadExample, setDraft],
   );
 
   async function handleSubmit(e) {
