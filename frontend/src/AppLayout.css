@@ -117,3 +117,8 @@
   .guide-card,
   .example-card { padding: 18px; }
 }
+
+/* Hide the form area while the Loading view is shown (overrides display: grid above) */
+.submission-layout[hidden] {
+  display: none;
+}
