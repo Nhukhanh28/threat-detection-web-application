@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import ScanForm from '../components/ScanForm/ScanForm.jsx';
 import HowItWorks from '../components/HowItWorks.jsx';
 import ExampleScanInput from '../components/ExampleScanInput.jsx';
@@ -12,6 +12,7 @@ import './pages.css';
 export default function NewScanPage() {
   const { draft, setDraft } = useContext(ScanContext);
   const formRef = useRef(null); // lets the draft and the example card fill in the form
+  const [channel, setChannel] = useState('email'); // open tab, so the example card matches it
 
   // Coming back from Processing/Result: refill the form with the last draft
   useEffect(() => {
@@ -32,11 +33,14 @@ export default function NewScanPage() {
 
       <div className="submission-layout">
         <div className="submission-primary">
-          <ScanForm ref={formRef} onSubmit={handleSubmit} />
+          <ScanForm ref={formRef} onSubmit={handleSubmit} onTabChange={setChannel} />
         </div>
         <aside className="submission-sidebar" aria-label="Help">
           <HowItWorks />
-          <ExampleScanInput onSelect={(channel) => formRef.current?.loadExample(channel)} />
+          <ExampleScanInput
+            channel={channel}
+            onSelect={(id) => formRef.current?.loadExample(id)}
+          />
         </aside>
       </div>
     </div>

@@ -1,7 +1,7 @@
 export const SCAN_EXAMPLES = {
   email: {
     label: 'Email',
-    preview: 'Your account will be suspended. Click to verify your details…',
+    preview: 'Your account will be suspended in 24 hours. Click here to verify…',
     fields: {
       // EmailForm joins these into one "Message Content" box ("Subject: ..." on the first line)
       subject: 'Urgent: verify your account',
