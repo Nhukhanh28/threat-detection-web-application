@@ -4,7 +4,7 @@ import FileField from '../fields/FileField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { fileSchema, ALLOWED_EXTENSIONS, MAX_FILE_BYTES } from '../../validation/fileSchema.js';
-import { formatBytes } from '../../validation/rules.js';
+import { formatBytes, nowForDateInput } from '../../validation/rules.js';
 
 const INITIAL = { file: null, sender: '', receivedAt: '' };
 
@@ -45,16 +45,15 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
   return (
     <form noValidate onSubmit={handleSubmit} className="scan-form__form">
       <FileField
-        label="Malware file or feature data"
+        label="File Upload"
         accept={ALLOWED_EXTENSIONS.join(',')}
-        dropText="Drop a Windows executable or feature file here"
-        subHint="EXE files use the PE model. CSV/JSON model selection is automatic from feature names."
-        hint={`Maximum file size: ${maxFileSize}. CSV needs a header and one data row; JSON uses {"features": {...}}. Raw APK, PDF, DOC, XLS, and ZIP files are not supported.`}
+        supportText={`Supports: EXE, CSV, JSON (max ${maxFileSize})`}
         {...form.getFieldProps('file')}
       />
       <div className="row">
         <TextField
           label="Sender"
+          icon="user"
           optional
           placeholder="e.g. sender@domain.com"
           {...form.getFieldProps('sender')}
@@ -62,12 +61,14 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
         <TextField
           label="Received Date"
           type="datetime-local"
+          icon="calendar"
           optional
+          max={nowForDateInput()}
           {...form.getFieldProps('receivedAt')}
         />
       </div>
       <FormFooter
-        info="The backend routes EXE files to the PE model and matches CSV/JSON feature names to the Android or PE model. It rejects ambiguous feature sets rather than guessing."
+        info="We'll analyze the file content for potential threats. The sender and date are saved with the report."
         isSubmitting={isSubmitting}
       />
     </form>

@@ -3,6 +3,7 @@ export const SCAN_EXAMPLES = {
     label: 'Email',
     preview: 'Your account will be suspended. Click to verify your details…',
     fields: {
+      // EmailForm joins these into one "Message Content" box ("Subject: ..." on the first line)
       subject: 'Urgent: verify your account',
       body: 'Your account will be suspended in 24 hours. Click here to verify your details and avoid losing access.',
       sender: 'security@example.com',
@@ -14,6 +15,8 @@ export const SCAN_EXAMPLES = {
     preview: 'Your package is waiting. Pay a small fee to arrange delivery…',
     fields: {
       message: 'Your package is waiting. Pay a small delivery fee now: https://example.com/parcel',
+      sender: '+84 92 555 0199',
+      receivedAt: '',
     },
   },
   malware: {
