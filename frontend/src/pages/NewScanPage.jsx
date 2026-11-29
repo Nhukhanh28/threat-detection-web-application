@@ -2,22 +2,11 @@ import { useRef } from 'react';
 import ScanForm from '../components/ScanForm/ScanForm.jsx';
 import ExampleScanInput from '../components/ExampleScanInput.jsx';
 import HowItWorks from '../components/HowItWorks.jsx';
-import { announceScanCompleted } from '../lib/scanEvents.js';
 import '../AppLayout.css';
 import './pages.css';
 
-export default function NewScanPage({ onScanComplete, onClearResult }) {
+export default function NewScanPage({ onScanStart, isProcessing, onClearResult }) {
   const scanFormRef = useRef(null);
-
-  function handleResult(result, kind, input) {
-    announceScanCompleted(result); // the Dashboard refreshes as soon as a scan is saved
-    onScanComplete?.({
-      result,
-      channel: result.channel ?? kind,
-      input,
-      scannedAt: new Date().toISOString(),
-    });
-  }
 
   function loadExample(channel) {
     scanFormRef.current?.loadExample(channel);
@@ -36,7 +25,8 @@ export default function NewScanPage({ onScanComplete, onClearResult }) {
         <div className="submission-primary">
           <ScanForm
             ref={scanFormRef}
-            onResult={handleResult}
+            onScanStart={onScanStart}
+            isProcessing={isProcessing}
             onClearResult={onClearResult}
           />
         </div>

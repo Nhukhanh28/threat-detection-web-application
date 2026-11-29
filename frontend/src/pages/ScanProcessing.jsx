@@ -23,7 +23,7 @@ function waitForMinimumDuration(startedAt, signal) {
   });
 }
 
-export default function ScanProcessing() {
+export default function ScanProcessing({ onComplete }) {
   const { draft, setDraft } = useContext(ScanContext);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -47,8 +47,13 @@ export default function ScanProcessing() {
         if (controller.signal.aborted) return;
         completedRef.current = true;
         announceScanCompleted(result);
+        onComplete?.({
+          result,
+          channel: result.channel ?? draft.kind,
+          input: draft.payload,
+          scannedAt: new Date().toISOString(),
+        });
         setDraft(null);
-        window.location.hash = routeHref(`result/${result.id}`);
       } catch (scanError) {
         if (!controller.signal.aborted) setError(scanError);
       }
@@ -59,10 +64,11 @@ export default function ScanProcessing() {
       controller.abort();
       if (controllerRef.current === controller) controllerRef.current = null;
     };
-  }, [attempt, draft, setDraft]);
+  }, [attempt, draft, onComplete, setDraft]);
 
   function cancelAndReturn() {
     controllerRef.current?.abort();
+    setDraft(null);
     window.location.hash = routeHref('scan');
   }
 
