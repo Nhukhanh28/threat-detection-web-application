@@ -1,3 +1,5 @@
+"""SQLAlchemy ORM model defining the persistent SQLite schema for scan records."""
+
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -20,12 +22,14 @@ class ScanRecord(Base):
     input_preview: Mapped[str] = mapped_column(String(200))
     label: Mapped[str] = mapped_column(String(30))
     confidence: Mapped[float] = mapped_column(Float)
+    # Probability of the harmful class, 0-1 (risk_score holds the 0-100 version)
     threat_score: Mapped[float] = mapped_column(Float)
     # Added for the Dashboard; nullable so rows saved before this change still load
     risk_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     trust_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     action_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
     result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Always store timestamps in UTC regardless of server local timezone
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc)
     )

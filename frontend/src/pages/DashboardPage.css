@@ -161,21 +161,6 @@
   to { background: transparent; }
 }
 
-.badge {
-  display: inline-block;
-  padding: 3px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.badge--phishing { background: #dceaf8; color: #2d5e9a; }
-.badge--spam { background: #fbebd7; color: #9a4f1a; }
-.badge--malware { background: #fbe1de; color: #a8322a; }
-.badge--safe { background: #ddf3e3; color: #2e7d46; }
-.badge--review { background: #eef0f3; color: #4f5d6b; }
-
 @media (max-width: 1200px) {
   .dash__cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));

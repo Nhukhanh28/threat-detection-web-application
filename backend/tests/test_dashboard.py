@@ -104,7 +104,7 @@ def test_prediction_saves_scores_for_the_dashboard(client, monkeypatch):
     })
     client.post("/api/predict/sms", json={"text": "WIN cash now"})
 
-    saved = client.get("/api/history").json()[0]
+    saved = client.get("/api/history").json()["items"][0]
     assert (saved["risk_score"], saved["trust_score"], saved["action_status"]) == (90, 88, "AUTOMATED_BLOCK")
 
 

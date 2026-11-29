@@ -73,7 +73,7 @@ def test_batch_scans_every_file_and_csv_row_and_saves_history(client, mocked_mod
     UUID(first["id"])
     assert first["top_features"][0]["feature"] == "GetProcAddress"
 
-    history = client.get("/api/history").json()
+    history = client.get("/api/history").json()["items"]
     assert len(history) == 3
     assert all("input_preview" not in item for item in history)
 
@@ -93,7 +93,7 @@ def test_one_bad_file_or_row_does_not_stop_the_batch(client, mocked_models):
     errors = {(i["filename"], i["row"]): i["error"] for i in body["items"] if not i["ok"]}
     assert errors[("song.mp3", None)] == "Upload a Windows .exe or a CSV/JSON feature file."
     assert errors[("phones.csv", 2)] == "CSV feature 'access_personal_info' must be numeric."
-    assert len(client.get("/api/history").json()) == 1
+    assert client.get("/api/history").json()["total"] == 1
 
 
 def test_batch_accepts_a_json_list(client, mocked_models):
