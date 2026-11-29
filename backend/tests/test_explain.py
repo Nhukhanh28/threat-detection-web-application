@@ -7,6 +7,7 @@ from sklearn.svm import LinearSVC
 
 from app.services.explain import LinearTextExplainer, TreeContributionExplainer
 from app.services.malware_service import MalwareMLService
+from app.services.text_annotations import annotate_text
 from app.services.text_llm_service import TextMLService
 
 TEXTS = [
@@ -56,6 +57,29 @@ def test_text_explainer_ignores_unknown_words(vectorizer):
     assert LinearTextExplainer(vectorizer, model, "test").explain("zzz qqq") == []
 
 
+def test_text_annotations_map_features_and_rules_to_source_positions():
+    source = "Urgent: verify your account at https://bad.example and claim £100."
+    features = [
+        {"feature": "verify", "direction": "threat", "contribution": 0.4},
+        {"feature": "url_token", "direction": "threat", "contribution": 0.3},
+        {"feature": "moneytoken", "direction": "safe", "contribution": -0.1},
+    ]
+
+    highlights, indicators = annotate_text([("text", source)], features)
+
+    assert any(
+        h["field"] == "text" and h["text"] == "verify"
+        and source[h["start"]:h["end"]] == h["text"]
+        for h in highlights
+    )
+    assert any(h["text"] == "https://bad.example" and h["feature"] == "url_token" for h in highlights)
+    assert any(h["text"] == "£100" and h["feature"] == "moneytoken" for h in highlights)
+    assert {item["code"] for item in indicators} == {
+        "url_present", "urgency_language", "credential_request", "financial_lure"
+    }
+    assert all(source[item["start"]:item["end"]] == item["text"] for item in indicators)
+
+
 def test_text_explainer_rejects_models_without_coefficients(vectorizer):
     with pytest.raises(ValueError):
         LinearTextExplainer(vectorizer, object(), "no coefficients")
@@ -97,6 +121,8 @@ def test_text_service_returns_explanation_with_prediction(vectorizer):
     assert result["explained_by"] == "TF-IDF + Logistic Regression"
     assert result["top_features"]
     assert result["top_features"][0]["direction"] == "threat"
+    assert any(item["text"].lower() == "verify" for item in result["highlights"])
+    assert any(item["code"] == "url_present" for item in result["indicators"])
 
 
 def test_prediction_still_works_when_explainer_fails():

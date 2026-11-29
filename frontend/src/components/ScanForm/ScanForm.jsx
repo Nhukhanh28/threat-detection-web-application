@@ -3,11 +3,8 @@ import EmailForm from './EmailForm.jsx';
 import SmsForm from './SmsForm.jsx';
 import FileForm from './FileForm.jsx';
 import ErrorBanner from '../ErrorBanner.jsx';
-<<<<<<< Updated upstream
 import ChannelIcon from '../ChannelIcon.jsx';
 import { SCAN_EXAMPLES } from '../scanExamples.js';
-=======
->>>>>>> Stashed changes
 import './ScanForm.css';
 
 const TABS = [
@@ -31,7 +28,6 @@ const ScanForm = forwardRef(function ScanForm({ onSubmit, onTabChange }, ref) {
   }
 
   useImperativeHandle(ref, () => ({
-<<<<<<< Updated upstream
     loadExample(channel) {
       const example = SCAN_EXAMPLES[channel];
       const formRef = formRefs[channel];
@@ -42,8 +38,6 @@ const ScanForm = forwardRef(function ScanForm({ onSubmit, onTabChange }, ref) {
       setServerError(null);
       selectTab(channel);
     },
-=======
->>>>>>> Stashed changes
     loadDraft(draft) {
       if (!draft || !formRefs[draft.kind]) return;
       formRefs[draft.kind].current?.setDraft(draft.payload);
