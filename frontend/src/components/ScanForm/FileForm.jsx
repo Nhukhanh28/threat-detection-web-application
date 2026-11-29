@@ -4,14 +4,20 @@ import FileField from '../fields/FileField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { fileSchema, ALLOWED_EXTENSIONS, MAX_FILE_BYTES } from '../../validation/fileSchema.js';
-import { formatBytes, nowForDateInput } from '../../validation/rules.js';
+import { formatBytes, todayForDateInput } from '../../validation/rules.js';
 
 const INITIAL = { file: null, sender: '', receivedAt: '' };
 
-const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
+const FileForm = forwardRef(function FileForm({ isSubmitting, onScan, onClear }, ref) {
   const form = useFormValidation(fileSchema, INITIAL);
   const { clearErrors, setFieldErrors, setValue } = form;
   const maxFileSize = formatBytes(MAX_FILE_BYTES);
+  const receivedDateMax = todayForDateInput();
+
+  const resetForm = useCallback(() => {
+    clearErrors();
+    Object.entries(INITIAL).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
 
   const loadExample = useCallback((example) => {
     clearErrors();
@@ -19,15 +25,10 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
     Object.entries(example.fields).forEach(([name, value]) => setValue(name, value));
   }, [clearErrors, setValue]);
 
-  const setDraft = useCallback((draft) => {
-    clearErrors();
-    Object.entries(draft).forEach(([name, value]) => setValue(name, value));
-  }, [clearErrors, setValue]);
-
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample, setDraft }),
-    [clearErrors, setFieldErrors, loadExample, setDraft],
+    () => ({ clearErrors, setFieldErrors, loadExample, resetForm }),
+    [clearErrors, setFieldErrors, loadExample, resetForm],
   );
 
   async function handleSubmit(e) {
@@ -45,31 +46,32 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
   return (
     <form noValidate onSubmit={handleSubmit} className="scan-form__form">
       <FileField
-        label="File Upload"
+        label="Malware file or feature data"
         accept={ALLOWED_EXTENSIONS.join(',')}
-        supportText={`Supports: EXE, CSV, JSON (max ${maxFileSize})`}
+        dropText="Drop a Windows executable or feature file here"
+        subHint="EXE files use the PE model. CSV/JSON model selection is automatic from feature names."
+        hint={`Maximum file size: ${maxFileSize}. CSV needs a header and one data row; JSON uses {"features": {...}}. Raw APK, PDF, DOC, XLS, and ZIP files are not supported.`}
         {...form.getFieldProps('file')}
       />
       <div className="row">
         <TextField
           label="Sender"
-          icon="user"
           optional
           placeholder="e.g. sender@domain.com"
           {...form.getFieldProps('sender')}
         />
         <TextField
           label="Received Date"
-          type="datetime-local"
-          icon="calendar"
+          type="date"
+          max={receivedDateMax}
           optional
-          max={nowForDateInput()}
           {...form.getFieldProps('receivedAt')}
         />
       </div>
       <FormFooter
-        info="We'll analyze the file content for potential threats. The sender and date are saved with the report."
+        info="The backend routes EXE files to the PE model and matches CSV/JSON feature names to the Android or PE model. It rejects ambiguous feature sets rather than guessing. Sender and date are context only, not scored."
         isSubmitting={isSubmitting}
+        onClear={onClear}
       />
     </form>
   );

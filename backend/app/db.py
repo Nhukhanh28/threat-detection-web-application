@@ -1,7 +1,10 @@
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-from app.config import DATABASE_URL
+from app.config import DATABASE_URL, SCAN_RETENTION_HOURS
 
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
@@ -15,9 +18,63 @@ def get_db():
     """Yield a database session per request and always close it."""
     db = SessionLocal()
     try:
+        purge_expired_scans(db)
         yield db
     finally:
         db.close()
+
+
+def migrate_scan_privacy(bind=engine) -> tuple[int, int]:
+    """Assign opaque IDs and redact previews from databases created by older versions."""
+    inspector = inspect(bind)
+    if not inspector.has_table("scans"):
+        return 0, 0
+
+    columns = {column["name"] for column in inspector.get_columns("scans")}
+    with bind.begin() as conn:
+        if "public_id" not in columns:
+            conn.execute(text('ALTER TABLE "scans" ADD COLUMN "public_id" VARCHAR(36)'))
+        rows = conn.execute(
+            text("SELECT id FROM scans WHERE public_id IS NULL OR public_id = ''")
+        ).scalars().all()
+        for row_id in rows:
+            conn.execute(
+                text("UPDATE scans SET public_id = :public_id WHERE id = :id"),
+                {"public_id": str(uuid4()), "id": row_id},
+            )
+        conn.execute(text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ix_scans_public_id ON scans (public_id)"
+        ))
+        redacted = conn.execute(
+            text("UPDATE scans SET input_preview = '[not retained]' "
+                 "WHERE input_preview IS NOT NULL AND input_preview != '[not retained]'")
+        ).rowcount
+    return len(rows), int(redacted or 0)
+
+
+def purge_expired_scans(db=None, *, now: datetime | None = None) -> int:
+    """Delete scan summaries after the configured retention period."""
+    owns_session = db is None
+    session = db or SessionLocal()
+    try:
+        from app.orm import ScanRecord
+
+        current = now or datetime.now(timezone.utc)
+        if current.tzinfo is not None:
+            current = current.astimezone(timezone.utc).replace(tzinfo=None)
+        cutoff = current - timedelta(hours=SCAN_RETENTION_HOURS)
+        deleted = session.query(ScanRecord).filter(ScanRecord.created_at < cutoff).delete(
+            synchronize_session=False
+        )
+        if deleted:
+            session.commit()
+        return int(deleted)
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        if owns_session:
+            session.close()
 
 
 def add_missing_columns(bind=engine) -> list[str]:

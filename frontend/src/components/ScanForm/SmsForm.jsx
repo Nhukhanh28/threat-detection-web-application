@@ -4,27 +4,31 @@ import TextAreaField from '../fields/TextAreaField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { smsSchema, SMS_LIMITS } from '../../validation/smsSchema.js';
-import { nowForDateInput } from '../../validation/rules.js';
+import { todayForDateInput } from '../../validation/rules.js';
 
 const INITIAL = { message: '', sender: '', receivedAt: '' };
 
-const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
+const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan, onClear }, ref) {
   const form = useFormValidation(smsSchema, INITIAL);
   const { clearErrors, setFieldErrors, setValue } = form;
+  const receivedDateMax = todayForDateInput();
 
-  // Examples and saved drafts use the same field names as the form
-  const fill = useCallback((fields) => {
+  const resetForm = useCallback(() => {
     clearErrors();
-    Object.entries({ ...INITIAL, ...fields }).forEach(([name, value]) => setValue(name, value));
+    Object.entries(INITIAL).forEach(([name, value]) => setValue(name, value));
   }, [clearErrors, setValue]);
 
-  const loadExample = useCallback((example) => fill(example.fields), [fill]);
-  const setDraft = useCallback((draft) => fill(draft), [fill]);
+  const loadExample = useCallback((example) => {
+    clearErrors();
+    setValue('message', example.fields.message);
+    setValue('sender', example.fields.sender ?? '');
+    setValue('receivedAt', example.fields.receivedAt ?? '');
+  }, [clearErrors, setValue]);
 
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample, setDraft }),
-    [clearErrors, setFieldErrors, loadExample, setDraft],
+    () => ({ clearErrors, setFieldErrors, loadExample, resetForm }),
+    [clearErrors, setFieldErrors, loadExample, resetForm],
   );
 
   async function handleSubmit(e) {
@@ -43,7 +47,8 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
     <form noValidate onSubmit={handleSubmit} className="scan-form__form">
       <TextAreaField
         label="SMS Message"
-        placeholder="Paste the SMS content here..."
+        placeholder="Paste the SMS content here…"
+        required
         max={SMS_LIMITS.max}
         warnAt={SMS_LIMITS.warnAt}
         warnMessage="Long message: only the first part is analysed."
@@ -52,22 +57,22 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
       <div className="row">
         <TextField
           label="Sender"
-          icon="user"
-          placeholder="e.g. +84 90 123 4567"
+          optional
+          placeholder="Name or phone number"
           {...form.getFieldProps('sender')}
         />
         <TextField
           label="Received Date"
-          type="datetime-local"
-          icon="calendar"
+          type="date"
+          max={receivedDateMax}
           optional
-          max={nowForDateInput()}
           {...form.getFieldProps('receivedAt')}
         />
       </div>
       <FormFooter
-        info="We'll analyze the SMS content for potential threats. The sender and date are saved with the report."
+        info="The model scores the message text only. Sender and received date are shown for context, not scored."
         isSubmitting={isSubmitting}
+        onClear={onClear}
       />
     </form>
   );

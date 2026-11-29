@@ -13,11 +13,16 @@ def test_text_input_rejects_blank_text():
         TextInput(text="  ")
 
 
-def test_email_input_accepts_subject_without_body():
-    email = EmailInput(subject="  Account update  ")
+def test_email_input_accepts_optional_subject_with_body():
+    email = EmailInput(subject="  Account update  ", body="  Email details  ")
 
     assert email.subject == "Account update"
-    assert email.body == ""
+    assert email.body == "Email details"
+
+
+def test_email_input_rejects_subject_without_body():
+    with pytest.raises(ValidationError):
+        EmailInput(subject="Account update")
 
 
 def test_email_input_rejects_empty_email():

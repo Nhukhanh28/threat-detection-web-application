@@ -26,7 +26,7 @@ class EmailInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     subject: str = Field("", max_length=1000)
-    body: str = Field("", max_length=50000)
+    body: str = Field("", min_length=1, max_length=50000)
     sender: str | None = None
     received_at: str | None = Field(None, alias="receivedAt")
 
@@ -34,8 +34,8 @@ class EmailInput(BaseModel):
     def not_empty(self):
         self.subject = self.subject.strip()
         self.body = self.body.strip()
-        if not (self.subject or self.body):
-            raise ValueError("Provide an email subject or body")
+        if not self.body:
+            raise ValueError("Provide an email body")
         return self
 
 
@@ -71,30 +71,16 @@ class FeatureContribution(BaseModel):
     direction: Literal["threat", "safe"]
 
 
-class TextHighlight(BaseModel):
-    """A model-contributing text span; end is exclusive and offsets are field-relative."""
-    field: Literal["text", "subject", "body"]
-    start: int
-    end: int
-    text: str
-    feature: str
-    direction: Literal["threat", "safe"]
-    contribution: float
-
-
-class TextIndicator(BaseModel):
-    """A deterministic rule match in the submitted text."""
-    code: str
-    label: str
-    severity: Literal["low", "medium", "high"]
-    field: Literal["text", "subject", "body"]
-    start: int
-    end: int
-    text: str
+class ExplanationSummary(BaseModel):
+    """How the displayed terms account for the linear model's log-odds."""
+    unit: str
+    total: float
+    top_terms: float
+    residual: float
 
 
 class PredictionResponse(BaseModel):
-    id: int
+    id: str
     channel: str
     label: str
     confidence: float
@@ -108,8 +94,7 @@ class PredictionResponse(BaseModel):
     class_probabilities: dict[str, float]
     top_features: list[FeatureContribution] = Field(default_factory=list)
     explained_by: str | None = None  # model that produced top_features
-    highlights: list[TextHighlight] = Field(default_factory=list)
-    indicators: list[TextIndicator] = Field(default_factory=list)
+    explanation_summary: ExplanationSummary | None = None
 
 
 class MalwareResponse(PredictionResponse):
@@ -139,9 +124,8 @@ class BatchResponse(BaseModel):
 class ScanOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: str = Field(validation_alias="public_id")
     channel: str
-    input_preview: str
     label: str
     confidence: float
     threat_score: float

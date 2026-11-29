@@ -1,7 +1,7 @@
 // The server must re-validate everything; client checks are only for convenience.
 
 const API_BASE = (import.meta.env?.VITE_API_URL ?? '').replace(/\/$/, '');
-const TIMEOUT_MS = 15000;
+const TEXT_TIMEOUT_MS = 60000;
 const FILE_TIMEOUT_MS = 60000;
 
 const ENDPOINTS = {
@@ -194,7 +194,7 @@ async function handleResponse(response) {
   });
 }
 
-async function fetchWithTimeout(url, options, timeoutMs, signal) {
+export async function submitScan(kind, payload, { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TEXT_TIMEOUT_MS } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const abort = () => controller.abort();

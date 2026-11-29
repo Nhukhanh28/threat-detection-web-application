@@ -11,6 +11,10 @@
   max-width: 860px;
 }
 
+.page--scan {
+  max-width: 1120px;
+}
+
 .page__head h1 {
   font-size: 34px;
   letter-spacing: -0.4px;

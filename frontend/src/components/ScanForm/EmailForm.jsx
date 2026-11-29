@@ -4,33 +4,29 @@ import TextAreaField from '../fields/TextAreaField.jsx';
 import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { emailSchema, EMAIL_LIMITS } from '../../validation/emailSchema.js';
-import { nowForDateInput } from '../../validation/rules.js';
-import { joinEmailContent, splitEmailContent } from '../../lib/emailContent.js';
+import { todayForDateInput } from '../../validation/rules.js';
 
-// One "Message Content" box (Figma). On submit it is split into the subject and body
-// the backend expects; a saved draft ({subject, body}) is joined back into the box.
-const INITIAL = { content: '', sender: '', receivedAt: '' };
+const INITIAL = { subject: '', body: '', sender: '', receivedAt: '' };
 
-function toFormValues({ subject, body, sender = '', receivedAt = '' }) {
-  return { content: joinEmailContent(subject, body), sender, receivedAt };
-}
-
-const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
+const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan, onClear }, ref) {
   const form = useFormValidation(emailSchema, INITIAL);
   const { clearErrors, setFieldErrors, setValue } = form;
+  const receivedDateMax = todayForDateInput();
 
-  const fill = useCallback((fields) => {
+  const resetForm = useCallback(() => {
     clearErrors();
-    Object.entries(toFormValues(fields)).forEach(([name, value]) => setValue(name, value));
+    Object.entries(INITIAL).forEach(([name, value]) => setValue(name, value));
   }, [clearErrors, setValue]);
 
-  const loadExample = useCallback((example) => fill(example.fields), [fill]);
-  const setDraft = useCallback((draft) => fill(draft), [fill]);
+  const loadExample = useCallback((example) => {
+    clearErrors();
+    Object.entries(example.fields).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
 
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample, setDraft }),
-    [clearErrors, setFieldErrors, loadExample, setDraft],
+    () => ({ clearErrors, setFieldErrors, loadExample, resetForm }),
+    [clearErrors, setFieldErrors, loadExample, resetForm],
   );
 
   async function handleSubmit(e) {
@@ -38,10 +34,9 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
     if (isSubmitting) return;
     const { valid, values } = await form.validateAll();
     if (!valid) return;
-    const { subject, body } = splitEmailContent(values.content);
     onScan({
-      subject,
-      body,
+      subject: values.subject.trim(),
+      body: values.body.trim(),
       sender: values.sender.trim(),
       receivedAt: values.receivedAt,
     });
@@ -49,34 +44,41 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
 
   return (
     <form noValidate onSubmit={handleSubmit} className="scan-form__form">
+      <TextField
+        label="Subject"
+        optional
+        placeholder="e.g. Urgent: verify your account"
+        maxLength={EMAIL_LIMITS.subject}
+        {...form.getFieldProps('subject')}
+      />
       <TextAreaField
-        label="Message Content"
-        placeholder="Paste the email or message content here..."
-        max={EMAIL_LIMITS.contentMax}
-        warnAt={EMAIL_LIMITS.contentWarnAt}
+        label="Email body"
+        placeholder="Paste the email content here…"
+        required
+        max={EMAIL_LIMITS.bodyMax}
+        warnAt={EMAIL_LIMITS.bodyWarnAt}
         warnMessage="Long email: only the first part is analysed."
-        hint='Tip: start with "Subject: ..." on the first line to include the subject.'
-        {...form.getFieldProps('content')}
+        {...form.getFieldProps('body')}
       />
       <div className="row">
         <TextField
           label="Sender"
-          icon="user"
+          optional
           placeholder="e.g. sender@domain.com"
           {...form.getFieldProps('sender')}
         />
         <TextField
           label="Received Date"
-          type="datetime-local"
-          icon="calendar"
+          type="date"
+          max={receivedDateMax}
           optional
-          max={nowForDateInput()}
           {...form.getFieldProps('receivedAt')}
         />
       </div>
       <FormFooter
-        info="We'll analyze the message content for potential threats. The sender and date are saved with the report."
+        info="The model scores the subject and body only. Sender and received date are shown for context, not scored."
         isSubmitting={isSubmitting}
+        onClear={onClear}
       />
     </form>
   );

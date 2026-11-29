@@ -3,7 +3,7 @@ import EmailForm from './EmailForm.jsx';
 import SmsForm from './SmsForm.jsx';
 import FileForm from './FileForm.jsx';
 import ErrorBanner from '../ErrorBanner.jsx';
-import ChannelIcon from '../ChannelIcon.jsx';
+import { submitScan } from '../../api/scanApi.js';
 import { SCAN_EXAMPLES } from '../scanExamples.js';
 import './ScanForm.css';
 
@@ -12,20 +12,16 @@ const TABS = [
   { id: 'sms', label: 'SMS', Form: SmsForm },
   { id: 'malware', label: 'File', Form: FileForm },
 ];
+
 // Holds the active tab, submit state and server errors.
 // All three forms stay mounted (inactive ones are hidden), so each tab keeps its draft.
-// onTabChange (optional) tells the page which tab is open, e.g. to show the matching example.
-const ScanForm = forwardRef(function ScanForm({ onSubmit, onTabChange }, ref) {
+const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting, onClearResult }, ref) {
   const [activeTab, setActiveTab] = useState('email');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState(null);
 
+  const submittingRef = useRef(false); // blocks rapid double-clicks before state updates
   const formRefs = { email: useRef(null), sms: useRef(null), malware: useRef(null) };
-
-  // Every tab change goes through here so the page is always told about it.
-  function selectTab(id) {
-    setActiveTab(id);
-    onTabChange?.(id);
-  }
 
   useImperativeHandle(ref, () => ({
     loadExample(channel) {
@@ -36,13 +32,7 @@ const ScanForm = forwardRef(function ScanForm({ onSubmit, onTabChange }, ref) {
       }
       formRef.current?.loadExample(example);
       setServerError(null);
-      selectTab(channel);
-    },
-    loadDraft(draft) {
-      if (!draft || !formRefs[draft.kind]) return;
-      formRefs[draft.kind].current?.setDraft(draft.payload);
-      selectTab(draft.kind);
-      setServerError(null);
+      setActiveTab(channel);
     },
   }));
 
@@ -50,12 +40,35 @@ const ScanForm = forwardRef(function ScanForm({ onSubmit, onTabChange }, ref) {
     if (id === activeTab) return;
     formRefs[activeTab].current?.clearErrors(); // errors are cleared, drafts are kept
     setServerError(null);
-    selectTab(id);
+    setActiveTab(id);
   }
 
-  function handleScan(kind, payload) {
+  function clearActiveForm() {
+    formRefs[activeTab].current?.resetForm();
     setServerError(null);
-    onSubmit?.({ kind, payload });
+    onClearResult?.();
+  }
+
+  async function handleScan(kind, payload) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    onSubmitting?.(true);
+    setServerError(null);
+    try {
+      const result = await submitScan(kind, payload);
+      onResult?.(result, kind, payload);
+    } catch (err) {
+      if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
+        formRefs[kind].current?.setFieldErrors(err.fieldErrors);
+      } else {
+        setServerError(err);
+      }
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+      onSubmitting?.(false);
+    }
   }
 
   return (
@@ -70,10 +83,17 @@ const ScanForm = forwardRef(function ScanForm({ onSubmit, onTabChange }, ref) {
             aria-selected={activeTab === id}
             aria-controls={`panel-${id}`}
             className={`tabs__tab${activeTab === id ? ' tabs__tab--active' : ''}`}
+            disabled={isSubmitting}
             onClick={() => switchTab(id)}
           >
             <span className="tabs__icon" aria-hidden="true">
-              <ChannelIcon channel={id} />
+              {id === 'email' ? (
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+              ) : id === 'sms' ? (
+                <svg viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H8l-5 3V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3z" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24"><path d="M8 3h8l4 4v14H8z" /><path d="M16 3v5h5M5 7H4v14h12v-1" /></svg>
+              )}
             </span>
             {label}
           </button>
@@ -84,7 +104,12 @@ const ScanForm = forwardRef(function ScanForm({ onSubmit, onTabChange }, ref) {
 
       {TABS.map(({ id, Form }) => (
         <div key={id} id={`panel-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={activeTab !== id}>
-          <Form ref={formRefs[id]} onScan={(payload) => handleScan(id, payload)} />
+          <Form
+            ref={formRefs[id]}
+            isSubmitting={isSubmitting}
+            onScan={(payload) => handleScan(id, payload)}
+            onClear={clearActiveForm}
+          />
         </div>
       ))}
     </section>

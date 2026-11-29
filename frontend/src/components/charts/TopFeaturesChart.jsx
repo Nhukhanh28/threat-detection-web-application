@@ -9,7 +9,7 @@ const FILTERS = [
 ];
 
 const HOW_TO_READ = {
-  email: 'Words from the cleaned email, scored by the TF-IDF Logistic Regression model.',
+  email: 'Words from the cleaned subject and body, scored by the TF-IDF Logistic Regression model.',
   sms: 'Words from the cleaned message, scored by the TF-IDF Linear SVM model.',
   android: 'API and system calls, scored by the XGBoost model (contribution in log-odds).',
   pe: 'Imported Windows API functions, scored by the XGBoost model (contribution in log-odds).',
@@ -17,15 +17,25 @@ const HOW_TO_READ = {
 
 // Chart 3: top contributing features for one prediction, as a diverging horizontal bar chart.
 // Bars to the right pushed the result towards "threat", bars to the left towards "safe".
-export default function TopFeaturesChart({ features, channel, explainedBy }) {
+export default function TopFeaturesChart({ features, channel, explainedBy, summary }) {
   const [direction, setDirection] = useState('all');
   const [limit, setLimit] = useState(10);
   const [active, setActive] = useState(null);
   const titleId = useId();
 
   const all = Array.isArray(features) ? features : [];
-  const shown = filterFeatures(all, direction, limit);
-  const maxAbs = Math.max(1e-9, ...all.map((f) => Math.abs(f.contribution)));
+  const hasResidual = Number.isFinite(summary?.residual);
+  const residual = hasResidual ? {
+    feature: '__other_words_baseline__',
+    display_name: 'Other words + baseline',
+    contribution: summary.residual,
+    direction: summary.residual >= 0 ? 'threat' : 'safe',
+  } : null;
+  const chartFeatures = residual ? [...all, residual] : all;
+  const shown = direction === 'all'
+    ? [...filterFeatures(all, 'all', limit), ...(residual ? [residual] : [])]
+    : filterFeatures(all, direction, limit);
+  const maxAbs = Math.max(1e-9, ...chartFeatures.map((f) => Math.abs(f.contribution)));
 
   return (
     <section className="features" aria-labelledby={titleId}>
@@ -35,6 +45,7 @@ export default function TopFeaturesChart({ features, channel, explainedBy }) {
           <p className="features__sub">
             {HOW_TO_READ[channel] ?? 'Features ranked by how strongly they moved this result.'}
             {explainedBy ? ` Explained by ${explainedBy}.` : ''}
+            {summary?.unit === 'log-odds' ? ' Contributions are in log-odds.' : ''}
           </p>
         </div>
         {all.length > 0 && (
@@ -80,7 +91,9 @@ export default function TopFeaturesChart({ features, channel, explainedBy }) {
             {shown.map((f, i) => {
               const widthPct = (Math.abs(f.contribution) / maxAbs) * 50;
               const sign = f.contribution > 0 ? '+' : '';
-              const detail = describeFeatureValue(f, channel);
+              const detail = f.feature === '__other_words_baseline__'
+                ? 'Remaining words and the model intercept'
+                : describeFeatureValue(f, channel);
               return (
                 <li
                   key={f.feature}

@@ -330,3 +330,85 @@
     grid-template-columns: 96px 1fr 52px;
   }
 }
+
+/* Risk score half-gauge */
+.risk-gauge {
+  position: relative;
+  width: min(260px, 100%);
+  height: 150px;
+  margin: 0 auto 12px;
+  text-align: center;
+}
+
+.risk-gauge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.risk-gauge__track,
+.risk-gauge__value {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: butt;
+}
+
+.risk-gauge__track {
+  stroke: #d7e4f6;
+}
+
+.risk-gauge--threat .risk-gauge__value {
+  stroke: #c83d3d;
+}
+
+.risk-gauge--review .risk-gauge__value {
+  stroke: #d39b35;
+}
+
+.risk-gauge--safe .risk-gauge__value {
+  stroke: #2e9e5b;
+}
+
+.risk-gauge__number {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  width: 100%;
+  color: #202b3c;
+  font-size: 25px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.risk-gauge--threat .risk-gauge__number {
+  color: #b83232;
+}
+
+.risk-gauge--review .risk-gauge__number {
+  color: #9a6800;
+}
+
+.risk-gauge--safe .risk-gauge__number {
+  color: #28714d;
+}
+
+.risk-gauge__label {
+  position: absolute;
+  top: 85px;
+  left: 0;
+  width: 100%;
+  color: #61758d;
+  font-size: 12px;
+}
+
+.risk-gauge__range {
+  position: absolute;
+  right: 3px;
+  bottom: 0;
+  left: 3px;
+  display: flex;
+  justify-content: space-between;
+  color: #61758d;
+  font-size: 10px;
+}

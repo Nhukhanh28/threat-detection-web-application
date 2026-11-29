@@ -49,7 +49,27 @@ def test_text_explainer_shows_safe_terms_and_readable_tokens(vectorizer):
     assert safe and all(item["direction"] == "safe" for item in safe)
 
     link = [item for item in explainer.explain("urltoken", top_k=5) if item["feature"] == "urltoken"]
-    assert link[0]["display_name"] == "[link]"
+    assert link[0]["display_name"] == "a link"
+
+    number_texts = ["numtoken claim now", "meeting tomorrow", "numtoken urgent", "lunch tomorrow"]
+    number_labels = [1, 0, 1, 0]
+    number_vectorizer = TfidfVectorizer().fit(number_texts)
+    number_model = LogisticRegression().fit(number_vectorizer.transform(number_texts), number_labels)
+    number_explainer = LinearTextExplainer(number_vectorizer, number_model, "test model")
+    number = [item for item in number_explainer.explain("numtoken", top_k=5) if item["feature"] == "numtoken"]
+    assert number[0]["display_name"] == "a number"
+
+def test_text_explainer_hides_pipeline_labels_and_adds_residual(vectorizer):
+    model = LogisticRegression().fit(vectorizer.transform(TEXTS), LABELS)
+    explainer = LinearTextExplainer(vectorizer, model, "test model")
+
+    items = explainer.explain("subject urgent | body verify account numtoken", top_k=10)
+    assert "subject" not in {item["feature"] for item in items}
+    assert "body" not in {item["feature"] for item in items}
+
+    summary = explainer.explanation_summary("subject urgent | body verify account numtoken", top_k=10)
+    assert summary["unit"] == "log-odds"
+    assert summary["top_terms"] + summary["residual"] == pytest.approx(summary["total"], abs=1e-3)
 
 
 def test_text_explainer_ignores_unknown_words(vectorizer):

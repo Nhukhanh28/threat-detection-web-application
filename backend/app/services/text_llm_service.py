@@ -90,15 +90,15 @@ class TextMLService:
         explainer = self.explainers.get(channel)
         result["top_features"] = []
         result["explained_by"] = None
-        if explainer is not None:
-            try:
-                result["top_features"] = explainer.explain(classical_text, EXPLAIN_TOP_K)
-                result["explained_by"] = explainer.name
-            except Exception as e:  # noqa: BLE001
-                print(f"[{channel}] explanation failed ({type(e).__name__}: {e})")
-        result["highlights"], result["indicators"] = annotate_text(
-            fields, result["top_features"]
-        )
+        result["explanation_summary"] = None
+        if explainer is None:
+            return result
+        try:
+            result["top_features"] = explainer.explain(classical_text, EXPLAIN_TOP_K)
+            result["explanation_summary"] = explainer.explanation_summary(classical_text, EXPLAIN_TOP_K)
+            result["explained_by"] = explainer.name
+        except Exception as e:  # noqa: BLE001
+            print(f"[{channel}] explanation failed ({type(e).__name__}: {e})")
         return result
 
     def _load_email(self):

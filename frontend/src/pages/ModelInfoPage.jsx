@@ -9,7 +9,10 @@ const pct = (v) => `${(v * 100).toFixed(2)}%`;
 export default function ModelInfoPage() {
   const [health, setHealth] = useState(null);
   const [error, setError] = useState(null);
-  const [channelId, setChannelId] = useState(CHANNELS[0].id);
+  const [channelId, setChannelId] = useState(() => {
+    const requested = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('channel');
+    return CHANNELS.some((item) => item.id === requested) ? requested : CHANNELS[0].id;
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,6 +60,19 @@ export default function ModelInfoPage() {
           </button>
         ))}
       </div>
+
+      {(channelId === 'email' || channelId === 'sms') && (
+        <article className="card">
+          <h2 className="card__title">Why are the signals from only this model?</h2>
+          <p>
+            Word-level signals come from the channel’s TF-IDF model because its linear coefficients
+            can be shown as signed contributions for individual terms. DistilBERT also contributes
+            to the weighted ensemble result, but this app does not calculate token-level
+            attributions for it. The signals therefore explain the TF-IDF model, not the full
+            ensemble verdict.
+          </p>
+        </article>
+      )}
 
       <section className="models__grid" role="tabpanel" aria-label={channel.title}>
         <article className="card">

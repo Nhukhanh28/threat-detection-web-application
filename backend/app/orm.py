@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import uuid4
 
 from sqlalchemy import DateTime, Float, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -12,6 +13,9 @@ class ScanRecord(Base):
     __tablename__ = "scans"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(36), unique=True, index=True, default=lambda: str(uuid4()), nullable=False
+    )
     channel: Mapped[str] = mapped_column(String(20), index=True)
     input_preview: Mapped[str] = mapped_column(String(200))
     label: Mapped[str] = mapped_column(String(30))
