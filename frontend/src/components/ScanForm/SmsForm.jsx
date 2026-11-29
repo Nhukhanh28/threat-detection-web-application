@@ -12,6 +12,7 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
   const form = useFormValidation(smsSchema, INITIAL);
   const { clearErrors, setFieldErrors, setValue } = form;
 
+<<<<<<< Updated upstream
   // Examples and saved drafts use the same field names as the form
   const fill = useCallback((fields) => {
     clearErrors();
@@ -20,11 +21,17 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan }, ref) {
 
   const loadExample = useCallback((example) => fill(example.fields), [fill]);
   const setDraft = useCallback((draft) => fill(draft), [fill]);
+=======
+  const setDraft = useCallback((draft) => {
+    clearErrors();
+    Object.entries(draft).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
+>>>>>>> Stashed changes
 
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample, setDraft }),
-    [clearErrors, setFieldErrors, loadExample, setDraft],
+    () => ({ clearErrors, setFieldErrors, setDraft }),
+    [clearErrors, setFieldErrors, setDraft],
   );
 
   async function handleSubmit(e) {

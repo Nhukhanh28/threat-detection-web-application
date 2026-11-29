@@ -13,12 +13,6 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
   const { clearErrors, setFieldErrors, setValue } = form;
   const maxFileSize = formatBytes(MAX_FILE_BYTES);
 
-  const loadExample = useCallback((example) => {
-    clearErrors();
-    setValue('file', new File([example.fileContent], example.fileName, { type: 'application/json' }));
-    Object.entries(example.fields).forEach(([name, value]) => setValue(name, value));
-  }, [clearErrors, setValue]);
-
   const setDraft = useCallback((draft) => {
     clearErrors();
     Object.entries(draft).forEach(([name, value]) => setValue(name, value));
@@ -26,8 +20,8 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan }, ref) {
 
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample, setDraft }),
-    [clearErrors, setFieldErrors, loadExample, setDraft],
+    () => ({ clearErrors, setFieldErrors, setDraft }),
+    [clearErrors, setFieldErrors, setDraft],
   );
 
   async function handleSubmit(e) {

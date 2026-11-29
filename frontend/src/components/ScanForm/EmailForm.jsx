@@ -19,6 +19,7 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
   const form = useFormValidation(emailSchema, INITIAL);
   const { clearErrors, setFieldErrors, setValue } = form;
 
+<<<<<<< Updated upstream
   const fill = useCallback((fields) => {
     clearErrors();
     Object.entries(toFormValues(fields)).forEach(([name, value]) => setValue(name, value));
@@ -26,11 +27,17 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan }, ref) {
 
   const loadExample = useCallback((example) => fill(example.fields), [fill]);
   const setDraft = useCallback((draft) => fill(draft), [fill]);
+=======
+  const setDraft = useCallback((draft) => {
+    clearErrors();
+    Object.entries(draft).forEach(([name, value]) => setValue(name, value));
+  }, [clearErrors, setValue]);
+>>>>>>> Stashed changes
 
   useImperativeHandle(
     ref,
-    () => ({ clearErrors, setFieldErrors, loadExample, setDraft }),
-    [clearErrors, setFieldErrors, loadExample, setDraft],
+    () => ({ clearErrors, setFieldErrors, setDraft }),
+    [clearErrors, setFieldErrors, setDraft],
   );
 
   async function handleSubmit(e) {
