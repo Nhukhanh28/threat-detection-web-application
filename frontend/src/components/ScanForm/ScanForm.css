@@ -67,6 +67,27 @@
 .file-row__selected { justify-content: space-between; background: #eff8fc; border-radius: 6px; padding: 12px 14px; }
 .file-row__selected .file-row__name { flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 
+/* chosen file card used by FileField (icon, name, size, remove) */
+.file-card {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 32px; align-items: center; gap: 14px;
+  background: #eff8fc; border-radius: 6px; padding: 10px 14px;
+}
+.file-card__icon {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: #fff;
+}
+.file-card__icon svg, .file-card__remove svg {
+  width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.file-card__name { display: grid; gap: 2px; min-width: 0; font-size: 13px; }
+.file-card__name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-card__name span { color: var(--muted); font-size: 12px; }
+.file-card__remove {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 6px; background: none; cursor: pointer;
+}
+.file-card__remove:hover { background: #dde9f5; }
+.file-card__remove:focus-visible { outline: 3px solid #7fb4d1; outline-offset: 2px; }
+
 /* buttons */
 .btn { font: inherit; font-weight: 600; border-radius: 6px; cursor: pointer; padding: 12px 20px; border: 1px solid transparent; }
 .btn--primary { background: var(--primary); color: #fff; height: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
