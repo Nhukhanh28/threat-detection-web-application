@@ -18,11 +18,13 @@ import numpy as np
 
 # Placeholder tokens produced by text_preprocessing, shown in plain words
 TOKEN_LABELS = {
-    "urltoken": "[link]",
-    "url_token": "[link]",
+    "urltoken": "a link",
+    "url_token": "a link",
     "moneytoken": "[money amount]",
-    "numtoken": "[number]",
+    "numtoken": "a number",
 }
+
+PIPELINE_FEATURES = {"subject", "body"}
 
 
 def _item(feature: str, value: float, contribution: float) -> dict:
@@ -38,6 +40,10 @@ def _item(feature: str, value: float, contribution: float) -> dict:
 def _top(features, values, contributions, top_k: int) -> list[dict]:
     contributions = np.asarray(contributions, dtype=float)
     keep = np.flatnonzero(np.abs(contributions) > 1e-9)
+    keep = np.asarray([
+        i for i in keep
+        if str(features[i]).lower() not in PIPELINE_FEATURES
+    ], dtype=int)
     order = keep[np.argsort(-np.abs(contributions[keep]), kind="stable")][:top_k]
     return [_item(str(features[i]), values[i], contributions[i]) for i in order]
 
@@ -52,6 +58,7 @@ class LinearTextExplainer:
         coef = np.asarray(coef.toarray() if hasattr(coef, "toarray") else coef, dtype=float)
         if coef.ndim != 2 or coef.shape[0] != 1:
             raise ValueError(f"{name} is not a binary linear model")
+        self.model = model
         self.vectorizer = vectorizer
         self.coef = coef[0]
         self.terms = vectorizer.get_feature_names_out()
@@ -64,6 +71,31 @@ class LinearTextExplainer:
         idx, values = row.indices, row.data
         contributions = values * self.coef[idx]
         return _top(self.terms[idx], values, contributions, top_k)
+
+    def explanation_summary(self, text: str, top_k: int = 10) -> dict:
+        """Log-odds accounting for the top terms, all omitted terms, and the intercept."""
+        row = self.vectorizer.transform([text]).tocsr()
+        idx, values = row.indices, row.data
+        contributions = values * self.coef[idx]
+
+        pipeline_mask = np.asarray([
+            str(self.terms[i]).lower() not in PIPELINE_FEATURES
+            for i in idx
+        ], dtype=bool)
+        meaningful_idx = np.flatnonzero(pipeline_mask)
+        meaningful_contributions = contributions[meaningful_idx]
+
+        keep = np.flatnonzero(np.abs(meaningful_contributions) > 1e-9)
+        keep = keep[np.argsort(-np.abs(meaningful_contributions[keep]), kind="stable")][:top_k]
+        top_terms = float(meaningful_contributions[keep].sum())
+        all_terms = float(meaningful_contributions.sum())
+        intercept = float(np.asarray(getattr(self.model, "intercept_", [0.0]))[0])
+        return {
+            "unit": "log-odds",
+            "total": round(intercept + all_terms, 4),
+            "top_terms": round(top_terms, 4),
+            "residual": round(intercept + all_terms - top_terms, 4),
+        }
 
 
 class TreeContributionExplainer:

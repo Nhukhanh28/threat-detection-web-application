@@ -153,7 +153,9 @@ A file or row that fails does not stop the rest of the batch: it appears in `ite
 
 ### Prediction response
 
-Successful predictions include the stored history `id`, channel, label, confidence and threat scores, risk score, trust score, model agreement, automated action, model votes, class probabilities and the top contributing features. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
+Successful predictions include an opaque UUID `id`, channel, label, confidence and threat scores, risk score, trust score, model agreement, automated action, model votes, class probabilities and the top contributing features. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
+
+This is a single-user demo and does not authenticate users or provide owner-scoped access. History endpoints expose scan summaries but no message/file content. Summaries expire after 24 hours and are purged at startup and on database-backed requests. Existing stored previews are redacted during startup migration.
 
 Scores are on a 0–100 scale:
 

@@ -97,7 +97,7 @@ export default function DashboardPage() {
       <header className="page__head dash__head">
         <div>
           <h1>Overview</h1>
-          <p className="page__sub">Real-time protection for your bank. Detect, prevent, stay secure.</p>
+          <p className="page__sub">Demo mode has no user accounts. Scan summaries are visible to users of this deployment for 24 hours; submitted content is not retained.</p>
         </div>
         <div className="dash__status" aria-live="polite">
           <span className={`dash__dot${error ? ' dash__dot--off' : ''}`} aria-hidden="true" />
@@ -169,7 +169,6 @@ export default function DashboardPage() {
               <tr>
                 <th scope="col">Time</th>
                 <th scope="col">Type</th>
-                <th scope="col">Source</th>
                 <th scope="col">Result</th>
                 <th scope="col">Details</th>
               </tr>
@@ -181,9 +180,6 @@ export default function DashboardPage() {
                   <tr key={scan.id} className={freshIds.has(scan.id) ? 'feed__row--new' : undefined}>
                     <td data-label="Time">{timeOfDay(scan.created_at)}</td>
                     <td data-label="Type">{channelLabel(scan.channel)}</td>
-                    <td data-label="Source" className="feed__source" title={scan.input_preview}>
-                      {scan.input_preview}
-                    </td>
                     <td data-label="Result">
                       <span className={`badge badge--${badge.tone}`}>{badge.text}</span>
                     </td>

@@ -76,7 +76,7 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan, onClear 
         />
       </div>
       <FormFooter
-        info="We'll analyze the email subject and body for potential threats."
+        info="The model scores the subject and body only. Sender and received date are shown for context, not scored."
         isSubmitting={isSubmitting}
         onClear={onClear}
       />

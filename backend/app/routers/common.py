@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.orm import ScanRecord
 
 
-def run_prediction(db: Session, channel: str, preview: str, predict_fn, *args) -> dict:
+def run_prediction(db: Session, channel: str, _preview: str, predict_fn, *args) -> dict:
     """Run a prediction, save it to history, and return the response."""
     try:
         result = predict_fn(*args)
@@ -15,7 +15,7 @@ def run_prediction(db: Session, channel: str, preview: str, predict_fn, *args) -
 
     record = ScanRecord(
         channel=channel,
-        input_preview=preview[:200],
+        input_preview="[not retained]",
         label=result["label"],
         confidence=result["confidence"],
         threat_score=result["threat_score"],
@@ -26,4 +26,4 @@ def run_prediction(db: Session, channel: str, preview: str, predict_fn, *args) -
     db.add(record)
     db.commit()
     db.refresh(record)
-    return {"id": record.id, **result}
+    return {"id": record.public_id, **result}

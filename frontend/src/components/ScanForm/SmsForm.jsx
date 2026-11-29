@@ -70,7 +70,7 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan, onClear }, r
         />
       </div>
       <FormFooter
-        info="We'll analyze the SMS text for potential threats."
+        info="The model scores the message text only. Sender and received date are shown for context, not scored."
         isSubmitting={isSubmitting}
         onClear={onClear}
       />

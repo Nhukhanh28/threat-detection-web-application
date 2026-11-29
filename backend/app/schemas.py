@@ -71,8 +71,16 @@ class FeatureContribution(BaseModel):
     direction: Literal["threat", "safe"]
 
 
+class ExplanationSummary(BaseModel):
+    """How the displayed terms account for the linear model's log-odds."""
+    unit: str
+    total: float
+    top_terms: float
+    residual: float
+
+
 class PredictionResponse(BaseModel):
-    id: int
+    id: str
     channel: str
     label: str
     confidence: float
@@ -86,6 +94,7 @@ class PredictionResponse(BaseModel):
     class_probabilities: dict[str, float]
     top_features: list[FeatureContribution] = []
     explained_by: str | None = None  # model that produced top_features
+    explanation_summary: ExplanationSummary | None = None
 
 
 class MalwareResponse(PredictionResponse):
@@ -115,9 +124,8 @@ class BatchResponse(BaseModel):
 class ScanOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: str = Field(validation_alias="public_id")
     channel: str
-    input_preview: str
     label: str
     confidence: float
     threat_score: float

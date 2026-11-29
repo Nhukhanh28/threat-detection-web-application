@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import pytest
 
 COLUMNS = {
@@ -67,13 +69,13 @@ def test_batch_scans_every_file_and_csv_row_and_saves_history(client, mocked_mod
         ("app.exe", None), ("phones.csv", 1), ("phones.csv", 2)
     ]
     first = body["items"][0]["result"]
-    assert first["channel"] == "pe" and first["id"] > 0
+    assert first["channel"] == "pe"
+    UUID(first["id"])
     assert first["top_features"][0]["feature"] == "GetProcAddress"
 
     history = client.get("/api/history").json()
     assert len(history) == 3
-    previews = {h["input_preview"] for h in history}
-    assert "File: phones.csv (row 2) | Sender: it@example.com" in previews
+    assert all("input_preview" not in item for item in history)
 
 
 def test_one_bad_file_or_row_does_not_stop_the_batch(client, mocked_models):

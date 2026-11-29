@@ -12,9 +12,7 @@ export default function MessagePreview({ channel, input: scanInput, result }) {
   const isEmail = channel === 'email';
   const message = isEmail ? input.body : input.message ?? input.text;
   const features = Array.isArray(result?.top_features)
-    ? result.top_features.slice(0, 10).flatMap((item) => (
-      item && typeof item === 'object' ? [item.display_name, item.feature] : []
-    ))
+    ? result.top_features.slice(0, 10)
     : [];
 
   return (
@@ -30,7 +28,11 @@ export default function MessagePreview({ channel, input: scanInput, result }) {
         {isEmail && (
           <div className="message-preview__subject">
             <dt>Subject</dt>
-            <dd>{metadataValue(input.subject)}</dd>
+            <dd>
+              {input.subject
+                ? <HighlightedText text={input.subject} terms={features} />
+                : 'Not provided'}
+            </dd>
           </div>
         )}
         <div>
@@ -42,6 +44,9 @@ export default function MessagePreview({ channel, input: scanInput, result }) {
           <dd>{metadataValue(input.receivedAt)}</dd>
         </div>
       </dl>
+      <p className="message-preview__context-note">
+        The model scores {isEmail ? 'the subject and body' : 'message text'} only. Sender and received date are context, not model inputs.
+      </p>
       <div className="message-preview__body">
         {message
           ? <HighlightedText text={message} terms={features} />

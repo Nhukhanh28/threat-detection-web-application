@@ -1,3 +1,5 @@
+import { LINK_PATTERN } from '../../lib/scanContext.js';
+
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -5,20 +7,51 @@ function escapeRegExp(value) {
 export default function HighlightedText({ text, terms = [] }) {
   if (typeof text !== 'string' || !text) return null;
 
-  const uniqueTerms = [...new Set(
-    (Array.isArray(terms) ? terms : [])
-      .filter((term) => typeof term === 'string' && term.trim())
-      .map((term) => term.trim()),
-  )].sort((a, b) => b.length - a.length);
+  const featureTerms = (Array.isArray(terms) ? terms : [])
+    .map((term) => {
+      if (typeof term === 'string') {
+        const value = term.trim();
+        return { term: value, pattern: escapeRegExp(value), direction: null, contribution: 0 };
+      }
+      if (!term || typeof term !== 'object') return null;
+      const feature = typeof term.feature === 'string' ? term.feature.trim().toLowerCase() : '';
+      const value = typeof term.display_name === 'string' && term.display_name.trim()
+        ? term.display_name.trim()
+        : feature;
+      const pattern = ['numtoken', 'num_token'].includes(feature)
+        ? '\\b\\d+(?:[.,]\\d+)*\\b'
+        : ['urltoken', 'url_token'].includes(feature)
+          ? LINK_PATTERN.source
+          : escapeRegExp(value);
+      return {
+        term: value,
+        pattern,
+        direction: term.direction === 'threat' ? 'threat' : 'safe',
+        contribution: Number.isFinite(term.contribution) ? Math.abs(term.contribution) : 0,
+      };
+    })
+    .filter((item) => item?.term || item?.pattern);
 
-  if (uniqueTerms.length === 0) return text;
+  const maxContribution = Math.max(1e-9, ...featureTerms.map((item) => item.contribution ?? 0));
+  const patterns = [...new Set(featureTerms.map((item) => item.pattern))]
+    .sort((a, b) => b.length - a.length);
+  if (patterns.length === 0) return text;
 
-  const pattern = new RegExp(`(${uniqueTerms.map(escapeRegExp).join('|')})`, 'gi');
-  const matches = new Set(uniqueTerms.map((term) => term.toLocaleLowerCase()));
-
-  return text.split(pattern).map((part, index) => (
-    matches.has(part.toLocaleLowerCase())
-      ? <mark key={`${part}-${index}`}>{part}</mark>
-      : part
-  ));
+  const pattern = new RegExp(`(${patterns.map((item) => `(?:${item})`).join('|')})`, 'gi');
+  return text.split(pattern).map((part, index) => {
+    const feature = featureTerms.find((item) => new RegExp(`^(?:${item.pattern})$`, 'i').test(part));
+    if (!feature) return part;
+    const intensity = feature.direction
+      ? Math.max(0.25, (feature.contribution ?? 0) / maxContribution)
+      : 0;
+    return (
+      <mark
+        key={`${part}-${index}`}
+        className={feature.direction ? `message-highlight message-highlight--${feature.direction}` : undefined}
+        style={feature.direction ? { fontSize: `${13 + 3 * intensity}px` } : undefined}
+      >
+        {part}
+      </mark>
+    );
+  });
 }

@@ -334,9 +334,9 @@
 /* Risk score half-gauge */
 .risk-gauge {
   position: relative;
-  width: min(220px, 100%);
-  height: 126px;
-  margin: 4px auto 10px;
+  width: min(260px, 100%);
+  height: 150px;
+  margin: 0 auto 12px;
   text-align: center;
 }
 
@@ -372,17 +372,30 @@
 
 .risk-gauge__number {
   position: absolute;
-  top: 41px;
+  top: 52px;
   left: 0;
   width: 100%;
   color: #202b3c;
-  font-size: 27px;
+  font-size: 25px;
   line-height: 1;
+  text-transform: uppercase;
+}
+
+.risk-gauge--threat .risk-gauge__number {
+  color: #b83232;
+}
+
+.risk-gauge--review .risk-gauge__number {
+  color: #9a6800;
+}
+
+.risk-gauge--safe .risk-gauge__number {
+  color: #28714d;
 }
 
 .risk-gauge__label {
   position: absolute;
-  top: 77px;
+  top: 85px;
   left: 0;
   width: 100%;
   color: #61758d;

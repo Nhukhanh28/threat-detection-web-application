@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import create_engine, inspect, text
 
-from app.db import add_missing_columns
+from app.db import add_missing_columns, migrate_scan_privacy, purge_expired_scans
 from app.orm import ScanRecord
 
 NOW = datetime(2026, 11, 26, 5, 30)  # 12:30 in UTC+7
@@ -122,11 +122,43 @@ def test_old_database_gets_the_new_columns_without_losing_rows(tmp_path):
     added = add_missing_columns(engine)
 
     assert sorted(added) == ["scans.action_status", "scans.risk_score", "scans.trust_score"]
+    assigned, redacted = migrate_scan_privacy(engine)
+    assert (assigned, redacted) == (1, 1)
     columns = {c["name"] for c in inspect(engine).get_columns("scans")}
-    assert {"risk_score", "trust_score", "action_status"} <= columns
+    assert {"risk_score", "trust_score", "action_status", "public_id"} <= columns
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT count(*), max(risk_score) FROM scans")).one() == (1, None)
+        row = conn.execute(text(
+            "SELECT count(*), max(risk_score), max(public_id), max(input_preview) FROM scans"
+        )).one()
+        assert row[0:2] == (1, None)
+        assert len(row[2]) == 36
+        assert row[3] == "[not retained]"
     assert add_missing_columns(engine) == []  # running again changes nothing
+    engine.dispose()
+
+
+def test_scan_summaries_expire_after_24_hours(tmp_path):
+    from sqlalchemy.orm import sessionmaker
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'retention.db'}")
+    ScanRecord.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    now = datetime(2026, 11, 29, 12, 0)
+    session.add_all([
+        ScanRecord(
+            channel="email", input_preview="[not retained]", label="phishing",
+            confidence=0.9, threat_score=0.9, created_at=now - timedelta(hours=25),
+        ),
+        ScanRecord(
+            channel="sms", input_preview="[not retained]", label="ham",
+            confidence=0.9, threat_score=0.1, created_at=now - timedelta(hours=23),
+        ),
+    ])
+    session.commit()
+
+    assert purge_expired_scans(session, now=now) == 1
+    assert session.query(ScanRecord).count() == 1
+    session.close()
     engine.dispose()
 
 

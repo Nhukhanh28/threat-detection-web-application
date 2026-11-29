@@ -7,6 +7,38 @@ import { routeHref } from '../lib/useHashRoute.js';
 import './ScanResultPage.css';
 import './pages.css';
 
+const CHANNEL_LABELS = {
+  email: 'Email',
+  sms: 'SMS',
+  pe: 'Windows PE file',
+  android: 'Android feature data',
+};
+
+function modelNames(models) {
+  if (!Array.isArray(models) || models.length === 0) return 'Not available';
+  return models.map((model) => {
+    const name = model?.name || model?.key || 'Model';
+    return Number.isFinite(model?.weight)
+      ? `${name} (${Math.round(model.weight * 100)}%)`
+      : name;
+  }).join(' + ');
+}
+
+function issueReportUrl(result, channel, trueLabel) {
+  const params = new URLSearchParams({
+    title: 'Incorrect scan result',
+    body: [
+      `Scan ID: ${result.id ?? 'not available'}`,
+      `Input type: ${CHANNEL_LABELS[channel] ?? channel}`,
+      `Classification: ${result.label ?? 'not available'}`,
+      `Reported correct label: ${trueLabel}`,
+      '',
+      'Describe why you think this result is wrong:',
+    ].join('\n'),
+  });
+  return `https://github.com/COS30049-InnovationProjectHCMC/cos30049-2-sept2026-asm2-group-4/issues/new?${params}`;
+}
+
 export default function ScanResultPage({ scan }) {
   const headingRef = useRef(null);
 
@@ -29,24 +61,36 @@ export default function ScanResultPage({ scan }) {
 
   const { result, input, channel, scannedAt } = scan;
 
+  function reportWrongResult(trueLabel) {
+    window.open(issueReportUrl(result, channel, trueLabel), '_blank', 'noopener,noreferrer');
+  }
+
   return (
     <div className="page page--scan scan-result-page">
       <header className="page__head scan-result-page__head">
         <div>
           <h1 ref={headingRef} tabIndex="-1">Detection Report</h1>
           <p className="page__sub">
-            Scan completed · {new Date(scannedAt).toLocaleString()}
+            Scan completed · {new Date(scannedAt).toLocaleString('en-GB')}
           </p>
+          <p className="scan-result-page__privacy">
+            Demo mode has no user accounts. Scan summaries are visible to users of this deployment for 24 hours; submitted content is not retained.
+          </p>
+          <div className="scan-result-page__metadata">
+            <span><strong>Input type:</strong> {CHANNEL_LABELS[channel] ?? channel}</span>
+            <span><strong>Models:</strong> {modelNames(result.models)}</span>
+            <span><strong>Scan ID:</strong> {result.id ?? 'Not available'}</span>
+          </div>
         </div>
       </header>
 
       {channel === 'email' ? (
-        <EmailResultView result={result} input={input} />
+        <EmailResultView result={result} input={input} onReport={reportWrongResult} />
       ) : channel === 'sms' ? (
-        <SmsResultView result={result} input={input} />
+        <SmsResultView result={result} input={input} onReport={reportWrongResult} />
       ) : (
         <div className="scan-result-view">
-          <ScanResult result={result} />
+          <ScanResult result={result} input={input} onReport={reportWrongResult} />
           <div className="scan-result-page__columns">
             <section className="result-panel file-result-panel" aria-labelledby="file-preview-title">
               <header className="result-panel__header">

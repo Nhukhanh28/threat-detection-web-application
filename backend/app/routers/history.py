@@ -119,10 +119,11 @@ def dashboard_summary(
 
 
 @router.delete("/{scan_id}")
-def delete_scan(scan_id: int, db: Session = Depends(get_db)):
-    record = db.get(ScanRecord, scan_id)
+def delete_scan(scan_id: str, db: Session = Depends(get_db)):
+    record = db.query(ScanRecord).filter(ScanRecord.public_id == scan_id).first()
     if record is None:
         raise HTTPException(status_code=404, detail="Scan not found")
+    public_id = record.public_id
     db.delete(record)
     db.commit()
-    return {"deleted": scan_id}
+    return {"deleted": public_id}

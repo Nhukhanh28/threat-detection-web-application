@@ -69,7 +69,7 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan, onClear },
         />
       </div>
       <FormFooter
-        info="The backend routes EXE files to the PE model and matches CSV/JSON feature names to the Android or PE model. It rejects ambiguous feature sets rather than guessing."
+        info="The backend routes EXE files to the PE model and matches CSV/JSON feature names to the Android or PE model. It rejects ambiguous feature sets rather than guessing. Sender and date are context only, not scored."
         isSubmitting={isSubmitting}
         onClear={onClear}
       />

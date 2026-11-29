@@ -28,6 +28,9 @@ export default function NewScanPage({ onScanComplete, onClearResult }) {
       <header className="page__head">
         <h1>New Scan</h1>
         <p className="page__sub">Submit an email, a text message or a file to check it for threats.</p>
+        <p className="page__sub scan-privacy-notice">
+          Demo mode has no user accounts. Scan summaries are visible to users of this deployment for 24 hours; submitted content is not retained.
+        </p>
       </header>
       <div className="submission-layout">
         <div className="submission-primary">

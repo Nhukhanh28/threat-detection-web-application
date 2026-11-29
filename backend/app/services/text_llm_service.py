@@ -87,10 +87,12 @@ class TextMLService:
         explainer = self.explainers.get(channel)
         result["top_features"] = []
         result["explained_by"] = None
+        result["explanation_summary"] = None
         if explainer is None:
             return result
         try:
             result["top_features"] = explainer.explain(classical_text, EXPLAIN_TOP_K)
+            result["explanation_summary"] = explainer.explanation_summary(classical_text, EXPLAIN_TOP_K)
             result["explained_by"] = explainer.name
         except Exception as e:  # noqa: BLE001
             print(f"[{channel}] explanation failed ({type(e).__name__}: {e})")

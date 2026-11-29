@@ -26,6 +26,7 @@ PE_MALWARE_THRESHOLD = 0.70
 
 # Number of top contributing features returned with each prediction (explainability chart)
 EXPLAIN_TOP_K = 10
+SCAN_RETENTION_HOURS = 24
 
 # Tokeniser limits for DistilBERT inference
 MAX_TOKENS = {"email": 512, "sms": 128}
