@@ -71,6 +71,28 @@ class FeatureContribution(BaseModel):
     direction: Literal["threat", "safe"]
 
 
+class TextHighlight(BaseModel):
+    """A model-contributing text span; end is exclusive and offsets are field-relative."""
+    field: Literal["text", "subject", "body"]
+    start: int
+    end: int
+    text: str
+    feature: str
+    direction: Literal["threat", "safe"]
+    contribution: float
+
+
+class TextIndicator(BaseModel):
+    """A deterministic rule match in the submitted text."""
+    code: str
+    label: str
+    severity: Literal["low", "medium", "high"]
+    field: Literal["text", "subject", "body"]
+    start: int
+    end: int
+    text: str
+
+
 class PredictionResponse(BaseModel):
     id: int
     channel: str
@@ -84,15 +106,17 @@ class PredictionResponse(BaseModel):
     models_agree: bool
     models: list[ModelVote]
     class_probabilities: dict[str, float]
-    top_features: list[FeatureContribution] = []
+    top_features: list[FeatureContribution] = Field(default_factory=list)
     explained_by: str | None = None  # model that produced top_features
+    highlights: list[TextHighlight] = Field(default_factory=list)
+    indicators: list[TextIndicator] = Field(default_factory=list)
 
 
 class MalwareResponse(PredictionResponse):
     category: str | None = None
     category_probabilities: dict[str, float] | None = None
     candidate_label: str | None = None
-    unknown_features: list[str] = []
+    unknown_features: list[str] = Field(default_factory=list)
 
 
 class BatchItem(BaseModel):

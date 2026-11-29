@@ -121,9 +121,14 @@ def test_old_database_gets_the_new_columns_without_losing_rows(tmp_path):
 
     added = add_missing_columns(engine)
 
-    assert sorted(added) == ["scans.action_status", "scans.risk_score", "scans.trust_score"]
+    assert sorted(added) == [
+        "scans.action_status",
+        "scans.result_json",
+        "scans.risk_score",
+        "scans.trust_score",
+    ]
     columns = {c["name"] for c in inspect(engine).get_columns("scans")}
-    assert {"risk_score", "trust_score", "action_status"} <= columns
+    assert {"risk_score", "trust_score", "action_status", "result_json"} <= columns
     with engine.connect() as conn:
         assert conn.execute(text("SELECT count(*), max(risk_score) FROM scans")).one() == (1, None)
     assert add_missing_columns(engine) == []  # running again changes nothing

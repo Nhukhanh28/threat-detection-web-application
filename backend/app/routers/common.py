@@ -1,7 +1,10 @@
+import json
+
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.orm import ScanRecord
+from app.schemas import MalwareResponse, PredictionResponse
 
 
 def run_prediction(db: Session, channel: str, preview: str, predict_fn, *args) -> dict:
@@ -24,6 +27,9 @@ def run_prediction(db: Session, channel: str, preview: str, predict_fn, *args) -
         action_status=result.get("action_status"),
     )
     db.add(record)
+    db.flush()
+    response_model = MalwareResponse if channel in ("android", "pe") else PredictionResponse
+    response = response_model.model_validate({"id": record.id, **result}).model_dump(mode="json")
+    record.result_json = json.dumps(response)
     db.commit()
-    db.refresh(record)
-    return {"id": record.id, **result}
+    return response

@@ -22,7 +22,7 @@ export default function ScanProgress() {
   }, []);
 
   return (
-    <main className="scan-progress" aria-busy="true">
+    <section className="scan-progress" aria-busy="true">
       <section className="scan-progress__card" aria-live="polite">
         <div className="scan-progress__spinner" aria-hidden="true">
           <svg viewBox="0 0 64 48">
@@ -63,6 +63,6 @@ export default function ScanProgress() {
           This usually takes a few seconds. Please do not close this page.
         </p>
       </section>
-    </main>
+    </section>
   );
 }

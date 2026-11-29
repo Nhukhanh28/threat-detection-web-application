@@ -171,6 +171,8 @@ Every prediction includes `top_features`: up to 10 features (set by `EXPLAIN_TOP
 
 If the explaining model fails to load, predictions still work and `top_features` is empty.
 
+Email and SMS responses also include `highlights` and `indicators`. A highlight maps a contributing text feature to one or more matching spans in the submitted text and includes `field`, `start`, `end`, `text`, `feature`, `direction` and `contribution`. Offsets are zero-based, end-exclusive Python string positions, relative to the indicated validated `text`, `subject` or `body` field (surrounding whitespace is trimmed by request validation). URL, money and number model tokens map back to their original source spans. `indicators` are deterministic rule matches (currently URLs, urgency language, credential/account requests and prize/money offers); each includes a `code`, `label`, `severity`, `field`, `start`, `end` and `text`. These are signals for review, not verdicts. Malware predictions return empty arrays for both fields.
+
 The `action_status` is one of `AUTOMATED_PASS`, `AUTOMATED_BLOCK`, or `FLAGGED_FOR_HUMAN_REVIEW`. Treat model output as a detection result for review, not as a guarantee that a message or file is safe.
 
 ### History options

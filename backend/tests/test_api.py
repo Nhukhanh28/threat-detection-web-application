@@ -70,6 +70,17 @@ def test_known_sms_samples_are_returned_and_saved(
     assert history.json()[0]["id"] == returned["id"]
     assert history.json()[0]["input_preview"] == text
 
+    reopened = client.get(f"/api/history/{returned['id']}")
+
+    assert reopened.status_code == 200
+    assert reopened.json() == returned
+
+
+def test_history_result_returns_404_for_unknown_scan(client):
+    response = client.get("/api/history/999999")
+
+    assert response.status_code == 404
+
 
 def test_email_prediction_returns_label_confidence_and_probabilities(client, monkeypatch):
     from app.services.text_llm_service import text_ml_service

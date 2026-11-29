@@ -70,9 +70,25 @@
   border-color: var(--accent);
 }
 
+.scan-processing__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto;
+}
+
+.scan-result__back {
+  align-self: flex-start;
+  text-decoration: none;
+}
+
 @media (max-width: 640px) {
   .page__head h1 {
     font-size: 26px;
+  }
+
+  .scan-processing__actions {
+    flex-wrap: wrap;
   }
 
   .card {
