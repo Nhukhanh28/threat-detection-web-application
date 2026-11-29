@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
+import { deleteScanRecord } from '../api/historyApi.js';
 import { submitScan } from '../api/scanApi.js';
 import ScanProgress from '../components/ScanProgress.jsx';
 import { ScanContext } from '../context/scanContext.js';
@@ -23,11 +24,32 @@ function waitForMinimumDuration(startedAt, signal) {
   });
 }
 
+// One request per draft and attempt. React StrictMode runs effects twice in development;
+// reusing the same promise means the second run never sends a second scan.
+const requests = new WeakMap();
+
+function submitOnce(draft, attempt) {
+  const cached = requests.get(draft);
+  if (cached?.attempt === attempt) return cached.request;
+  const request = submitScan(draft.kind, draft.payload);
+  request.catch(() => {}); // failures are shown by processScan
+  requests.set(draft, { attempt, request });
+  return request;
+}
+
+// The server saves a scan as soon as it answers, usually long before the animation ends,
+// so cancelling deletes that saved scan (straight away, or as soon as the answer arrives).
+// Otherwise a cancelled scan would still appear on the Dashboard and in Historical Reports.
+function discardScan(request) {
+  request?.then((result) => (result?.id ? deleteScanRecord(result.id) : null)).catch(() => {});
+}
+
 export default function ScanProcessing({ onComplete }) {
   const { draft, setDraft } = useContext(ScanContext);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const controllerRef = useRef(null);
+  const requestRef = useRef(null);
   const completedRef = useRef(false);
 
   useEffect(() => {
@@ -39,10 +61,13 @@ export default function ScanProcessing({ onComplete }) {
     const controller = new AbortController();
     const startedAt = Date.now();
     controllerRef.current = controller;
+    // Not aborted on cancel: the answer is needed to delete the saved scan (see discardScan)
+    const request = submitOnce(draft, attempt);
+    requestRef.current = request;
 
     async function processScan() {
       try {
-        const result = await submitScan(draft.kind, draft.payload, { signal: controller.signal });
+        const result = await request;
         await waitForMinimumDuration(startedAt, controller.signal);
         if (controller.signal.aborted) return;
         completedRef.current = true;
@@ -67,7 +92,8 @@ export default function ScanProcessing({ onComplete }) {
   }, [attempt, draft, onComplete, setDraft]);
 
   function cancelAndReturn() {
-    controllerRef.current?.abort();
+    controllerRef.current?.abort(); // stop the animation; the result page will not open
+    discardScan(requestRef.current);
     setDraft(null);
     window.location.hash = routeHref('scan');
   }

@@ -68,9 +68,10 @@ def test_known_sms_samples_are_returned_and_saved(
     history = client.get("/api/history", params={"channel": "sms"})
 
     assert history.status_code == 200
-    assert len(history.json()) == 1
-    assert history.json()[0]["id"] == returned["id"]
-    assert "input_preview" not in history.json()[0]
+    items = history.json()["items"]
+    assert len(items) == 1
+    assert items[0]["id"] == returned["id"]
+    assert "input_preview" not in items[0]
 
     reopened = client.get(f"/api/history/{returned['id']}")
 
@@ -172,7 +173,7 @@ def test_pe_executable_upload_is_extracted_scored_and_saved(client, monkeypatch)
     assert response.json()["label"] == "malware"
     history = client.get("/api/history", params={"channel": "pe"})
     assert history.status_code == 200
-    assert "input_preview" not in history.json()[0]
+    assert "input_preview" not in history.json()["items"][0]
 
 
 def test_pe_executable_upload_rejects_non_exe_extension(client):
@@ -231,7 +232,7 @@ def test_android_csv_upload_maps_model_features_and_saves_history(client, monkey
     assert response.status_code == 200
     assert response.json()["channel"] == "android"
     history = client.get("/api/history", params={"channel": "android"})
-    assert "input_preview" not in history.json()[0]
+    assert "input_preview" not in history.json()["items"][0]
 
 
 def test_pe_json_feature_upload_uses_pe_model(client, monkeypatch):

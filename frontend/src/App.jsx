@@ -4,9 +4,9 @@ import { ScanProvider } from './context/ScanContext.jsx';
 import { ScanContext } from './context/scanContext.js';
 import { routeHref, useHashRoute } from './lib/useHashRoute.js';
 import DashboardPage from './pages/DashboardPage.jsx';
+import HistoricalReportsPage from './pages/HistoricalReportsPage.jsx';
 import ModelInfoPage from './pages/ModelInfoPage.jsx';
 import NewScanPage from './pages/NewScanPage.jsx';
-import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import ScanProcessing from './pages/ScanProcessing.jsx';
 import ScanResultPage from './pages/ScanResultPage.jsx';
 
@@ -27,6 +27,7 @@ function AppContent() {
     window.location.hash = routeHref('processing');
   }
 
+  // A finished scan, or a saved one reopened from Historical Reports, goes to the Detection Report
   const handleScanComplete = useCallback((scan) => {
     setLastScan(scan);
     window.location.hash = routeHref('result');
@@ -47,11 +48,7 @@ function AppContent() {
       {route === 'processing' && <ScanProcessing onComplete={handleScanComplete} />}
       {route === 'result' && <ScanResultPage scan={lastScan} />}
       {route === 'models' && <ModelInfoPage />}
-      {route === 'history' && (
-        <PlaceholderPage title="Historical Reports">
-          The searchable scan history is being built separately. Recent scans are listed on the Dashboard.
-        </PlaceholderPage>
-      )}
+      {route === 'history' && <HistoricalReportsPage onOpenReport={handleScanComplete} />}
     </AppShell>
   );
 }
