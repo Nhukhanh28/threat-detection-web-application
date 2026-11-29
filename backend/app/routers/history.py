@@ -120,9 +120,9 @@ def dashboard_summary(
 
 
 @router.get("/{scan_id}")
-def get_scan_result(scan_id: int, db: Session = Depends(get_db)):
+def get_scan_result(scan_id: str, db: Session = Depends(get_db)):
     """Return the full prediction response saved for a scan."""
-    record = db.get(ScanRecord, scan_id)
+    record = db.query(ScanRecord).filter(ScanRecord.public_id == scan_id).first()
     if record is None:
         raise HTTPException(status_code=404, detail="Scan not found")
     if record.result_json is None:

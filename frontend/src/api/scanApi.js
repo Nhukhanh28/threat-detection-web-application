@@ -3,6 +3,7 @@
 const API_BASE = (import.meta.env?.VITE_API_URL ?? '').replace(/\/$/, '');
 const TEXT_TIMEOUT_MS = 60000;
 const FILE_TIMEOUT_MS = 60000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const ENDPOINTS = {
   email: '/api/predict/email',
@@ -194,7 +195,7 @@ async function handleResponse(response) {
   });
 }
 
-export async function submitScan(kind, payload, { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TEXT_TIMEOUT_MS } = {}) {
+async function fetchWithTimeout(url, options, timeoutMs, signal) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const abort = () => controller.abort();
@@ -221,7 +222,7 @@ export async function submitScan(kind, payload, { timeoutMs = kind === 'malware'
 export async function submitScan(
   kind,
   payload,
-  { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TIMEOUT_MS, signal } = {},
+  { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TEXT_TIMEOUT_MS, signal } = {},
 ) {
   const request = await buildRequest(kind, payload);
   return fetchWithTimeout(`${API_BASE}${request.endpoint}`, {
@@ -231,12 +232,12 @@ export async function submitScan(
 }
 
 export async function fetchScanResult(scanId, { signal } = {}) {
-  const id = Number(scanId);
-  if (!Number.isInteger(id) || id < 1) {
+  const id = typeof scanId === 'string' ? scanId : '';
+  if (!UUID_PATTERN.test(id)) {
     throw new ScanError('The scan ID is invalid.', { kind: 'validation' });
   }
 
-  return fetchWithTimeout(`${API_BASE}/api/history/${id}`, {
+  return fetchWithTimeout(`${API_BASE}/api/history/${encodeURIComponent(id)}`, {
     method: 'GET',
-  }, TIMEOUT_MS, signal);
+  }, TEXT_TIMEOUT_MS, signal);
 }

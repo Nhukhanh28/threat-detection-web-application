@@ -29,7 +29,7 @@ def run_prediction(db: Session, channel: str, _preview: str, predict_fn, *args) 
     db.add(record)
     db.flush()
     response_model = MalwareResponse if channel in ("android", "pe") else PredictionResponse
-    response = response_model.model_validate({"id": record.id, **result}).model_dump(mode="json")
+    response = response_model.model_validate({"id": record.public_id, **result}).model_dump(mode="json")
     record.result_json = json.dumps(response)
     db.commit()
     db.refresh(record)
