@@ -29,56 +29,81 @@
 .submission-primary { min-width: 0; }
 .submission-sidebar { display: grid; gap: 12px; }
 
+/* ---- Sidebar cards (Figma: "How it works" + "Example scan input") ---- */
 .guide-card,
 .example-card {
-  padding: 24px;
+  padding: 28px;
   border: 1px solid #e0e7ed;
   border-radius: 14px;
   background: #fff;
 }
-.guide-card h2,
-.example-card h2 {
-  margin: 0 0 20px;
+.guide-card h2 {
+  margin: 0 0 32px;
   color: #3a6580;
-  font-size: 20px;
+  font-size: 30px;
   font-weight: 700;
   letter-spacing: 0;
+  line-height: 1.2;
 }
+
+/* Numbered steps joined by a thin vertical line */
 .guide-steps {
   display: grid;
-  gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.guide-steps li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; }
+.guide-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 20px;
+  padding-bottom: 96px; /* the tall gaps between steps in Figma */
+}
+.guide-steps li:last-child { padding-bottom: 0; }
+.guide-steps li:not(:last-child)::before { /* the connecting line */
+  position: absolute;
+  top: 30px;
+  bottom: 0;
+  left: 14px;
+  width: 2px;
+  background: #e3e9ef;
+  content: '';
+}
 .guide-steps__number {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   place-items: center;
   border-radius: 50%;
-  background: #1E627D;
+  background: #d8e5f1;
   color: #fff;
+  font-size: 15px;
   font-weight: 700;
 }
-.guide-steps h3 { margin: 0 0 2px; color: #3a6580; font-size: 14px; }
-.guide-steps p { color: #64748b; font-size: 12px; line-height: 1.35; }
+.guide-steps h3 { margin: 2px 0 6px; color: #3a6580; font-size: 16px; font-weight: 600; }
+.guide-steps p { margin: 0; color: #4b6275; font-size: 13px; font-weight: 500; line-height: 1.4; }
 
-.example-card { padding: 18px; }
-.example-card h2 { margin: 0 0 14px; font-size: 14px; }
-.example-list { display: grid; gap: 8px; }
+/* Example card: one example for the open tab */
+.example-card h2 {
+  margin: 0 0 18px;
+  color: #3a6580;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
 .example-item {
   display: grid;
   width: 100%;
-  grid-template-columns: 34px minmax(0, 1fr) 16px;
+  grid-template-columns: 40px minmax(0, 1fr) 18px;
   align-items: center;
-  gap: 10px;
-  padding: 10px;
+  gap: 14px;
+  padding: 12px 14px;
   border: 1px solid #e0e7ed;
   border-radius: 8px;
   background: #fff;
-  color: #233447;
+  color: #2b3a48;
+  font: inherit;
   cursor: pointer;
   text-align: left;
 }
@@ -86,28 +111,30 @@
 .example-item:focus-visible { outline: 3px solid #7fb4d1; outline-offset: 2px; }
 .example-item__type {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   place-items: center;
-  border-radius: 7px;
-  background: #e7f3f4;
-  color: #246a70;
-  font-size: 19px;
+  border-radius: 6px;
+  background: #e5f0ee;
+  color: #3a6580;
 }
-.example-item__content { display: grid; gap: 2px; min-width: 0; }
-.example-item__content strong { font-size: 12px; }
-.example-item__content span {
-  overflow: hidden;
-  color: #566578;
-  font-size: 11px;
-  line-height: 1.3;
-  text-overflow: ellipsis;
+.example-item__type svg { width: 24px; height: 24px; }
+.example-item__content { font-size: 12px; line-height: 1.4; }
+.example-item__arrow {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #4a8cc3;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.example-item__arrow { color: #4a8cc3; font-size: 24px; }
 
 @media (max-width: 850px) {
   .submission-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .submission-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .guide-card h2 { margin-bottom: 22px; font-size: 24px; }
+  .guide-steps li { padding-bottom: 28px; } /* stacked layout: no need for tall gaps */
 }
 
 @media (max-width: 600px) {

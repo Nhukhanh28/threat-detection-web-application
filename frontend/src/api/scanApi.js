@@ -11,9 +11,12 @@ const ENDPOINTS = {
   pe: '/api/predict/pe',
 };
 
+// Backend field name -> form field name, for showing server errors on the right field.
+// (receivedAt has the same name on both sides, so it needs no alias.)
 const FIELD_ALIASES = {
-  text: 'message', // map backend SMS "text" back to form field "message" if needed
-  receivedAt: 'receivedDate',
+  text: 'message', // backend SMS "text" is the form's "message"
+  subject: 'content', // the Email tab has one "content" box for subject + body
+  body: 'content',
 };
 
 export class ScanError extends Error {

@@ -3,6 +3,7 @@ import EmailForm from './EmailForm.jsx';
 import SmsForm from './SmsForm.jsx';
 import FileForm from './FileForm.jsx';
 import ErrorBanner from '../ErrorBanner.jsx';
+import ChannelIcon from '../ChannelIcon.jsx';
 import { SCAN_EXAMPLES } from '../scanExamples.js';
 import './ScanForm.css';
 
@@ -13,11 +14,18 @@ const TABS = [
 ];
 // Holds the active tab, submit state and server errors.
 // All three forms stay mounted (inactive ones are hidden), so each tab keeps its draft.
-const ScanForm = forwardRef(function ScanForm({ onSubmit }, ref) {
+// onTabChange (optional) tells the page which tab is open, e.g. to show the matching example.
+const ScanForm = forwardRef(function ScanForm({ onSubmit, onTabChange }, ref) {
   const [activeTab, setActiveTab] = useState('email');
   const [serverError, setServerError] = useState(null);
 
   const formRefs = { email: useRef(null), sms: useRef(null), malware: useRef(null) };
+
+  // Every tab change goes through here so the page is always told about it.
+  function selectTab(id) {
+    setActiveTab(id);
+    onTabChange?.(id);
+  }
 
   useImperativeHandle(ref, () => ({
     loadExample(channel) {
@@ -28,12 +36,12 @@ const ScanForm = forwardRef(function ScanForm({ onSubmit }, ref) {
       }
       formRef.current?.loadExample(example);
       setServerError(null);
-      setActiveTab(channel);
+      selectTab(channel);
     },
     loadDraft(draft) {
       if (!draft || !formRefs[draft.kind]) return;
       formRefs[draft.kind].current?.setDraft(draft.payload);
-      setActiveTab(draft.kind);
+      selectTab(draft.kind);
       setServerError(null);
     },
   }));
@@ -42,7 +50,7 @@ const ScanForm = forwardRef(function ScanForm({ onSubmit }, ref) {
     if (id === activeTab) return;
     formRefs[activeTab].current?.clearErrors(); // errors are cleared, drafts are kept
     setServerError(null);
-    setActiveTab(id);
+    selectTab(id);
   }
 
   function handleScan(kind, payload) {
@@ -65,13 +73,7 @@ const ScanForm = forwardRef(function ScanForm({ onSubmit }, ref) {
             onClick={() => switchTab(id)}
           >
             <span className="tabs__icon" aria-hidden="true">
-              {id === 'email' ? (
-                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
-              ) : id === 'sms' ? (
-                <svg viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H8l-5 3V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3z" /></svg>
-              ) : (
-                <svg viewBox="0 0 24 24"><path d="M8 3h8l4 4v14H8z" /><path d="M16 3v5h5M5 7H4v14h12v-1" /></svg>
-              )}
+              <ChannelIcon channel={id} />
             </span>
             {label}
           </button>

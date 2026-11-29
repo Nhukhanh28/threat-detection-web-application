@@ -3,6 +3,7 @@ import { useId } from 'react';
 // Textarea with a live character counter.
 //  - counter turns amber at `warnAt` (or at 90% of `max`) and red above `max`
 //  - `warnMessage` is a soft hint shown from `warnAt` on; it never blocks submit
+//  - `hint` is optional help text shown under the box
 // There is deliberately no maxLength attribute: pasted text must not be cut silently,
 // the validation rule reports the problem instead.
 export default function TextAreaField({
@@ -18,10 +19,12 @@ export default function TextAreaField({
   max,
   warnAt,
   warnMessage,
+  hint,
 }) {
   const id = useId();
   const errorId = `${id}-error`;
   const warnId = `${id}-warn`;
+  const hintId = `${id}-hint`;
 
   const count = value.length;
   let level = 'ok';
@@ -29,7 +32,7 @@ export default function TextAreaField({
   else if ((warnAt != null && count >= warnAt) || (max != null && count >= max * 0.9)) level = 'warn';
   const showWarn = warnMessage && warnAt != null && count >= warnAt && level !== 'over';
 
-  const describedBy = [error && errorId, showWarn && warnId].filter(Boolean).join(' ') || undefined;
+  const describedBy = [error && errorId, showWarn && warnId, hint && hintId].filter(Boolean).join(' ') || undefined;
 
   return (
     <div className={`field${error ? ' field--invalid' : ''}`}>
@@ -55,6 +58,11 @@ export default function TextAreaField({
           </span>
         )}
       </div>
+      {hint && (
+        <p id={hintId} className="field__hint">
+          {hint}
+        </p>
+      )}
       {showWarn && (
         <p id={warnId} className="field__warn">
           {warnMessage}
