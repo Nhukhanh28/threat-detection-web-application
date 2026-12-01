@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
-import ScanResult from '../components/ScanResult.jsx';
 import EmailResultView from '../components/result/EmailResultView.jsx';
-import ModelIndicators from '../components/result/ModelIndicators.jsx';
+import FileResultView from '../components/result/FileResultView.jsx';
 import SmsResultView from '../components/result/SmsResultView.jsx';
 import { routeHref } from '../lib/useHashRoute.js';
 import './ScanResultPage.css';
@@ -89,26 +88,7 @@ export default function ScanResultPage({ scan }) {
       ) : channel === 'sms' ? (
         <SmsResultView result={result} input={input} onReport={reportWrongResult} />
       ) : (
-        <div className="scan-result-view">
-          <ScanResult result={result} input={input} onReport={reportWrongResult} />
-          <div className="scan-result-page__columns">
-            <section className="result-panel file-result-panel" aria-labelledby="file-preview-title">
-              <header className="result-panel__header">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 3h8l4 4v14H6z" />
-                  <path d="M14 3v5h5M9 13h6M9 17h6" />
-                </svg>
-                <h2 id="file-preview-title">File Preview</h2>
-              </header>
-              <dl className="message-preview__metadata">
-                <div><dt>Name</dt><dd>{input?.file?.name ?? 'File details unavailable'}</dd></div>
-                <div><dt>Size</dt><dd>{Number.isFinite(input?.file?.size) ? `${input.file.size.toLocaleString()} bytes` : 'Not available'}</dd></div>
-                <div><dt>Type</dt><dd>{channel === 'pe' ? 'Windows PE' : channel === 'android' ? 'Android file features' : channel.toUpperCase()}</dd></div>
-              </dl>
-            </section>
-            <ModelIndicators result={result} channel={channel} />
-          </div>
-        </div>
+        <FileResultView result={result} input={input} channel={channel} onReport={reportWrongResult} />
       )}
     </div>
   );

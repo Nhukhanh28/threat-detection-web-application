@@ -1,0 +1,68 @@
+/* D3 charts on the Detection Report: model votes and malware family. */
+.votes-chart,
+.family-chart {
+  position: relative; /* anchors the .chart-tooltip */
+  min-width: 0;
+  margin: 0;
+}
+
+.votes-chart__svg,
+.family-chart__svg {
+  display: block;
+  overflow: visible;
+  font: 12px var(--sans);
+}
+
+.votes-chart__axis text,
+.family-chart__axis text { fill: var(--muted); font-size: 11px; }
+.votes-chart__axis path,
+.votes-chart__axis line,
+.family-chart__axis path,
+.family-chart__axis line { stroke: var(--border); }
+
+.votes-chart__track { fill: var(--surface-muted); }
+.votes-chart__bar--threat { fill: var(--chart-threat-bar); }
+.votes-chart__bar--safe { fill: var(--chart-safe-bar); }
+.votes-chart__bar--ensemble { stroke: var(--ink-strong); stroke-width: 1.5; }
+
+.votes-chart__value,
+.family-chart__value { fill: var(--ink); font-size: 12px; font-weight: 600; }
+
+.votes-chart__label text { text-anchor: end; }
+.votes-chart__name { fill: var(--ink-strong); font-size: 13px; font-weight: 600; }
+.votes-chart__weight { fill: var(--muted); font-size: 11px; }
+
+.votes-chart__threshold { stroke: var(--ink-strong); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.votes-chart__threshold-label { fill: var(--ink-strong); font-size: 11px; font-weight: 600; }
+
+.family-chart__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.family-chart__bar { fill: #9bb7c4; }
+.family-chart__bar--predicted { fill: var(--chart-threat-bar); }
+.family-chart__name { fill: var(--ink); font-size: 12px; }
+.family-chart__name--predicted { font-weight: 700; }
+
+/* Invisible hover/focus targets; the outline shows keyboard focus */
+.votes-chart__hit,
+.family-chart__hit {
+  fill: transparent;
+  cursor: default;
+  outline: none;
+}
+
+.votes-chart__hit:focus-visible,
+.family-chart__hit:focus-visible {
+  stroke: #7fb4d1;
+  stroke-width: 2;
+}
+
+.votes-chart .chart-tooltip,
+.family-chart .chart-tooltip { transform: none; } /* left is already clamped inside the chart */
