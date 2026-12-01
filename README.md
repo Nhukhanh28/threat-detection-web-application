@@ -2,6 +2,75 @@
 
 Threat-detection project with a FastAPI backend and a React/Vite frontend. The backend classifies email, SMS, Android, and Windows PE inputs and stores prediction history in SQLite.
 
+## Run with Docker Desktop (Windows)
+
+Docker is the simplest way to run both the frontend and backend without installing Python or Node.js on your machine.
+
+### First-time setup
+
+1. Install and open Docker Desktop. Wait until it reports that the Docker Engine is running.
+2. Clone this repository and open PowerShell in the repository root (the folder containing `compose.yaml`):
+
+   ```powershell
+   git clone https://github.com/COS30049-InnovationProjectHCMC/cos30049-2-sept2026-asm2-group-4.git
+   Set-Location cos30049-2-sept2026-asm2-group-4
+   ```
+
+3. Download the model files stored with Git LFS:
+
+   ```powershell
+   git lfs install
+   git lfs pull
+   ```
+
+4. Build the images and start both services:
+
+   ```powershell
+   docker compose up --build -d
+   ```
+
+   The first build can take several minutes because Docker downloads base images, installs dependencies, and copies the ML models.
+
+5. Check that both containers are running:
+
+   ```powershell
+   docker compose ps
+   ```
+
+   Open the frontend at <http://localhost:8080>. The backend health endpoint is <http://localhost:8000/api/health>, and its interactive API documentation is at <http://localhost:8000/docs>. The backend may need extra time on first startup to load the models.
+
+### Start and stop later
+
+After the initial build, start the existing services with:
+
+```powershell
+docker compose up -d
+```
+
+If the services were stopped with `docker compose stop`, restart them with:
+
+```powershell
+docker compose start
+```
+
+Stop and remove the containers with:
+
+```powershell
+docker compose down
+```
+
+The `scan-data` Docker volume preserves the SQLite scan history when containers are stopped or removed. Do not use `docker compose down -v` unless you intend to delete that history.
+
+### Troubleshooting
+
+- **Port 8080 is already in use:** stop the application using that port, or change the frontend port mapping in `compose.yaml` (for example, from `"8080:80"` to `"8081:80"`). If you change the port, also add the new frontend origin (for example, `http://localhost:8081`) to the backend's `ALLOWED_ORIGINS` value in `compose.yaml`. Recreate the services with `docker compose up -d`.
+- **Frontend reports that upstream `backend` cannot be found:** start both services from the repository root with `docker compose up -d`; the frontend proxy expects the backend service on the Compose network.
+- **A service exits or the page/API does not respond:** inspect its logs with `docker compose logs frontend` or `docker compose logs backend`. Use `docker compose ps` to check service status.
+
+## Run without Docker
+
+The following local setup requires Python and Node.js.
+
 ## Prerequisites
 
 - Windows 10/11 with PowerShell
