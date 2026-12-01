@@ -4,11 +4,13 @@ import {
   channelLabel,
   historyLinkFor,
   compareWithYesterday,
+  decisionBadge,
   describeFeatureValue,
   filterFeatures,
   newScanIds,
   niceAxis,
   resultBadge,
+  riskBand,
   withShares,
 } from '../src/dashboard/metrics.js';
 
@@ -63,4 +65,23 @@ test('historyLinkFor sends each donut category to matching Historical Reports fi
   assert.equal(historyLinkFor('Spam'), '#/history?source=sms&search=spam');
   assert.equal(historyLinkFor('Malware'), '#/history?source=file&search=malware');
   assert.equal(historyLinkFor('Other'), '#/history');
+});
+
+test('riskBand uses the same cut-offs as the Detection Report gauge', () => {
+  assert.equal(riskBand(70).level, 'high');
+  assert.equal(riskBand(69).level, 'moderate');
+  assert.equal(riskBand(40).level, 'moderate');
+  assert.equal(riskBand(39).level, 'low');
+  assert.equal(riskBand(0).text, 'Low risk');
+  assert.equal(riskBand(130).score, 100);
+  assert.equal(riskBand(null), null);
+  assert.equal(riskBand('not a number'), null);
+});
+
+test('decisionBadge says what the system did, and uncertain scans are held for review', () => {
+  assert.equal(decisionBadge({ action_status: 'AUTOMATED_BLOCK', label: 'phishing' }).text, 'Blocked');
+  assert.equal(decisionBadge({ action_status: 'AUTOMATED_PASS', label: 'ham' }).text, 'Allowed');
+  assert.equal(decisionBadge({ action_status: 'FLAGGED_FOR_HUMAN_REVIEW', label: 'phishing' }).text, 'Held for review');
+  assert.equal(decisionBadge({ action_status: 'AUTOMATED_PASS', label: 'uncertain' }).text, 'Held for review');
+  assert.equal(decisionBadge({}).text, 'Unknown');
 });

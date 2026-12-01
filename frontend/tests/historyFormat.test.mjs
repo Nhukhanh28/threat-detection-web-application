@@ -6,6 +6,7 @@ import {
   filtersFromHash,
   historyToCsv,
   pageSummary,
+  savedReport,
   signalCount,
   sourceInfo,
   statusBadge,
@@ -74,4 +75,15 @@ test('filters from a Dashboard link are applied only when they are valid', () =>
   assert.deepEqual(filtersFromHash('#/history?source=url&search=%20spam%20'), { channel: '', search: 'spam' });
   assert.deepEqual(filtersFromHash('#/history'), { channel: '', search: '' });
   assert.equal(filtersFromHash(`#/history?search=${'x'.repeat(150)}`).search.length, 100);
+});
+
+test('savedReport reopens a saved scan without any message content', () => {
+  const scan = { id: 'a', channel: 'sms', created_at: '2026-12-01T10:00:00Z' };
+  assert.deepEqual(savedReport(scan, { channel: 'sms', label: 'spam' }), {
+    result: { channel: 'sms', label: 'spam' },
+    input: null,
+    channel: 'sms',
+    scannedAt: '2026-12-01T10:00:00Z',
+  });
+  assert.equal(savedReport(scan, { label: 'spam' }).channel, 'sms'); // falls back to the row's channel
 });

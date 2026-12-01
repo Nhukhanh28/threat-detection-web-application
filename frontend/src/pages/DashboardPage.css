@@ -135,10 +135,13 @@
   padding: 12px 16px;
 }
 
-.feed__table th:nth-child(1) { width: 14%; }
-.feed__table th:nth-child(2) { width: 13%; }
-.feed__table th:nth-child(4) { width: 20%; }
-.feed__table th:nth-child(5) { width: 18%; }
+/* Six columns: Time, Type, Result, Risk, Decision, View report */
+.feed__table th:nth-child(1) { width: 11%; }
+.feed__table th:nth-child(2) { width: 12%; }
+.feed__table th:nth-child(3) { width: 19%; }
+.feed__table th:nth-child(4) { width: 22%; }
+.feed__table th:nth-child(5) { width: 17%; }
+.feed__table th:nth-child(6) { width: 19%; }
 
 .feed__table td {
   padding: 14px 16px;
@@ -146,10 +149,58 @@
   vertical-align: middle;
 }
 
-.feed__source {
+.feed__risk {
+  --risk-color: #2e7d46;
+  display: grid;
+  gap: 4px;
+}
+
+.feed__risk--moderate { --risk-color: #c27a17; }
+.feed__risk--high { --risk-color: #c0392b; }
+
+.feed__risk-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.feed__risk-row strong {
+  min-width: 2.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.feed__risk-track {
+  flex: 1;
+  max-width: 140px;
+  height: 8px;
+  border-radius: 999px;
+  background: #e6ebf0;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.feed__risk-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--risk-color);
+}
+
+.feed__risk-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.feed__action {
+  text-align: right;
+}
+
+.feed__action .btn-quiet {
   white-space: nowrap;
+}
+
+.feed__action .btn-quiet:disabled {
+  cursor: progress;
+  opacity: 0.6;
 }
 
 .feed__row--new {
@@ -220,8 +271,18 @@
     font-size: 13px;
   }
 
-  .feed__source {
-    white-space: normal;
-    overflow-wrap: anywhere;
+  .feed__risk {
+    width: 100%;
+  }
+
+  /* The button has no label in front of it on mobile */
+  .feed__table td.feed__action {
+    display: block;
+    padding-top: 8px;
+    text-align: left;
+  }
+
+  .feed__table td.feed__action::before {
+    content: none;
   }
 }

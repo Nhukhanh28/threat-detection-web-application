@@ -48,6 +48,17 @@ export function statusBadge(scan) {
     : { text: 'Completed', tone: 'safe' };
 }
 
+// A saved scan reopened from History or the Dashboard feed, in the shape the Detection Report
+// expects. Message content is never stored, so the report shows the verdict only.
+export function savedReport(scan, result) {
+  return {
+    result,
+    input: null,
+    channel: result?.channel ?? scan?.channel,
+    scannedAt: scan?.created_at,
+  };
+}
+
 // "Sep 18, 2026" and "10:24 AM" on two lines, as in the Figma table
 export function dateParts(iso, locale = 'en-US', timeZone = undefined) {
   const date = new Date(iso);

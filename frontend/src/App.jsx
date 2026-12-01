@@ -27,7 +27,7 @@ function AppContent() {
     window.location.hash = routeHref('processing');
   }
 
-  // A finished scan, or a saved one reopened from Historical Reports, goes to the Detection Report
+  // A finished scan, or a saved one reopened from Historical Reports or the Dashboard feed, goes to the Detection Report
   const handleScanComplete = useCallback((scan) => {
     setLastScan(scan);
     window.location.hash = routeHref('result');
@@ -35,7 +35,7 @@ function AppContent() {
 
   return (
     <AppShell items={NAV_ITEMS} activeId={route === 'result' || route === 'processing' ? 'scan' : route}>
-      {route === 'dashboard' && <DashboardPage />}
+      {route === 'dashboard' && <DashboardPage onOpenReport={handleScanComplete} />}
       {(route === 'scan' || route === 'processing' || route === 'result') && (
         <div hidden={route !== 'scan'}>
           <NewScanPage

@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchDashboard } from '../api/dashboardApi.js';
+import { fetchScanResult } from '../api/scanApi.js';
 import ActivityChart from '../components/charts/ActivityChart.jsx';
 import DonutChart from '../components/charts/DonutChart.jsx';
 import {
   channelLabel,
   compareWithYesterday,
+  decisionBadge,
   formatCount,
   historyLinkFor,
   newScanIds,
   resultBadge,
+  riskBand,
 } from '../dashboard/metrics.js';
+import { savedReport } from '../lib/historyFormat.js';
 import { routeHref } from '../lib/useHashRoute.js';
 import { subscribeToScans } from '../lib/scanEvents.js';
 import './pages.css';
@@ -40,9 +44,31 @@ function timeOfDay(iso) {
   return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 }
 
-function details(scan) {
-  if (scan.risk_score == null) return `Confidence ${Math.round(scan.confidence * 100)}%`;
-  return `Risk ${scan.risk_score} · Trust ${scan.trust_score ?? '-'}`;
+// Risk as a small bar coloured by band, with trust (how far the verdict can be relied on) underneath
+function RiskCell({ scan }) {
+  const band = riskBand(scan.risk_score);
+  const trust = scan.trust_score == null ? null : `trust ${scan.trust_score}%`;
+  if (!band) {
+    // Scans saved before risk scores existed only have the model confidence
+    return <span className="feed__risk-note">Confidence {Math.round((scan.confidence ?? 0) * 100)}%</span>;
+  }
+  return (
+    <div className={`feed__risk feed__risk--${band.level}`}>
+      <div className="feed__risk-row">
+        <span
+          className="feed__risk-track"
+          role="img"
+          aria-label={`Risk ${band.score} out of 100, ${band.text.toLowerCase()}${trust ? `, ${trust}` : ''}`}
+        >
+          <span className="feed__risk-fill" style={{ width: `${band.score}%` }} />
+        </span>
+        <strong aria-hidden="true">{band.score}</strong>
+      </div>
+      <span className="feed__risk-note" aria-hidden="true">
+        {band.text}{trust ? ` · ${trust}` : ''}
+      </span>
+    </div>
+  );
 }
 
 // Clicking a donut slice opens Historical Reports filtered to that threat type
@@ -50,9 +76,11 @@ function openHistory(category) {
   window.location.hash = historyLinkFor(category);
 }
 
-export default function DashboardPage() {
+export default function DashboardPage({ onOpenReport }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [openingId, setOpeningId] = useState(null);
+  const [reportError, setReportError] = useState(null);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [freshIds, setFreshIds] = useState(new Set());
   const seenIds = useRef(null);
@@ -90,6 +118,20 @@ export default function DashboardPage() {
     };
   }, [load]);
 
+  // "View report" fetches the saved result and opens it on the Detection Report, like History does
+  async function viewReport(scan) {
+    setOpeningId(scan.id);
+    setReportError(null);
+    try {
+      const result = await fetchScanResult(scan.id);
+      onOpenReport?.(savedReport(scan, result));
+    } catch (err) {
+      setReportError(err.message);
+    } finally {
+      setOpeningId(null);
+    }
+  }
+
   const cards = data?.cards;
   const slices = (data?.distribution ?? []).map((d) => ({
     label: d.category,
@@ -116,6 +158,13 @@ export default function DashboardPage() {
         <div className="alert alert--error" role="alert">
           <span><strong>Could not load the dashboard.</strong> {error}</span>
           <button type="button" className="btn-quiet" onClick={load}>Try again</button>
+        </div>
+      )}
+
+      {reportError && (
+        <div className="alert alert--error" role="alert">
+          <span><strong>Could not open the report.</strong> {reportError}</span>
+          <button type="button" className="btn-quiet" onClick={() => setReportError(null)}>Dismiss</button>
         </div>
       )}
 
@@ -176,12 +225,16 @@ export default function DashboardPage() {
                 <th scope="col">Time</th>
                 <th scope="col">Type</th>
                 <th scope="col">Result</th>
-                <th scope="col">Details</th>
+                <th scope="col">Risk</th>
+                <th scope="col">Decision</th>
+                <th scope="col"><span className="visually-hidden">Report</span></th>
               </tr>
             </thead>
             <tbody>
               {(data?.recent ?? []).map((scan) => {
                 const badge = resultBadge(scan.label);
+                const decision = decisionBadge(scan);
+                const opening = openingId === scan.id;
                 return (
                   <tr key={scan.id} className={freshIds.has(scan.id) ? 'feed__row--new' : undefined}>
                     <td data-label="Time">{timeOfDay(scan.created_at)}</td>
@@ -189,7 +242,21 @@ export default function DashboardPage() {
                     <td data-label="Result">
                       <span className={`badge badge--${badge.tone}`}>{badge.text}</span>
                     </td>
-                    <td data-label="Details">{details(scan)}</td>
+                    <td data-label="Risk"><RiskCell scan={scan} /></td>
+                    <td data-label="Decision">
+                      <span className={`badge badge--${decision.tone}`}>{decision.text}</span>
+                    </td>
+                    <td data-label="" className="feed__action">
+                      <button
+                        type="button"
+                        className="btn-quiet"
+                        onClick={() => viewReport(scan)}
+                        disabled={openingId != null}
+                        aria-label={`View report for the ${channelLabel(scan.channel)} scan at ${timeOfDay(scan.created_at)}`}
+                      >
+                        {opening ? 'Opening…' : 'View report'}
+                      </button>
+                    </td>
                   </tr>
                 );
               })}

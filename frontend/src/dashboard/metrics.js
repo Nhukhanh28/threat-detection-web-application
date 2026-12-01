@@ -32,6 +32,29 @@ export function historyLinkFor(category) {
   return filter ? `#/history?${new URLSearchParams(filter)}` : '#/history';
 }
 
+// Risk band for the feed's risk bar. Same cut-offs as the gauge on the Detection Report
+// (70 and above is high, 40 and above is moderate), so both pages always agree.
+export function riskBand(score) {
+  const value = Number(score);
+  if (score == null || !Number.isFinite(value)) return null;
+  const clamped = Math.max(0, Math.min(100, Math.round(value)));
+  if (clamped >= 70) return { score: clamped, level: 'high', text: 'High risk' };
+  if (clamped >= 40) return { score: clamped, level: 'moderate', text: 'Moderate risk' };
+  return { score: clamped, level: 'low', text: 'Low risk' };
+}
+
+// What the system did with the scan (action_status), worded apart from the Result column
+const DECISION_BADGES = {
+  AUTOMATED_BLOCK: { text: 'Blocked', tone: 'malware' },
+  AUTOMATED_PASS: { text: 'Allowed', tone: 'safe' },
+  FLAGGED_FOR_HUMAN_REVIEW: { text: 'Held for review', tone: 'review' },
+};
+
+export function decisionBadge(scan) {
+  if (scan?.label === 'uncertain') return DECISION_BADGES.FLAGGED_FOR_HUMAN_REVIEW;
+  return DECISION_BADGES[scan?.action_status] ?? { text: 'Unknown', tone: 'review' };
+}
+
 export function formatCount(value) {
   return Number(value ?? 0).toLocaleString('en-US');
 }

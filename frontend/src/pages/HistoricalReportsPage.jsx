@@ -10,6 +10,7 @@ import {
   dateParts,
   filtersFromHash,
   pageSummary,
+  savedReport,
   signalCount,
   sourceInfo,
   statusBadge,
@@ -166,12 +167,7 @@ export default function HistoricalReportsPage({ onOpenReport }) {
     }
   }
 
-  const viewReport = (scan) => withResult(scan, (result) => onOpenReport({
-    result,
-    input: null, // message content is never stored, so the report shows the verdict only
-    channel: result.channel ?? scan.channel,
-    scannedAt: scan.created_at,
-  }));
+  const viewReport = (scan) => withResult(scan, (result) => onOpenReport(savedReport(scan, result)));
 
   const downloadPdf = (scan) => withResult(scan, (result) => downloadScanReportPdf(scan, result));
 
