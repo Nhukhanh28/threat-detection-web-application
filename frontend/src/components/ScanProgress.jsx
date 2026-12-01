@@ -8,7 +8,8 @@ const STEPS = [
   { label: 'Preparing Report' },
 ];
 
-export default function ScanProgress() {
+// Animated scanning steps, shown inside the ScanProcessing popup. titleId names the dialog.
+export default function ScanProgress({ titleId }) {
   const [activeStep, setActiveStep] = useState(1);
 
   useEffect(() => {
@@ -30,7 +31,7 @@ export default function ScanProgress() {
             <path d="m15 12 17 13 17-13M5 13h4M3 22h6M5 31h4" />
           </svg>
         </div>
-        <h2>Scanning Your Submission...</h2>
+        <h2 id={titleId}>Scanning Your Submission...</h2>
         <p className="scan-progress__description">
           Our AI system is analyzing your email, SMS or file for
           <br className="scan-progress__desktop-break" /> phishing, spam and malware indicators.
