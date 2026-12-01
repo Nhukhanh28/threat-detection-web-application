@@ -2,14 +2,16 @@
 
 const CHANNEL_LABELS = { email: 'Email', sms: 'SMS', android: 'Android', pe: 'Windows PE' };
 
+// Result = what the AI found. What the system then did (Blocked / Allowed / Held for review)
+// is decisionBadge below, so the word "review" only appears in one place.
 const RESULT_BADGES = {
   phishing: { text: 'Phishing detected', tone: 'phishing' },
-  spam: { text: 'Spam', tone: 'spam' },
+  spam: { text: 'Spam detected', tone: 'spam' },
   malware: { text: 'Malware detected', tone: 'malware' },
   legitimate: { text: 'No threat detected', tone: 'safe' },
   ham: { text: 'No threat detected', tone: 'safe' },
   benign: { text: 'No threat detected', tone: 'safe' },
-  uncertain: { text: 'Needs review', tone: 'review' },
+  uncertain: { text: 'Unclear result', tone: 'review' },
 };
 
 export function channelLabel(channel) {
@@ -53,6 +55,47 @@ const DECISION_BADGES = {
 export function decisionBadge(scan) {
   if (scan?.label === 'uncertain') return DECISION_BADGES.FLAGGED_FOR_HUMAN_REVIEW;
   return DECISION_BADGES[scan?.action_status] ?? { text: 'Unknown', tone: 'review' };
+}
+
+const THREAT_NAMES = { phishing: 'Phishing', spam: 'Spam', malware: 'Malware' };
+const SAFE_LABELS = new Set(['legitimate', 'ham', 'benign']);
+
+// One plain-English sentence for the top of the Detection Report: what was found, what the
+// system did, and why. reviewThreshold (0-1) comes from GET /api/health (CONFIDENCE_THRESHOLD
+// in backend/app/config.py); without it the "why" sentence is left out rather than guessed.
+export function decisionSummary(result, reviewThreshold) {
+  const decision = decisionBadge(result);
+  const threat = THREAT_NAMES[result?.label];
+  const trust = Number.isFinite(result?.trust_score) ? Math.round(result.trust_score) : null;
+  const needed = Number.isFinite(reviewThreshold) ? Math.round(reviewThreshold * 100) : null;
+  const held = decision === DECISION_BADGES.FLAGGED_FOR_HUMAN_REVIEW;
+
+  let found;
+  if (held) {
+    found = threat ? `Probably ${threat.toLowerCase()}, held for review.`
+      : SAFE_LABELS.has(result?.label) ? 'Probably safe, held for review.'
+        : 'Unclear result, held for review.';
+  } else if (decision === DECISION_BADGES.AUTOMATED_BLOCK) {
+    found = `${threat ?? 'Threat'} detected and blocked automatically.`;
+  } else if (decision === DECISION_BADGES.AUTOMATED_PASS) {
+    found = 'No threat detected, so it was allowed automatically.';
+  } else {
+    found = resultBadge(result?.label).text + '.';
+  }
+
+  let why = '';
+  if (trust != null && needed != null) {
+    if (!held) {
+      why = ` Trust ${trust}% met the ${needed}% needed to act without a person.`;
+    } else {
+      const goal = threat ? 'block it' : SAFE_LABELS.has(result?.label) ? 'allow it' : 'decide';
+      // The backend compares the unrounded trust, so a rounded 85 can still be just below 85
+      why = trust < needed
+        ? ` Trust ${trust}% is below the ${needed}% needed to ${goal} automatically.`
+        : ` Trust is just below the ${needed}% needed to ${goal} automatically.`;
+    }
+  }
+  return { text: found + why, tone: decision.tone };
 }
 
 export function formatCount(value) {

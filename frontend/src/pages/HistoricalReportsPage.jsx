@@ -3,7 +3,7 @@ import { deleteScanRecord, fetchHistory } from '../api/historyApi.js';
 import { fetchScanResult } from '../api/scanApi.js';
 import ChannelIcon from '../components/ChannelIcon.jsx';
 import { resultBadge } from '../dashboard/metrics.js';
-import { downloadScanReportPdf, exportHistoryCsv } from '../lib/exportUtils.js';
+import { exportHistoryCsv } from '../lib/exportUtils.js';
 import {
   SOURCE_FILTERS,
   TIME_FILTERS,
@@ -169,7 +169,8 @@ export default function HistoricalReportsPage({ onOpenReport }) {
 
   const viewReport = (scan) => withResult(scan, (result) => onOpenReport(savedReport(scan, result)));
 
-  const downloadPdf = (scan) => withResult(scan, (result) => downloadScanReportPdf(scan, result));
+  // Same PDF as the Detection Report's own button: open the report, then its Save as PDF dialog
+  const downloadPdf = (scan) => withResult(scan, (result) => onOpenReport(savedReport(scan, result, { printOnOpen: true })));
 
   async function deleteScan(scan) {
     const { date, time } = dateParts(scan.created_at);
@@ -296,7 +297,7 @@ export default function HistoricalReportsPage({ onOpenReport }) {
                         aria-label={`Download PDF report for the scan from ${date} ${time}`}
                       >
                         <Icon><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Icon>
-                        {busy ? 'Preparing…' : 'Download PDF'}
+                        {busy ? 'Opening…' : 'Download PDF'}
                       </button>
                       <RowMenu scan={scan} canView={hasReport} onView={viewReport} onDelete={deleteScan} />
                     </div>

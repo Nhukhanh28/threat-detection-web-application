@@ -1,6 +1,6 @@
 // Pure helpers for the Historical Reports page and its exports.
 // No React here, so they can be unit tested with node --test.
-import { resultBadge } from '../dashboard/metrics.js';
+import { channelLabel, decisionBadge, resultBadge } from '../dashboard/metrics.js';
 
 // Figma shows one "File" source for uploads; the backend keeps the two file types apart
 const SOURCE = {
@@ -41,22 +41,34 @@ export function sourceInfo(channel) {
   return SOURCE[channel] ?? { label: String(channel ?? 'Unknown'), icon: null };
 }
 
-// Status column: everything stored has completed; flagged scans need a person to check them
+// Status column: what the system did with the scan (Blocked / Allowed / Held for review),
+// worded the same as the Dashboard's Decision column
 export function statusBadge(scan) {
-  return scan?.action_status === 'FLAGGED_FOR_HUMAN_REVIEW' || scan?.label === 'uncertain'
-    ? { text: 'Needs review', tone: 'review' }
-    : { text: 'Completed', tone: 'safe' };
+  return decisionBadge(scan);
 }
 
 // A saved scan reopened from History or the Dashboard feed, in the shape the Detection Report
 // expects. Message content is never stored, so the report shows the verdict only.
-export function savedReport(scan, result) {
+// printOnOpen: the report opens the Save as PDF dialog once it has drawn (History "Download PDF").
+export function savedReport(scan, result, { printOnOpen = false } = {}) {
   return {
     result,
     input: null,
     channel: result?.channel ?? scan?.channel,
     scannedAt: scan?.created_at,
+    ...(printOnOpen ? { printOnOpen: true } : {}),
   };
+}
+
+// Suggested PDF file name, e.g. "Detection Report - SMS - 2026-12-01 23-24".
+// Browsers use the page title as the file name when saving as PDF.
+export function reportTitle(channel, iso) {
+  const label = channel ? channelLabel(channel) : 'Scan';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return `Detection Report - ${label}`;
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}-${pad(date.getMinutes())}`;
+  return `Detection Report - ${label} - ${stamp}`;
 }
 
 // "Sep 18, 2026" and "10:24 AM" on two lines, as in the Figma table

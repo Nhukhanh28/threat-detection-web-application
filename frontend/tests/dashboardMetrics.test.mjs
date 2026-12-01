@@ -5,6 +5,7 @@ import {
   historyLinkFor,
   compareWithYesterday,
   decisionBadge,
+  decisionSummary,
   describeFeatureValue,
   filterFeatures,
   newScanIds,
@@ -51,6 +52,8 @@ test('labels and badges are readable', () => {
   assert.equal(channelLabel('pe'), 'Windows PE');
   assert.deepEqual(resultBadge('ham'), { text: 'No threat detected', tone: 'safe' });
   assert.equal(resultBadge('uncertain').tone, 'review');
+  assert.equal(resultBadge('spam').text, 'Spam detected');
+  assert.equal(resultBadge('uncertain').text, 'Unclear result');
   assert.equal(describeFeatureValue({ value: 0 }, 'pe'), 'Not imported by the file');
   assert.equal(describeFeatureValue({ value: 1 }, 'android'), 'Called 1 time');
 });
@@ -84,4 +87,34 @@ test('decisionBadge says what the system did, and uncertain scans are held for r
   assert.equal(decisionBadge({ action_status: 'FLAGGED_FOR_HUMAN_REVIEW', label: 'phishing' }).text, 'Held for review');
   assert.equal(decisionBadge({ action_status: 'AUTOMATED_PASS', label: 'uncertain' }).text, 'Held for review');
   assert.equal(decisionBadge({}).text, 'Unknown');
+});
+
+test('decisionSummary explains what was found, what was done and why', () => {
+  const blocked = { label: 'spam', action_status: 'AUTOMATED_BLOCK', trust_score: 89 };
+  assert.equal(decisionSummary(blocked, 0.85).text,
+    'Spam detected and blocked automatically. Trust 89% met the 85% needed to act without a person.');
+  assert.equal(decisionSummary(blocked, 0.85).tone, 'malware');
+
+  const held = { label: 'spam', action_status: 'FLAGGED_FOR_HUMAN_REVIEW', trust_score: 78 };
+  assert.equal(decisionSummary(held, 0.85).text,
+    'Probably spam, held for review. Trust 78% is below the 85% needed to block it automatically.');
+
+  const allowed = { label: 'ham', action_status: 'AUTOMATED_PASS', trust_score: 97 };
+  assert.equal(decisionSummary(allowed, 0.85).text,
+    'No threat detected, so it was allowed automatically. Trust 97% met the 85% needed to act without a person.');
+
+  const safeHeld = { label: 'legitimate', action_status: 'FLAGGED_FOR_HUMAN_REVIEW', trust_score: 70 };
+  assert.match(decisionSummary(safeHeld, 0.85).text, /^Probably safe, held for review\. .*allow it automatically\.$/);
+
+  const unclear = { label: 'uncertain', action_status: 'FLAGGED_FOR_HUMAN_REVIEW', trust_score: 77 };
+  assert.match(decisionSummary(unclear, 0.85).text, /^Unclear result, held for review\. .*to decide automatically\.$/);
+});
+
+test('decisionSummary never guesses the threshold and handles a rounded 85', () => {
+  const held = { label: 'phishing', action_status: 'FLAGGED_FOR_HUMAN_REVIEW', trust_score: 85 };
+  assert.equal(decisionSummary(held, 0.85).text,
+    'Probably phishing, held for review. Trust is just below the 85% needed to block it automatically.');
+  assert.equal(decisionSummary(held, null).text, 'Probably phishing, held for review.');
+  assert.equal(decisionSummary({ label: 'malware', action_status: 'AUTOMATED_BLOCK' }, 0.85).text,
+    'Malware detected and blocked automatically.');
 });

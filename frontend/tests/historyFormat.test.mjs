@@ -6,6 +6,7 @@ import {
   filtersFromHash,
   historyToCsv,
   pageSummary,
+  reportTitle,
   savedReport,
   signalCount,
   sourceInfo,
@@ -33,9 +34,10 @@ test('file channels show as "File" like the Figma, keeping the type as detail', 
   assert.equal(sourceInfo('url').label, 'url');
 });
 
-test('status is "Needs review" only for flagged or uncertain scans', () => {
-  assert.equal(statusBadge(SCAN).text, 'Completed');
-  assert.equal(statusBadge({ ...SCAN, action_status: 'FLAGGED_FOR_HUMAN_REVIEW' }).text, 'Needs review');
+test('status says what the system did, the same words as the Dashboard decision', () => {
+  assert.equal(statusBadge(SCAN).text, 'Blocked');
+  assert.equal(statusBadge({ ...SCAN, action_status: 'AUTOMATED_PASS', label: 'legitimate' }).text, 'Allowed');
+  assert.equal(statusBadge({ ...SCAN, action_status: 'FLAGGED_FOR_HUMAN_REVIEW' }).text, 'Held for review');
   assert.equal(statusBadge({ label: 'uncertain' }).tone, 'review');
 });
 
@@ -64,7 +66,7 @@ test('CSV has a header row, readable values and escaped cells', () => {
   const rows = historyToCsv([SCAN, { ...SCAN, id: 'a,"b"', threat_signals: null, channel: 'pe', label: 'benign' }]).split('\r\n');
 
   assert.equal(rows[0], CSV_HEADERS.join(','));
-  assert.equal(rows[1], `${SCAN.id},2026-11-29T03:24:00.000Z,Email,Phishing detected,Completed,96,81,96.4%,2,0,1`);
+  assert.equal(rows[1], `${SCAN.id},2026-11-29T03:24:00.000Z,Email,Phishing detected,Blocked,96,81,96.4%,2,0,1`);
   assert.ok(rows[2].startsWith('"a,""b""",'));
   assert.ok(rows[2].includes('File (Windows PE),No threat detected'));
   assert.ok(rows[2].endsWith(',,,'));
@@ -86,4 +88,17 @@ test('savedReport reopens a saved scan without any message content', () => {
     scannedAt: '2026-12-01T10:00:00Z',
   });
   assert.equal(savedReport(scan, { label: 'spam' }).channel, 'sms'); // falls back to the row's channel
+});
+
+test('History "Download PDF" asks the report to open its Save as PDF dialog', () => {
+  const scan = { id: 'a', channel: 'sms', created_at: '2026-12-01T10:00:00Z' };
+  assert.equal(savedReport(scan, { channel: 'sms' }, { printOnOpen: true }).printOnOpen, true);
+  assert.equal('printOnOpen' in savedReport(scan, { channel: 'sms' }), false);
+});
+
+test('reportTitle gives a readable PDF file name in local time', () => {
+  const local = new Date(2026, 11, 1, 23, 24).toISOString(); // 1 Dec 2026, 23:24 on this computer
+  assert.equal(reportTitle('sms', local), 'Detection Report - SMS - 2026-12-01 23-24');
+  assert.equal(reportTitle('pe', 'not a date'), 'Detection Report - Windows PE');
+  assert.equal(reportTitle(undefined, local).startsWith('Detection Report - Scan - '), true);
 });

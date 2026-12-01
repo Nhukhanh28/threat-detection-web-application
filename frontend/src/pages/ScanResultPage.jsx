@@ -1,10 +1,18 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { fetchHealth } from '../api/dashboardApi.js';
 import EmailResultView from '../components/result/EmailResultView.jsx';
 import FileResultView from '../components/result/FileResultView.jsx';
 import SmsResultView from '../components/result/SmsResultView.jsx';
+import { decisionSummary } from '../dashboard/metrics.js';
+import { reportTitle } from '../lib/historyFormat.js';
 import { routeHref } from '../lib/useHashRoute.js';
 import './ScanResultPage.css';
 import './pages.css';
+
+// Reports already printed from a History "Download PDF" click, so a re-render or React's
+// development double-run of effects never opens the dialog twice
+const printedReports = new WeakSet();
+const PRINT_DELAY_MS = 900; // lets the charts finish their entry animation before printing
 
 const CHANNEL_LABELS = {
   email: 'Email',
@@ -40,11 +48,40 @@ function issueReportUrl(result, channel, trueLabel) {
 
 export default function ScanResultPage({ scan }) {
   const headingRef = useRef(null);
+  const [reviewThreshold, setReviewThreshold] = useState(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
     headingRef.current?.focus();
   }, []);
+
+  // The review threshold for the decision sentence comes from the backend, never a copy here
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchHealth({ signal: controller.signal })
+      .then((health) => setReviewThreshold(health?.review_threshold ?? null))
+      .catch(() => {}); // the sentence simply leaves out the threshold part
+    return () => controller.abort();
+  }, []);
+
+  // The page title becomes the suggested file name in the browser's Save as PDF dialog
+  useEffect(() => {
+    if (!scan?.result) return undefined;
+    const previous = document.title;
+    document.title = reportTitle(scan.channel, scan.scannedAt);
+    return () => { document.title = previous; };
+  }, [scan]);
+
+  // History's "Download PDF" opens this page and then the same Save as PDF dialog as the
+  // report's own button, so both downloads give exactly this Detection Report
+  useEffect(() => {
+    if (!scan?.printOnOpen || printedReports.has(scan)) return undefined;
+    const timer = setTimeout(() => {
+      printedReports.add(scan);
+      window.print();
+    }, PRINT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [scan]);
 
   if (!scan?.result) {
     return (
@@ -59,6 +96,7 @@ export default function ScanResultPage({ scan }) {
   }
 
   const { result, input, channel, scannedAt } = scan;
+  const summary = decisionSummary(result, reviewThreshold);
 
   function reportWrongResult(trueLabel) {
     window.open(issueReportUrl(result, channel, trueLabel), '_blank', 'noopener,noreferrer');
@@ -80,6 +118,9 @@ export default function ScanResultPage({ scan }) {
             <span><strong>Models:</strong> {modelNames(result.models)}</span>
             <span><strong>Scan ID:</strong> {result.id ?? 'Not available'}</span>
           </div>
+          <p className={`scan-result-page__decision scan-result-page__decision--${summary.tone}`}>
+            <strong>Decision:</strong> {summary.text}
+          </p>
         </div>
       </header>
 
