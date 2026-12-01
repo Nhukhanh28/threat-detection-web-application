@@ -7,13 +7,13 @@ export default function ResultActions() {
         className="result-actions__print"
         type="button"
         onClick={() => window.print()}
-        title="Print this report or save it as a PDF"
+        title="Save this Detection Report as a PDF: choose Save as PDF as the destination"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
           <path d="M5 17v3h14v-3" />
         </svg>
-        Print / Save PDF
+        Download PDF
       </button>
       <a className="result-actions__another" href={routeHref('scan')}>
         <svg viewBox="0 0 24 24" aria-hidden="true">

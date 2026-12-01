@@ -1,16 +1,19 @@
 import { useId, useState } from 'react';
 import TopFeaturesChart from '../charts/TopFeaturesChart.jsx';
+import { describeFeatureEffect, describeFeatureValue } from '../../dashboard/metrics.js';
 import ResultActions from './ResultActions.jsx';
 import { routeHref } from '../../lib/useHashRoute.js';
 import './resultViews.css';
 
-function sourceLabel(channel) {
-  if (channel === 'email') return 'Email subject and body';
-  if (channel === 'sms') return 'SMS message';
-  if (channel === 'pe') return 'Windows PE imports';
-  if (channel === 'android') return 'Android API-call features';
-  return 'Scanned content';
-}
+// What one signal is for each input type, said once in the intro instead of on every card
+const SIGNAL_SOURCE = {
+  email: 'Each signal is a word from the email subject and body.',
+  sms: 'Each signal is a word from the SMS message.',
+  pe: 'Each signal is a Windows API function that the file imports or does not import.',
+  android: 'Each signal is an Android API call or permission feature.',
+};
+
+const INPUT_NOUN = { email: 'this email', sms: 'this message', pe: 'this file', android: 'this app' };
 
 export default function ModelIndicators({ result, channel }) {
   const titleId = useId();
@@ -39,6 +42,7 @@ export default function ModelIndicators({ result, channel }) {
       </header>
       <div className="indicator-panel__content">
         <p className="indicator-panel__intro">
+          {SIGNAL_SOURCE[channel] ? `${SIGNAL_SOURCE[channel]} ` : ''}
           These explain this model only, not the full ensemble verdict.{' '}
           {isTextChannel && (
             <a href={`${routeHref('models')}?channel=${encodeURIComponent(channel)}`}>
@@ -82,10 +86,13 @@ export default function ModelIndicators({ result, channel }) {
                             <span className="indicator-card__toggle" aria-hidden="true" />
                           </summary>
                           <dl className="indicator-card__details">
-                            <div><dt>Source</dt><dd>{sourceLabel(channel)}</dd></div>
                             {Number.isFinite(feature?.value) && (
-                              <div><dt>Feature value</dt><dd>{feature.value.toFixed(3)}</dd></div>
+                              <div>
+                                <dt>In {INPUT_NOUN[channel] ?? 'this scan'}</dt>
+                                <dd>{describeFeatureValue(feature, channel)}</dd>
+                              </div>
                             )}
+                            <div><dt>Effect</dt><dd>{describeFeatureEffect(feature, channel)}</dd></div>
                           </dl>
                         </details>
                       );

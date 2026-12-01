@@ -3,12 +3,14 @@ import { deleteScanRecord, fetchHistory } from '../api/historyApi.js';
 import { fetchScanResult } from '../api/scanApi.js';
 import ChannelIcon from '../components/ChannelIcon.jsx';
 import { resultBadge } from '../dashboard/metrics.js';
-import { downloadScanReportPdf, exportHistoryCsv } from '../lib/exportUtils.js';
+import { exportHistoryCsv } from '../lib/exportUtils.js';
 import {
   SOURCE_FILTERS,
   TIME_FILTERS,
   dateParts,
+  filtersFromHash,
   pageSummary,
+  savedReport,
   signalCount,
   sourceInfo,
   statusBadge,
@@ -110,8 +112,10 @@ export default function HistoricalReportsPage({ onOpenReport }) {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busyId, setBusyId] = useState(null);
-  const [searchText, setSearchText] = useState('');
-  const [filters, setFilters] = useState({ search: '', channel: '', hours: TIME_FILTERS[0].value, offset: 0 });
+  // A Dashboard donut slice opens this page with ?source=…&search=… already applied
+  const [initial] = useState(() => filtersFromHash(window.location.hash));
+  const [searchText, setSearchText] = useState(initial.search);
+  const [filters, setFilters] = useState({ ...initial, hours: TIME_FILTERS[0].value, offset: 0 });
   const [reloadCount, setReloadCount] = useState(0);
   const filtersKey = JSON.stringify(filters);
   const loading = loadedKey !== filtersKey; // derived, so no state is set before the request
@@ -163,14 +167,10 @@ export default function HistoricalReportsPage({ onOpenReport }) {
     }
   }
 
-  const viewReport = (scan) => withResult(scan, (result) => onOpenReport({
-    result,
-    input: null, // message content is never stored, so the report shows the verdict only
-    channel: result.channel ?? scan.channel,
-    scannedAt: scan.created_at,
-  }));
+  const viewReport = (scan) => withResult(scan, (result) => onOpenReport(savedReport(scan, result)));
 
-  const downloadPdf = (scan) => withResult(scan, (result) => downloadScanReportPdf(scan, result));
+  // Same PDF as the Detection Report's own button: open the report, then its Save as PDF dialog
+  const downloadPdf = (scan) => withResult(scan, (result) => onOpenReport(savedReport(scan, result, { printOnOpen: true })));
 
   async function deleteScan(scan) {
     const { date, time } = dateParts(scan.created_at);
@@ -297,7 +297,7 @@ export default function HistoricalReportsPage({ onOpenReport }) {
                         aria-label={`Download PDF report for the scan from ${date} ${time}`}
                       >
                         <Icon><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Icon>
-                        {busy ? 'Preparing…' : 'Download PDF'}
+                        {busy ? 'Opening…' : 'Download PDF'}
                       </button>
                       <RowMenu scan={scan} canView={hasReport} onView={viewReport} onDelete={deleteScan} />
                     </div>

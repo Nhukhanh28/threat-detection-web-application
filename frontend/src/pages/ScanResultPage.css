@@ -42,6 +42,21 @@
   width: 100%;
 }
 
+/* Both "Download PDF" buttons print this page, so it must read well on paper */
+@media print {
+  /* Keep the coloured bars, badges and gauge even when "Background graphics" is unticked */
+  .scan-result-page,
+  .scan-result-page * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Buttons that only work on screen */
+  .trust-assessment__feedback {
+    display: none !important;
+  }
+}
+
 .scan-result-page__empty {
   display: grid;
   justify-items: start;

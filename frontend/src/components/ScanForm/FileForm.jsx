@@ -48,8 +48,8 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan, onClear },
       <FileField
         label="Malware file or feature data"
         accept={ALLOWED_EXTENSIONS.join(',')}
-        dropText="Drop a Windows executable or feature file here"
-        subHint="EXE files use the PE model. CSV/JSON model selection is automatic from feature names."
+        // Shown inside the drop area: what each upload type means for the models
+        supportText="Windows .exe (scored by the PE model) or CSV/JSON feature data for PE or Android (matched by feature names)."
         hint={`Maximum file size: ${maxFileSize}. CSV needs a header and one data row; JSON uses {"features": {...}}. Raw APK, PDF, DOC, XLS, and ZIP files are not supported.`}
         {...form.getFieldProps('file')}
       />

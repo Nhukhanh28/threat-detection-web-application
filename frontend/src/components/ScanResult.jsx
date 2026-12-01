@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import RiskGauge from './charts/RiskGauge.jsx';
+import DecisionSummary from './result/DecisionSummary.jsx';
 import { findLinkHosts, recommendedAction } from '../lib/scanContext.js';
 import './ScanResult.css';
 
@@ -207,6 +208,7 @@ export default function ScanResult({ result, input, onReport }) {
       <p className="trust-assessment__disclaimer">
         Automated assessment; predictions may be wrong. Verify suspicious content independently.
       </p>
+      <DecisionSummary result={result} />
       <div className="trust-assessment__action">
         <strong>Recommended action</strong>
         <p>{recommendedAction(result, input, links, riskLevel)}</p>

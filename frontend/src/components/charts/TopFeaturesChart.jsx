@@ -11,8 +11,8 @@ const FILTERS = [
 const HOW_TO_READ = {
   email: 'Words from the cleaned subject and body, scored by the TF-IDF Logistic Regression model.',
   sms: 'Words from the cleaned message, scored by the TF-IDF Linear SVM model.',
-  android: 'API and system calls, scored by the XGBoost model (contribution in log-odds).',
-  pe: 'Imported Windows API functions, scored by the XGBoost model (contribution in log-odds).',
+  android: 'API and system calls, scored by the XGBoost model (contribution in log-odds). Calls the app never makes can count too; hover a bar to see.',
+  pe: 'Imported Windows API functions, scored by the XGBoost model (contribution in log-odds). Functions the file does not import can count too; hover a bar to see.',
 };
 
 // Chart 3: top contributing features for one prediction, as a diverging horizontal bar chart.

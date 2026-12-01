@@ -2,14 +2,16 @@
 
 const CHANNEL_LABELS = { email: 'Email', sms: 'SMS', android: 'Android', pe: 'Windows PE' };
 
+// Result = what the AI found. What the system then did (Blocked / Allowed / Held for review)
+// is decisionBadge below, so the word "review" only appears in one place.
 const RESULT_BADGES = {
   phishing: { text: 'Phishing detected', tone: 'phishing' },
-  spam: { text: 'Spam', tone: 'spam' },
+  spam: { text: 'Spam detected', tone: 'spam' },
   malware: { text: 'Malware detected', tone: 'malware' },
   legitimate: { text: 'No threat detected', tone: 'safe' },
   ham: { text: 'No threat detected', tone: 'safe' },
   benign: { text: 'No threat detected', tone: 'safe' },
-  uncertain: { text: 'Needs review', tone: 'review' },
+  uncertain: { text: 'Unclear result', tone: 'review' },
 };
 
 export function channelLabel(channel) {
@@ -18,6 +20,82 @@ export function channelLabel(channel) {
 
 export function resultBadge(label) {
   return RESULT_BADGES[label] ?? { text: String(label ?? 'Unknown'), tone: 'review' };
+}
+
+// Donut slice -> Historical Reports already filtered to that threat type (source + result label)
+const HISTORY_FILTERS = {
+  Phishing: { source: 'email', search: 'phishing' },
+  Spam: { source: 'sms', search: 'spam' },
+  Malware: { source: 'file', search: 'malware' },
+};
+
+export function historyLinkFor(category) {
+  const filter = HISTORY_FILTERS[category];
+  return filter ? `#/history?${new URLSearchParams(filter)}` : '#/history';
+}
+
+// Risk band for the feed's risk bar. Same cut-offs as the gauge on the Detection Report
+// (70 and above is high, 40 and above is moderate), so both pages always agree.
+export function riskBand(score) {
+  const value = Number(score);
+  if (score == null || !Number.isFinite(value)) return null;
+  const clamped = Math.max(0, Math.min(100, Math.round(value)));
+  if (clamped >= 70) return { score: clamped, level: 'high', text: 'High risk' };
+  if (clamped >= 40) return { score: clamped, level: 'moderate', text: 'Moderate risk' };
+  return { score: clamped, level: 'low', text: 'Low risk' };
+}
+
+// What the system did with the scan (action_status), worded apart from the Result column
+const DECISION_BADGES = {
+  AUTOMATED_BLOCK: { text: 'Blocked', tone: 'malware' },
+  AUTOMATED_PASS: { text: 'Allowed', tone: 'safe' },
+  FLAGGED_FOR_HUMAN_REVIEW: { text: 'Held for review', tone: 'review' },
+};
+
+export function decisionBadge(scan) {
+  if (scan?.label === 'uncertain') return DECISION_BADGES.FLAGGED_FOR_HUMAN_REVIEW;
+  return DECISION_BADGES[scan?.action_status] ?? { text: 'Unknown', tone: 'review' };
+}
+
+const THREAT_NAMES = { phishing: 'Phishing', spam: 'Spam', malware: 'Malware' };
+const SAFE_LABELS = new Set(['legitimate', 'ham', 'benign']);
+
+// One plain-English sentence for the top of the Detection Report: what was found, what the
+// system did, and why. reviewThreshold (0-1) comes from GET /api/health (CONFIDENCE_THRESHOLD
+// in backend/app/config.py); without it the "why" sentence is left out rather than guessed.
+export function decisionSummary(result, reviewThreshold) {
+  const decision = decisionBadge(result);
+  const threat = THREAT_NAMES[result?.label];
+  const trust = Number.isFinite(result?.trust_score) ? Math.round(result.trust_score) : null;
+  const needed = Number.isFinite(reviewThreshold) ? Math.round(reviewThreshold * 100) : null;
+  const held = decision === DECISION_BADGES.FLAGGED_FOR_HUMAN_REVIEW;
+
+  let found;
+  if (held) {
+    found = threat ? `Probably ${threat.toLowerCase()}, held for review.`
+      : SAFE_LABELS.has(result?.label) ? 'Probably safe, held for review.'
+        : 'Unclear result, held for review.';
+  } else if (decision === DECISION_BADGES.AUTOMATED_BLOCK) {
+    found = `${threat ?? 'Threat'} detected and blocked automatically.`;
+  } else if (decision === DECISION_BADGES.AUTOMATED_PASS) {
+    found = 'No threat detected, so it was allowed automatically.';
+  } else {
+    found = resultBadge(result?.label).text + '.';
+  }
+
+  let why = '';
+  if (trust != null && needed != null) {
+    if (!held) {
+      why = ` Trust ${trust}% met the ${needed}% needed to act without a person.`;
+    } else {
+      const goal = threat ? 'block it' : SAFE_LABELS.has(result?.label) ? 'allow it' : 'decide';
+      // The backend compares the unrounded trust, so a rounded 85 can still be just below 85
+      why = trust < needed
+        ? ` Trust ${trust}% is below the ${needed}% needed to ${goal} automatically.`
+        : ` Trust is just below the ${needed}% needed to ${goal} automatically.`;
+    }
+  }
+  return { text: found + why, tone: decision.tone };
 }
 
 export function formatCount(value) {
@@ -66,46 +144,6 @@ export function niceAxis(maxValue, tickCount = 4) {
   return { max: top, ticks };
 }
 
-// Monotone cubic curve (no overshoot below zero) through points [[x, y], ...] as an SVG path.
-export function smoothPath(points) {
-  const n = points.length;
-  if (n === 0) return '';
-  if (n === 1) return `M${points[0][0]},${points[0][1]}`;
-  const dx = [];
-  const slope = [];
-  for (let i = 0; i < n - 1; i += 1) {
-    dx.push(points[i + 1][0] - points[i][0]);
-    slope.push((points[i + 1][1] - points[i][1]) / dx[i]);
-  }
-  const tangent = [slope[0]];
-  for (let i = 1; i < n - 1; i += 1) {
-    tangent.push(slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2);
-  }
-  tangent.push(slope[n - 2]);
-  for (let i = 0; i < n - 1; i += 1) {
-    if (slope[i] === 0) {
-      tangent[i] = 0;
-      tangent[i + 1] = 0;
-    } else {
-      const a = tangent[i] / slope[i];
-      const b = tangent[i + 1] / slope[i];
-      const h = Math.hypot(a, b);
-      if (h > 3) {
-        tangent[i] = (3 * a * slope[i]) / h;
-        tangent[i + 1] = (3 * b * slope[i]) / h;
-      }
-    }
-  }
-  let d = `M${points[0][0]},${points[0][1]}`;
-  for (let i = 0; i < n - 1; i += 1) {
-    const [x0, y0] = points[i];
-    const [x1, y1] = points[i + 1];
-    const third = dx[i] / 3;
-    d += ` C${x0 + third},${y0 + tangent[i] * third} ${x1 - third},${y1 - tangent[i + 1] * third} ${x1},${y1}`;
-  }
-  return d;
-}
-
 // Chart 3 filter: direction is 'all' | 'threat' | 'safe'; keeps the API's ranking order.
 export function filterFeatures(features, direction = 'all', limit = 10) {
   const list = Array.isArray(features) ? features : [];
@@ -113,11 +151,26 @@ export function filterFeatures(features, direction = 'all', limit = 10) {
   return kept.slice(0, limit);
 }
 
+// What a signal's value means for this input, in plain words. File features can be 0
+// (not present), and XGBoost still scores that absence, so 0 is described, not shown as 0.000.
 export function describeFeatureValue(feature, channel) {
   const value = Number(feature?.value ?? 0);
   if (channel === 'pe') return value > 0 ? 'Imported by the file' : 'Not imported by the file';
-  if (channel === 'android') return `Called ${formatCount(value)} time${value === 1 ? '' : 's'}`;
-  return `TF-IDF weight ${value.toFixed(3)}`;
+  if (channel === 'android') {
+    return value > 0 ? `Called ${formatCount(value)} time${value === 1 ? '' : 's'}` : 'Not called by the app';
+  }
+  return `In the message (TF-IDF weight ${value.toFixed(3)})`;
+}
+
+// Which way the signal pushed, and whether it was having the feature or missing it that did so
+export function describeFeatureEffect(feature, channel) {
+  const towards = Number(feature?.contribution) > 0 ? 'threat' : 'safe';
+  if (channel === 'pe' || channel === 'android') {
+    return Number(feature?.value ?? 0) > 0
+      ? `Having it pushed the result towards ${towards}.`
+      : `Not having it pushed the result towards ${towards}.`;
+  }
+  return `This word pushed the result towards ${towards}.`;
 }
 
 // IDs in the latest feed that were not shown before, so new rows can be highlighted.

@@ -88,3 +88,5 @@ export const DEFAULT_ENSEMBLES = {
   pe: { xgboost: 1.0 },
 };
 export const PE_MALWARE_THRESHOLD = 0.7;
+// Below this trust (0-1) a scan is flagged for human review (CONFIDENCE_THRESHOLD in backend/app/config.py)
+export const REVIEW_THRESHOLD = 0.85;
