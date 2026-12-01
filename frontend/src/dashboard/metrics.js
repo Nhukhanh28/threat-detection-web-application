@@ -151,11 +151,26 @@ export function filterFeatures(features, direction = 'all', limit = 10) {
   return kept.slice(0, limit);
 }
 
+// What a signal's value means for this input, in plain words. File features can be 0
+// (not present), and XGBoost still scores that absence, so 0 is described, not shown as 0.000.
 export function describeFeatureValue(feature, channel) {
   const value = Number(feature?.value ?? 0);
   if (channel === 'pe') return value > 0 ? 'Imported by the file' : 'Not imported by the file';
-  if (channel === 'android') return `Called ${formatCount(value)} time${value === 1 ? '' : 's'}`;
-  return `TF-IDF weight ${value.toFixed(3)}`;
+  if (channel === 'android') {
+    return value > 0 ? `Called ${formatCount(value)} time${value === 1 ? '' : 's'}` : 'Not called by the app';
+  }
+  return `In the message (TF-IDF weight ${value.toFixed(3)})`;
+}
+
+// Which way the signal pushed, and whether it was having the feature or missing it that did so
+export function describeFeatureEffect(feature, channel) {
+  const towards = Number(feature?.contribution) > 0 ? 'threat' : 'safe';
+  if (channel === 'pe' || channel === 'android') {
+    return Number(feature?.value ?? 0) > 0
+      ? `Having it pushed the result towards ${towards}.`
+      : `Not having it pushed the result towards ${towards}.`;
+  }
+  return `This word pushed the result towards ${towards}.`;
 }
 
 // IDs in the latest feed that were not shown before, so new rows can be highlighted.

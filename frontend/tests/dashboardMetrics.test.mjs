@@ -6,6 +6,7 @@ import {
   compareWithYesterday,
   decisionBadge,
   decisionSummary,
+  describeFeatureEffect,
   describeFeatureValue,
   filterFeatures,
   newScanIds,
@@ -56,6 +57,15 @@ test('labels and badges are readable', () => {
   assert.equal(resultBadge('uncertain').text, 'Unclear result');
   assert.equal(describeFeatureValue({ value: 0 }, 'pe'), 'Not imported by the file');
   assert.equal(describeFeatureValue({ value: 1 }, 'android'), 'Called 1 time');
+  assert.equal(describeFeatureValue({ value: 0 }, 'android'), 'Not called by the app');
+  assert.equal(describeFeatureValue({ value: 0.2141 }, 'sms'), 'In the message (TF-IDF weight 0.214)');
+});
+
+test('describeFeatureEffect says when a missing file feature is what pushed the result', () => {
+  assert.equal(describeFeatureEffect({ value: 0, contribution: 0.63 }, 'pe'), 'Not having it pushed the result towards threat.');
+  assert.equal(describeFeatureEffect({ value: 1, contribution: -0.11 }, 'pe'), 'Having it pushed the result towards safe.');
+  assert.equal(describeFeatureEffect({ value: 3, contribution: 0.2 }, 'android'), 'Having it pushed the result towards threat.');
+  assert.equal(describeFeatureEffect({ value: 0.3, contribution: 0.5 }, 'email'), 'This word pushed the result towards threat.');
 });
 
 test('newScanIds highlights only rows that were not shown before', () => {
