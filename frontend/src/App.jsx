@@ -37,7 +37,8 @@ function AppContent() {
     <AppShell items={NAV_ITEMS} activeId={route === 'result' || route === 'processing' ? 'scan' : route}>
       {route === 'dashboard' && <DashboardPage />}
       {(route === 'scan' || route === 'processing' || route === 'result') && (
-        <div hidden={route !== 'scan'}>
+        // While scanning, the form stays visible (blurred behind the popup) but cannot be used
+        <div hidden={route === 'result'} inert={route === 'processing'}>
           <NewScanPage
             onScanStart={handleScanStart}
             isProcessing={route === 'processing'}

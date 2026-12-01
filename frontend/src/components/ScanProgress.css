@@ -2,9 +2,7 @@
   --progress-blue: #0788e8;
   --progress-green: #00b894;
   display: grid;
-  min-height: 100svh;
   place-items: center;
-  background: #fff;
   color: #14475a;
   font-family: Inter, system-ui, sans-serif;
   text-align: center;
@@ -12,20 +10,20 @@
 
 .scan-progress__card {
   display: flex;
-  width: min(100%, 800px);
+  width: 100%;
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
-  padding: 48px 32px;
+  padding: 30px 24px 18px; /* compact: it sits inside the scanning popup */
 }
 
 .scan-progress__spinner {
   display: grid;
-  width: 240px;
-  height: 240px;
+  width: 132px;
+  height: 132px;
   flex: none;
   place-items: center;
-  border: 18px solid transparent;
+  border: 11px solid transparent;
   border-top-color: var(--progress-blue);
   border-right-color: var(--progress-blue);
   border-bottom-color: var(--progress-green);
@@ -35,7 +33,7 @@
 }
 
 .scan-progress__spinner svg {
-  width: 92px;
+  width: 54px;
   fill: none;
   stroke: #236b86;
   stroke-linecap: round;
@@ -44,9 +42,9 @@
 }
 
 .scan-progress__card h2 {
-  margin: 24px 0 4px;
+  margin: 18px 0 4px;
   color: #236b86;
-  font-size: 30px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.2;
@@ -54,7 +52,7 @@
 
 .scan-progress__description {
   color: #71839c;
-  font-size: 17px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
@@ -63,7 +61,7 @@
   width: 100%;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  margin: 48px 0 48px;
+  margin: 26px 0 22px;
   padding: 0;
   list-style: none;
 }
@@ -80,32 +78,33 @@
 
 .scan-progress__step:not(:last-child)::after {
   position: absolute;
-  top: 39px;
-  left: calc(50% + 50px);
-  width: calc(100% - 78px);
-  height: 4px;
+  top: 21px;
+  left: calc(50% + 30px);
+  width: calc(100% - 52px);
+  height: 3px;
   background: #dce0e3;
   content: '';
   transition: background-color 0.5s ease;
 }
 
 .scan-progress__step-icon {
+  position: relative;
   z-index: 1;
   display: grid;
-  width: 60px;
-  height: 60px;
+  width: 44px;
+  height: 44px;
   place-items: center;
-  border: 10px solid #cbd1d6;
+  border: 7px solid #cbd1d6;
   border-radius: 50%;
   background: #edf0f2;
   color: #236b86;
-  font-size: 27px;
+  font-size: 19px;
   transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease;
 }
 
 .scan-progress__step-label {
-  margin-top: 10px;
-  font-size: 14px;
+  margin-top: 8px;
+  font-size: 13px;
   line-height: 1.25;
 }
 
@@ -138,7 +137,18 @@
   border-color: #d5e9fb;
   background: var(--progress-blue);
   color: #fff;
-  animation: scan-progress-pulse 1.5s ease-in-out infinite;
+}
+
+/* Loading ring that spins around whichever step is in progress */
+.scan-progress__step--active .scan-progress__step-icon::before {
+  position: absolute;
+  inset: -12px;
+  border: 3px solid transparent;
+  border-top-color: var(--progress-blue);
+  border-right-color: var(--progress-blue);
+  border-radius: 50%;
+  content: '';
+  animation: scan-progress-rotate 0.9s linear infinite;
 }
 
 .scan-progress__step--active .scan-progress__step-status {
@@ -176,39 +186,35 @@
   to { transform: rotate(360deg); }
 }
 
-@keyframes scan-progress-pulse {
-  50% { box-shadow: 0 0 0 5px rgba(8, 136, 232, 0.12); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .scan-progress__spinner,
-  .scan-progress__step--active .scan-progress__step-icon {
+  .scan-progress__step--active .scan-progress__step-icon::before {
     animation: none;
   }
 }
 
 @media (max-width: 640px) {
   .scan-progress__card {
-    padding: 36px 16px;
+    padding: 24px 12px 14px;
   }
 
   .scan-progress__spinner {
-    width: 176px;
-    height: 176px;
-    border-width: 14px;
+    width: 104px;
+    height: 104px;
+    border-width: 9px;
   }
 
   .scan-progress__spinner svg {
-    width: 72px;
+    width: 44px;
   }
 
   .scan-progress__card h2 {
-    font-size: 23px;
+    font-size: 19px;
   }
 
   .scan-progress__description {
-    max-width: 360px;
-    font-size: 15px;
+    max-width: 320px;
+    font-size: 13px;
   }
 
   .scan-progress__desktop-break {
@@ -217,21 +223,25 @@
 
   .scan-progress__steps {
     gap: 2px;
-    margin: 38px 0;
+    margin: 22px 0 18px;
   }
 
   .scan-progress__step:not(:last-child)::after {
-    top: 29px;
-    left: calc(50% + 31px);
-    width: calc(100% - 48px);
+    top: 17px;
+    left: calc(50% + 24px);
+    width: calc(100% - 40px);
     height: 3px;
   }
 
   .scan-progress__step-icon {
-    width: 44px;
-    height: 44px;
-    border-width: 7px;
-    font-size: 20px;
+    width: 36px;
+    height: 36px;
+    border-width: 6px;
+    font-size: 15px;
+  }
+
+  .scan-progress__step--active .scan-progress__step-icon::before {
+    inset: -9px;
   }
 
   .scan-progress__step-label {
