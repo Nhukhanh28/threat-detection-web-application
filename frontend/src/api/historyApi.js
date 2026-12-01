@@ -25,12 +25,15 @@ async function request(path, { method = 'GET', signal } = {}) {
   }
 }
 
-// One page of stored scans. channel: email | sms | file; hours: only scans from the last N hours.
-export function fetchHistory({ limit = 10, offset = 0, channel = '', search = '', hours = null, signal } = {}) {
+// One page of stored scans. channel: email | sms | file; hours: only scans from the last N hours;
+// start/end (ms or Date): an exact time range, set by brushing the risk timeline.
+export function fetchHistory({ limit = 10, offset = 0, channel = '', search = '', hours = null, start = null, end = null, signal } = {}) {
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (channel) params.set('channel', channel);
   if (search.trim()) params.set('search', search.trim());
   if (hours) params.set('hours', String(hours));
+  if (start != null) params.set('start', new Date(start).toISOString());
+  if (end != null) params.set('end', new Date(end).toISOString());
   return request(`/api/history?${params}`, { signal });
 }
 

@@ -46,6 +46,13 @@ def _needs_review(record: ScanRecord) -> bool:
     return record.action_status == STATUS_REVIEW or record.label == "uncertain"
 
 
+def _as_naive_utc(moment: datetime | None) -> datetime | None:
+    """Naive UTC for comparing with stored times; naive input is taken as UTC already."""
+    if moment is None or moment.tzinfo is None:
+        return moment
+    return moment.astimezone(timezone.utc).replace(tzinfo=None)
+
+
 def count_threat_signals(result_json: str | None) -> dict[str, int] | None:
     """Count the saved result's "towards threat" signals as high / medium / low.
 
@@ -81,7 +88,8 @@ def count_threat_signals(result_json: str | None) -> dict[str, int] | None:
     description=(
         "Retrieve stored scan summaries, newest first. Message content is never stored, so the keyword "
         "search matches the result label, the source and the scan ID. Supports filtering by source "
-        "(`file` covers `android` and `pe`), label and age in hours, with offset/limit pagination. "
+        "(`file` covers `android` and `pe`), label, age in hours and an exact time range (`start`/`end`, "
+        "used by the risk timeline's brush), with offset/limit pagination. "
         "Each item includes `threat_signals`: the report's threat signals counted by strength."
     ),
 )
@@ -111,6 +119,16 @@ def list_history(
         description="Only scans from the last N hours (scans are deleted after the retention period anyway).",
         examples=[24],
     ),
+    start: datetime | None = Query(
+        None,
+        description="Only scans at or after this time (ISO 8601; without a time zone it is read as UTC).",
+        examples=["2026-12-01T09:00:00Z"],
+    ),
+    end: datetime | None = Query(
+        None,
+        description="Only scans before this time (ISO 8601; must be after `start`).",
+        examples=["2026-12-01T12:00:00Z"],
+    ),
     limit: int = Query(50, ge=1, le=500, description="Maximum number of items per page (1-500).", examples=[10]),
     offset: int = Query(0, ge=0, description="Number of records to skip before starting the page."),
     db: Session = Depends(get_db),
@@ -133,6 +151,15 @@ def list_history(
     if hours:
         since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=hours)
         query = query.filter(ScanRecord.created_at >= since)
+    # Stored times are naive UTC, so convert any time-zone-aware bound first
+    start_utc = _as_naive_utc(start)
+    end_utc = _as_naive_utc(end)
+    if start_utc and end_utc and start_utc >= end_utc:
+        raise HTTPException(status_code=422, detail="The time range must end after it starts.")
+    if start_utc:
+        query = query.filter(ScanRecord.created_at >= start_utc)
+    if end_utc:
+        query = query.filter(ScanRecord.created_at < end_utc)
 
     # Count before offset/limit so the frontend knows how many pages there are
     total = query.count()

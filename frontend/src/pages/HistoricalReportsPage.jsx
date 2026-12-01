@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { deleteScanRecord, fetchHistory } from '../api/historyApi.js';
 import { fetchScanResult } from '../api/scanApi.js';
 import ChannelIcon from '../components/ChannelIcon.jsx';
+import RiskTimeline from '../components/charts/RiskTimeline.jsx';
 import { resultBadge } from '../dashboard/metrics.js';
 import { exportHistoryCsv } from '../lib/exportUtils.js';
 import {
@@ -115,7 +116,8 @@ export default function HistoricalReportsPage({ onOpenReport }) {
   // A Dashboard donut slice opens this page with ?source=…&search=… already applied
   const [initial] = useState(() => filtersFromHash(window.location.hash));
   const [searchText, setSearchText] = useState(initial.search);
-  const [filters, setFilters] = useState({ ...initial, hours: TIME_FILTERS[0].value, offset: 0 });
+  // start/end (ms) come from brushing the risk timeline; null shows the whole time range
+  const [filters, setFilters] = useState({ ...initial, hours: TIME_FILTERS[0].value, start: null, end: null, offset: 0 });
   const [reloadCount, setReloadCount] = useState(0);
   const filtersKey = JSON.stringify(filters);
   const loading = loadedKey !== filtersKey; // derived, so no state is set before the request
@@ -151,8 +153,24 @@ export default function HistoricalReportsPage({ onOpenReport }) {
 
   const setFilter = (key) => (event) => {
     const value = key === 'hours' ? Number(event.target.value) : event.target.value;
-    setFilters((current) => ({ ...current, [key]: value, offset: 0 }));
+    // A new time range menu choice replaces any range brushed on the timeline
+    const brushed = key === 'hours' ? { start: null, end: null } : {};
+    setFilters((current) => ({ ...current, [key]: value, ...brushed, offset: 0 }));
   };
+
+  // Linked views: the timeline's brush filters the table
+  const selectTimeRange = useCallback((range) => {
+    setFilters((current) => ({ ...current, start: range?.[0] ?? null, end: range?.[1] ?? null, offset: 0 }));
+  }, []);
+
+  const openFromTimeline = useCallback(async (scan) => {
+    try {
+      const result = await fetchScanResult(scan.id);
+      onOpenReport(savedReport(scan, result));
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [onOpenReport]);
 
   async function withResult(scan, action) {
     setBusyId(scan.id);
@@ -238,6 +256,23 @@ export default function HistoricalReportsPage({ onOpenReport }) {
         </div>
       )}
       <p className="history__notice" role="status">{notice}</p>
+
+      <RiskTimeline
+        channel={filters.channel}
+        search={filters.search}
+        hours={filters.hours}
+        selection={filters.start != null ? [filters.start, filters.end] : null}
+        onSelect={selectTimeRange}
+        onOpenScan={openFromTimeline}
+        refreshKey={reloadCount}
+      />
+      {filters.start != null && (
+        <p className="history__range" role="status">
+          Table shows scans from {new Date(filters.start).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} to{' '}
+          {new Date(filters.end).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} only.
+          <button type="button" className="btn-quiet" onClick={() => selectTimeRange(null)}>Clear time selection</button>
+        </p>
+      )}
 
       <div className="history__table-wrap">
         <table className="history__table" aria-busy={loading}>

@@ -76,6 +76,26 @@ def test_hours_filter_keeps_only_recent_scans(client):
     assert client.get("/api/history", params={"hours": 24}).json()["total"] == 2
 
 
+def test_time_range_filter_used_by_the_risk_timeline_brush(client):
+    add_scan("sms", "spam", hours_ago=1)
+    add_scan("sms", "spam", hours_ago=5)
+    add_scan("sms", "spam", hours_ago=10)
+    now = datetime.now(timezone.utc)
+
+    window = {"start": (now - timedelta(hours=6)).isoformat(), "end": (now - timedelta(hours=2)).isoformat()}
+    assert client.get("/api/history", params=window).json()["total"] == 1
+    assert client.get("/api/history", params={"start": window["start"]}).json()["total"] == 2
+    # A naive time is read as UTC, the same as stored times
+    naive = (now - timedelta(hours=6)).replace(tzinfo=None).isoformat()
+    assert client.get("/api/history", params={"start": naive}).json()["total"] == 2
+
+
+def test_time_range_must_end_after_it_starts(client):
+    now = datetime.now(timezone.utc)
+    response = client.get("/api/history", params={"start": now.isoformat(), "end": (now - timedelta(hours=1)).isoformat()})
+    assert response.status_code == 422
+
+
 def test_items_count_threat_signals_by_relative_strength(client):
     add_scan("email", "phishing", top_features=[
         feature("verify", 3.0, "threat"),     # 100% of the strongest: high

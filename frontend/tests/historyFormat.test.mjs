@@ -11,6 +11,7 @@ import {
   signalCount,
   sourceInfo,
   statusBadge,
+  timelinePoint,
   TIME_FILTERS,
 } from '../src/lib/historyFormat.js';
 
@@ -101,4 +102,13 @@ test('reportTitle gives a readable PDF file name in local time', () => {
   assert.equal(reportTitle('sms', local), 'Detection Report - SMS - 2026-12-01 23-24');
   assert.equal(reportTitle('pe', 'not a date'), 'Detection Report - Windows PE');
   assert.equal(reportTitle(undefined, local).startsWith('Detection Report - Scan - '), true);
+});
+
+test('timelinePoint places a scan by time and risk, keyed by what the system did', () => {
+  const point = timelinePoint({ id: 'a', created_at: '2026-12-01T10:00:00Z', risk_score: 96, action_status: 'AUTOMATED_BLOCK', label: 'phishing', channel: 'email' });
+  assert.equal(point.time, Date.parse('2026-12-01T10:00:00Z'));
+  assert.equal(point.risk, 96);
+  assert.equal(point.decision, 'blocked');
+  assert.equal(timelinePoint({ created_at: '2026-12-01T10:00:00Z', risk_score: 30, label: 'uncertain', action_status: 'AUTOMATED_PASS' }).decision, 'review');
+  assert.equal(timelinePoint({ created_at: '2026-12-01T10:00:00Z', risk_score: null }), null);
 });

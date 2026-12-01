@@ -3,14 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  decisionThreshold,
   familyName,
   familyRows,
   fileDescription,
-  reviewReason,
   unknownSummary,
   voteRows,
 } from '../src/lib/fileResult.js';
+import { decisionSummary, decisionZones, splitVoteAlwaysHeld } from '../src/dashboard/metrics.js';
 
 const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 const android = load('android_malware');
@@ -32,22 +31,23 @@ test('Android malware: both models plus the weighted ensemble are charted', () =
   assert.deepEqual(rows.map((row) => row.name), ['XGBoost', 'Random Forest', 'Weighted ensemble']);
   assert.equal(rows[0].weight, 0.5);
   assert.equal(rows[2].threat, android.threat_score);
-  assert.equal(decisionThreshold('android'), 0.5);
 });
 
 test('PE: a single model has no extra ensemble bar and uses the 70% malware cut-off', () => {
   const rows = voteRows(peUncertain);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].vote, 'benign');
-  assert.equal(decisionThreshold('pe'), 0.7);
 });
 
-test('PE uncertain: the review reason quotes the leaning, trust score and the 85 needed', () => {
-  const reason = reviewReason(peUncertain);
-  assert.match(reason, /The model leaned benign \(76\.6% confident\)/);
-  assert.match(reason, /trust score of 77\/100 is below the 85/);
-  assert.equal(reviewReason(android), null);
-  assert.equal(reviewReason(peUnknown), null);
+test('PE uncertain: the decision says which way the model leaned', () => {
+  assert.equal(decisionSummary(peUncertain, 0.85).text,
+    'Unclear result (leaning benign), held for review. Trust 77% is below the 85% needed to decide automatically.');
+});
+
+test('decision zones split the score at 1 - T and T', () => {
+  assert.deepEqual(decisionZones(0.85).map((z) => [z.label, Math.round(z.from * 100), Math.round(z.to * 100)]),
+    [['Allowed', 0, 15], ['Held for review', 15, 85], ['Blocked', 85, 100]]);
+  assert.equal(decisionZones(null), null);
 });
 
 test('Unknown features: names are listed and long lists are shortened', () => {
@@ -62,4 +62,11 @@ test('File descriptions follow how the backend routes uploads', () => {
   assert.equal(fileDescription('pe', 'imports.json').type, 'Windows PE feature data (CSV/JSON)');
   assert.equal(fileDescription('android', 'sample_android.csv').type, 'Android feature data (CSV/JSON)');
   assert.equal(fileDescription('android', undefined).type, 'Android feature data (CSV/JSON)'); // reopened scan
+});
+
+test('a split vote is always held with the deployed weights and an 85% threshold', () => {
+  assert.equal(splitVoteAlwaysHeld([0.6, 0.4], 0.85), true); // email: best split trust factor 0.8
+  assert.equal(splitVoteAlwaysHeld([0.5, 0.5], 0.85), true); // sms, android: 0.75
+  assert.equal(splitVoteAlwaysHeld([0.9, 0.1], 0.85), false); // 0.95 could still pass
+  assert.equal(splitVoteAlwaysHeld([1], 0.85), false); // one model cannot split
 });

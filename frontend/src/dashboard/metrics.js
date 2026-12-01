@@ -58,6 +58,30 @@ export function decisionBadge(scan) {
 }
 
 const THREAT_NAMES = { phishing: 'Phishing', spam: 'Spam', malware: 'Malware' };
+
+// The three outcomes along a 0-100% threat score, for the "How each model voted" chart.
+// The system acts on its own only when trust reaches the review threshold T. When every model
+// votes the same way, trust equals the confidence in the verdict, so the score must reach T
+// (blocked) or fall to 1 - T (allowed); anything between is held. Returns null without T.
+// True when a split vote can never reach the threshold: trust = confidence x (0.5 + 0.5 x agreement)
+// (backend/app/services/scoring.py), and with a split vote agreement is at most 1 - the smallest weight.
+export function splitVoteAlwaysHeld(weights, reviewThreshold) {
+  const list = (weights ?? []).filter((w) => Number.isFinite(w) && w > 0);
+  if (list.length < 2 || !Number.isFinite(reviewThreshold)) return false;
+  const total = list.reduce((sum, w) => sum + w, 0);
+  const bestSplitAgreement = 1 - Math.min(...list) / total;
+  return 0.5 + 0.5 * bestSplitAgreement < reviewThreshold;
+}
+
+export function decisionZones(reviewThreshold) {
+  if (!Number.isFinite(reviewThreshold) || reviewThreshold <= 0.5 || reviewThreshold >= 1) return null;
+  const low = 1 - reviewThreshold;
+  return [
+    { key: 'allowed', from: 0, to: low, label: 'Allowed' },
+    { key: 'review', from: low, to: reviewThreshold, label: 'Held for review' },
+    { key: 'blocked', from: reviewThreshold, to: 1, label: 'Blocked' },
+  ];
+}
 const SAFE_LABELS = new Set(['legitimate', 'ham', 'benign']);
 
 // One plain-English sentence for the top of the Detection Report: what was found, what the
@@ -74,7 +98,9 @@ export function decisionSummary(result, reviewThreshold) {
   if (held) {
     found = threat ? `Probably ${threat.toLowerCase()}, held for review.`
       : SAFE_LABELS.has(result?.label) ? 'Probably safe, held for review.'
-        : 'Unclear result, held for review.';
+        : result?.candidate_label && result.candidate_label !== 'uncertain'
+          ? `Unclear result (leaning ${result.candidate_label}), held for review.`
+          : 'Unclear result, held for review.';
   } else if (decision === DECISION_BADGES.AUTOMATED_BLOCK) {
     found = `${threat ?? 'Threat'} detected and blocked automatically.`;
   } else if (decision === DECISION_BADGES.AUTOMATED_PASS) {
@@ -145,6 +171,23 @@ export function niceAxis(maxValue, tickCount = 4) {
 }
 
 // Chart 3 filter: direction is 'all' | 'threat' | 'safe'; keeps the API's ranking order.
+// Start of the Model Info score axis: the lowest score rounded down to 5 points, so close
+// scores can be told apart (the chart uses dots, which need no zero baseline, and says so)
+export function metricsScaleStart(values) {
+  const list = (values ?? []).filter(Number.isFinite);
+  if (!list.length) return 0;
+  return Math.max(0, Math.floor((Math.min(...list) - 0.02) * 20) / 20);
+}
+
+// Order for the top features chart: strongest effect first (the default), or by name
+export function sortFeatures(features, by = 'strength') {
+  const list = [...(features ?? [])];
+  if (by === 'name') {
+    return list.sort((a, b) => String(a.display_name ?? a.feature).localeCompare(String(b.display_name ?? b.feature)));
+  }
+  return list.sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
+}
+
 export function filterFeatures(features, direction = 'all', limit = 10) {
   const list = Array.isArray(features) ? features : [];
   const kept = direction === 'all' ? list : list.filter((f) => f.direction === direction);
@@ -162,15 +205,14 @@ export function describeFeatureValue(feature, channel) {
   return `In the message (TF-IDF weight ${value.toFixed(3)})`;
 }
 
-// Which way the signal pushed, and whether it was having the feature or missing it that did so
-export function describeFeatureEffect(feature, channel) {
-  const towards = Number(feature?.contribution) > 0 ? 'threat' : 'safe';
-  if (channel === 'pe' || channel === 'android') {
-    return Number(feature?.value ?? 0) > 0
-      ? `Having it pushed the result towards ${towards}.`
-      : `Not having it pushed the result towards ${towards}.`;
-  }
-  return `This word pushed the result towards ${towards}.`;
+// Short note under a signal's name on the signal cards. Words always come from the message,
+// so text signals need none. For files it says whether the feature is there, and flags when
+// it is the feature being missing that counts (XGBoost scores absences too).
+export function featureNote(feature, channel) {
+  if (channel !== 'pe' && channel !== 'android') return null;
+  const present = Number(feature?.value ?? 0) > 0;
+  const value = describeFeatureValue(feature, channel);
+  return present ? value : `${value} · its absence counts`;
 }
 
 // IDs in the latest feed that were not shown before, so new rows can be highlighted.

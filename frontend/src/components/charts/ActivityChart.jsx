@@ -15,6 +15,7 @@ import {
 } from 'd3';
 import { formatCount, niceAxis } from '../../dashboard/metrics.js';
 import { useElementWidth } from '../../lib/useElementWidth.js';
+import ChartDownload from './ChartDownload.jsx';
 import './charts.css';
 
 const HEIGHT = 240;
@@ -189,6 +190,11 @@ export default function ActivityChart({ buckets }) {
         ) : (
           <span className="activity__hint">Drag across the chart to zoom</span>
         )}
+        <ChartDownload
+          svgRef={svgRef}
+          title="Scan activity, last 24 hours"
+          legend={SERIES.filter((s) => visible[s.key]).map((s) => ({ label: s.label, color: s.color }))}
+        />
       </div>
       <div className="activity__plot">
         <svg

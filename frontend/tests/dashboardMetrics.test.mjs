@@ -6,14 +6,16 @@ import {
   compareWithYesterday,
   decisionBadge,
   decisionSummary,
-  describeFeatureEffect,
   describeFeatureValue,
+  featureNote,
   filterFeatures,
   newScanIds,
   niceAxis,
   resultBadge,
   riskBand,
+  sortFeatures,
   withShares,
+  metricsScaleStart,
 } from '../src/dashboard/metrics.js';
 
 test('compareWithYesterday colours threats and safe scans the right way', () => {
@@ -61,11 +63,11 @@ test('labels and badges are readable', () => {
   assert.equal(describeFeatureValue({ value: 0.2141 }, 'sms'), 'In the message (TF-IDF weight 0.214)');
 });
 
-test('describeFeatureEffect says when a missing file feature is what pushed the result', () => {
-  assert.equal(describeFeatureEffect({ value: 0, contribution: 0.63 }, 'pe'), 'Not having it pushed the result towards threat.');
-  assert.equal(describeFeatureEffect({ value: 1, contribution: -0.11 }, 'pe'), 'Having it pushed the result towards safe.');
-  assert.equal(describeFeatureEffect({ value: 3, contribution: 0.2 }, 'android'), 'Having it pushed the result towards threat.');
-  assert.equal(describeFeatureEffect({ value: 0.3, contribution: 0.5 }, 'email'), 'This word pushed the result towards threat.');
+test('featureNote is shown once per file signal and flags when an absence counts', () => {
+  assert.equal(featureNote({ value: 0, contribution: 0.63 }, 'pe'), 'Not imported by the file · its absence counts');
+  assert.equal(featureNote({ value: 1, contribution: -0.11 }, 'pe'), 'Imported by the file');
+  assert.equal(featureNote({ value: 4, contribution: 0.6 }, 'android'), 'Called 4 times');
+  assert.equal(featureNote({ value: 0.3, contribution: 0.5 }, 'email'), null); // words are always in the message
 });
 
 test('newScanIds highlights only rows that were not shown before', () => {
@@ -127,4 +129,17 @@ test('decisionSummary never guesses the threshold and handles a rounded 85', () 
   assert.equal(decisionSummary(held, null).text, 'Probably phishing, held for review.');
   assert.equal(decisionSummary({ label: 'malware', action_status: 'AUTOMATED_BLOCK' }, 0.85).text,
     'Malware detected and blocked automatically.');
+});
+
+test('sortFeatures orders by strength (either direction) or by name', () => {
+  const list = [{ display_name: 'b', contribution: -0.5 }, { display_name: 'a', contribution: 0.2 }, { display_name: 'c', contribution: 0.9 }];
+  assert.deepEqual(sortFeatures(list).map((f) => f.display_name), ['c', 'b', 'a']);
+  assert.deepEqual(sortFeatures(list, 'name').map((f) => f.display_name), ['a', 'b', 'c']);
+  assert.equal(list[0].display_name, 'b'); // the input is not changed
+});
+
+test('metricsScaleStart rounds down below the lowest score', () => {
+  assert.equal(metricsScaleStart([0.842, 0.99]), 0.8);
+  assert.equal(metricsScaleStart([0.9171, 0.7]), 0.65);
+  assert.equal(metricsScaleStart([]), 0);
 });
