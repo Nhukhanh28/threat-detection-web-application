@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { deleteScanRecord } from '../api/historyApi.js';
 import { submitScan } from '../api/scanApi.js';
 import ScanProgress from '../components/ScanProgress.jsx';
@@ -6,6 +6,7 @@ import { ScanContext } from '../context/scanContext.js';
 import { announceScanCompleted } from '../lib/scanEvents.js';
 import { routeHref } from '../lib/useHashRoute.js';
 import './pages.css';
+import './ScanProcessing.css';
 
 const MIN_SCAN_DURATION_MS = 5000;
 
@@ -51,6 +52,18 @@ export default function ScanProcessing({ onComplete }) {
   const controllerRef = useRef(null);
   const requestRef = useRef(null);
   const completedRef = useRef(false);
+  const actionRef = useRef(null); // Cancel (or Retry) button, focused when the popup opens
+  const titleId = useId();
+
+  // The popup covers the page: stop the page behind it scrolling and put keyboard focus inside
+  useEffect(() => {
+    document.body.classList.add('scan-overlay-open');
+    return () => document.body.classList.remove('scan-overlay-open');
+  }, []);
+
+  useEffect(() => {
+    actionRef.current?.focus();
+  }, [error]);
 
   useEffect(() => {
     if (!draft) {
@@ -103,27 +116,30 @@ export default function ScanProcessing({ onComplete }) {
     setAttempt((current) => current + 1);
   }
 
+  // Popup over the blurred New Scan page: progress steps and Cancel, or the error with Retry
   return (
-    <div className="page page--narrow">
-      {error ? (
-        <section className="card" role="alert">
-          <h1>Scan could not be completed</h1>
-          <p>{error.message}</p>
-          <div className="scan-processing__actions">
-            <button type="button" className="btn btn--primary" onClick={retry}>Retry scan</button>
-            <button type="button" className="btn-quiet" onClick={cancelAndReturn}>Back to form</button>
+    <div className="scan-overlay">
+      <section className="scan-overlay__dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        {error ? (
+          <div className="scan-overlay__error" role="alert">
+            <h2 id={titleId}>Scan could not be completed</h2>
+            <p>{error.message}</p>
+            <div className="scan-processing__actions">
+              <button type="button" className="btn btn--primary" onClick={retry} ref={actionRef}>Retry scan</button>
+              <button type="button" className="btn-quiet" onClick={cancelAndReturn}>Back to form</button>
+            </div>
           </div>
-        </section>
-      ) : (
-        <>
-          <ScanProgress />
-          <div className="scan-processing__actions">
-            <button type="button" className="btn-quiet" onClick={cancelAndReturn}>
-              Cancel scan and return to form
-            </button>
-          </div>
-        </>
-      )}
+        ) : (
+          <>
+            <ScanProgress titleId={titleId} />
+            <div className="scan-processing__actions">
+              <button type="button" className="btn-quiet" onClick={cancelAndReturn} ref={actionRef}>
+                Cancel scan and return to form
+              </button>
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 }
