@@ -121,7 +121,7 @@ def test_old_database_gets_the_new_columns_without_losing_rows(tmp_path):
 
     added = add_missing_columns(engine)
 
-    assert sorted(added) == ["scans.action_status", "scans.risk_score", "scans.trust_score"]
+    assert sorted(added) == ["scans.action_status", "scans.result_json", "scans.risk_score", "scans.trust_score"]
     assigned, redacted = migrate_scan_privacy(engine)
     assert (assigned, redacted) == (1, 1)
     columns = {c["name"] for c in inspect(engine).get_columns("scans")}
