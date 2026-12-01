@@ -1,0 +1,35 @@
+/* Same shape as the "Recommended action" box below it, with a colour for the decision */
+.decision-summary {
+  margin-top: 14px;
+  padding: 10px 14px 12px;
+  border: 1px solid #d7dee6;
+  border-left-width: 4px;
+  border-radius: 7px;
+  background: #f6f8fa;
+  color: #25364b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.decision-summary strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+}
+
+.decision-summary p {
+  margin: 0;
+}
+
+.decision-summary--malware { border-left-color: #c0392b; background: #fdf3f2; }
+.decision-summary--malware strong { color: #a8322a; }
+.decision-summary--safe { border-left-color: #2e7d46; background: #f1f9f3; }
+.decision-summary--safe strong { color: #2e7d46; }
+.decision-summary--review { border-left-color: #c27a17; background: #fdf7ec; }
+.decision-summary--review strong { color: #8a5a10; }
+
+@media print {
+  .decision-summary {
+    break-inside: avoid;
+  }
+}

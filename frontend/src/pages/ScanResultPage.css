@@ -42,25 +42,6 @@
   width: 100%;
 }
 
-/* One plain-English sentence: what was found, what the system did, and why */
-.scan-result-page__decision {
-  max-width: 760px;
-  margin: 12px auto 0;
-  padding: 9px 14px;
-  border: 1px solid #d7dee6;
-  border-left-width: 4px;
-  border-radius: 8px;
-  background: #f6f8fa;
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.45;
-  text-align: left;
-}
-
-.scan-result-page__decision--malware { border-left-color: #c0392b; background: #fdf3f2; }
-.scan-result-page__decision--safe { border-left-color: #2e7d46; background: #f1f9f3; }
-.scan-result-page__decision--review { border-left-color: #c27a17; background: #fdf7ec; }
-
 /* Both "Download PDF" buttons print this page, so it must read well on paper */
 @media print {
   /* Keep the coloured bars, badges and gauge even when "Background graphics" is unticked */
@@ -68,10 +49,6 @@
   .scan-result-page * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-  }
-
-  .scan-result-page__decision {
-    break-inside: avoid;
   }
 
   /* Buttons that only work on screen */

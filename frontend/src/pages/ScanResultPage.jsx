@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { fetchHealth } from '../api/dashboardApi.js';
+import { useEffect, useRef } from 'react';
 import EmailResultView from '../components/result/EmailResultView.jsx';
 import FileResultView from '../components/result/FileResultView.jsx';
 import SmsResultView from '../components/result/SmsResultView.jsx';
-import { decisionSummary } from '../dashboard/metrics.js';
 import { reportTitle } from '../lib/historyFormat.js';
 import { routeHref } from '../lib/useHashRoute.js';
 import './ScanResultPage.css';
@@ -48,20 +46,10 @@ function issueReportUrl(result, channel, trueLabel) {
 
 export default function ScanResultPage({ scan }) {
   const headingRef = useRef(null);
-  const [reviewThreshold, setReviewThreshold] = useState(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
     headingRef.current?.focus();
-  }, []);
-
-  // The review threshold for the decision sentence comes from the backend, never a copy here
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchHealth({ signal: controller.signal })
-      .then((health) => setReviewThreshold(health?.review_threshold ?? null))
-      .catch(() => {}); // the sentence simply leaves out the threshold part
-    return () => controller.abort();
   }, []);
 
   // The page title becomes the suggested file name in the browser's Save as PDF dialog
@@ -96,7 +84,6 @@ export default function ScanResultPage({ scan }) {
   }
 
   const { result, input, channel, scannedAt } = scan;
-  const summary = decisionSummary(result, reviewThreshold);
 
   function reportWrongResult(trueLabel) {
     window.open(issueReportUrl(result, channel, trueLabel), '_blank', 'noopener,noreferrer');
@@ -118,9 +105,6 @@ export default function ScanResultPage({ scan }) {
             <span><strong>Models:</strong> {modelNames(result.models)}</span>
             <span><strong>Scan ID:</strong> {result.id ?? 'Not available'}</span>
           </div>
-          <p className={`scan-result-page__decision scan-result-page__decision--${summary.tone}`}>
-            <strong>Decision:</strong> {summary.text}
-          </p>
         </div>
       </header>
 
