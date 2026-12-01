@@ -25,6 +25,18 @@ export const TIME_FILTERS = [
   { value: 1, label: 'Last hour' },
 ];
 
+// Starting filters from a link such as #/history?source=file&search=malware (from the
+// Dashboard donut). Unknown sources are ignored and the search is trimmed to the API limit.
+export function filtersFromHash(hash) {
+  const query = String(hash ?? '').split('?')[1] ?? '';
+  const params = new URLSearchParams(query);
+  const source = params.get('source') ?? '';
+  return {
+    channel: SOURCE_FILTERS.some((option) => option.value === source) ? source : '',
+    search: (params.get('search') ?? '').trim().slice(0, 100),
+  };
+}
+
 export function sourceInfo(channel) {
   return SOURCE[channel] ?? { label: String(channel ?? 'Unknown'), icon: null };
 }

@@ -20,6 +20,18 @@ export function resultBadge(label) {
   return RESULT_BADGES[label] ?? { text: String(label ?? 'Unknown'), tone: 'review' };
 }
 
+// Donut slice -> Historical Reports already filtered to that threat type (source + result label)
+const HISTORY_FILTERS = {
+  Phishing: { source: 'email', search: 'phishing' },
+  Spam: { source: 'sms', search: 'spam' },
+  Malware: { source: 'file', search: 'malware' },
+};
+
+export function historyLinkFor(category) {
+  const filter = HISTORY_FILTERS[category];
+  return filter ? `#/history?${new URLSearchParams(filter)}` : '#/history';
+}
+
 export function formatCount(value) {
   return Number(value ?? 0).toLocaleString('en-US');
 }
@@ -64,46 +76,6 @@ export function niceAxis(maxValue, tickCount = 4) {
   const ticks = [];
   for (let v = 0; v <= top; v += step) ticks.push(v);
   return { max: top, ticks };
-}
-
-// Monotone cubic curve (no overshoot below zero) through points [[x, y], ...] as an SVG path.
-export function smoothPath(points) {
-  const n = points.length;
-  if (n === 0) return '';
-  if (n === 1) return `M${points[0][0]},${points[0][1]}`;
-  const dx = [];
-  const slope = [];
-  for (let i = 0; i < n - 1; i += 1) {
-    dx.push(points[i + 1][0] - points[i][0]);
-    slope.push((points[i + 1][1] - points[i][1]) / dx[i]);
-  }
-  const tangent = [slope[0]];
-  for (let i = 1; i < n - 1; i += 1) {
-    tangent.push(slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2);
-  }
-  tangent.push(slope[n - 2]);
-  for (let i = 0; i < n - 1; i += 1) {
-    if (slope[i] === 0) {
-      tangent[i] = 0;
-      tangent[i + 1] = 0;
-    } else {
-      const a = tangent[i] / slope[i];
-      const b = tangent[i + 1] / slope[i];
-      const h = Math.hypot(a, b);
-      if (h > 3) {
-        tangent[i] = (3 * a * slope[i]) / h;
-        tangent[i + 1] = (3 * b * slope[i]) / h;
-      }
-    }
-  }
-  let d = `M${points[0][0]},${points[0][1]}`;
-  for (let i = 0; i < n - 1; i += 1) {
-    const [x0, y0] = points[i];
-    const [x1, y1] = points[i + 1];
-    const third = dx[i] / 3;
-    d += ` C${x0 + third},${y0 + tangent[i] * third} ${x1 - third},${y1 - tangent[i + 1] * third} ${x1},${y1}`;
-  }
-  return d;
 }
 
 // Chart 3 filter: direction is 'all' | 'threat' | 'safe'; keeps the API's ranking order.

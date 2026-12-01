@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   CSV_HEADERS,
   dateParts,
+  filtersFromHash,
   historyToCsv,
   pageSummary,
   signalCount,
@@ -66,4 +67,11 @@ test('CSV has a header row, readable values and escaped cells', () => {
   assert.ok(rows[2].startsWith('"a,""b""",'));
   assert.ok(rows[2].includes('File (Windows PE),No threat detected'));
   assert.ok(rows[2].endsWith(',,,'));
+});
+
+test('filters from a Dashboard link are applied only when they are valid', () => {
+  assert.deepEqual(filtersFromHash('#/history?source=file&search=malware'), { channel: 'file', search: 'malware' });
+  assert.deepEqual(filtersFromHash('#/history?source=url&search=%20spam%20'), { channel: '', search: 'spam' });
+  assert.deepEqual(filtersFromHash('#/history'), { channel: '', search: '' });
+  assert.equal(filtersFromHash(`#/history?search=${'x'.repeat(150)}`).search.length, 100);
 });

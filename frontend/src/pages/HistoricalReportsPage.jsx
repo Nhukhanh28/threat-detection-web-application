@@ -8,6 +8,7 @@ import {
   SOURCE_FILTERS,
   TIME_FILTERS,
   dateParts,
+  filtersFromHash,
   pageSummary,
   signalCount,
   sourceInfo,
@@ -110,8 +111,10 @@ export default function HistoricalReportsPage({ onOpenReport }) {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busyId, setBusyId] = useState(null);
-  const [searchText, setSearchText] = useState('');
-  const [filters, setFilters] = useState({ search: '', channel: '', hours: TIME_FILTERS[0].value, offset: 0 });
+  // A Dashboard donut slice opens this page with ?source=…&search=… already applied
+  const [initial] = useState(() => filtersFromHash(window.location.hash));
+  const [searchText, setSearchText] = useState(initial.search);
+  const [filters, setFilters] = useState({ ...initial, hours: TIME_FILTERS[0].value, offset: 0 });
   const [reloadCount, setReloadCount] = useState(0);
   const filtersKey = JSON.stringify(filters);
   const loading = loadedKey !== filtersKey; // derived, so no state is set before the request

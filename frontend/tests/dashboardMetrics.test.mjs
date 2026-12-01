@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   channelLabel,
+  historyLinkFor,
   compareWithYesterday,
   describeFeatureValue,
   filterFeatures,
   newScanIds,
   niceAxis,
   resultBadge,
-  smoothPath,
   withShares,
 } from '../src/dashboard/metrics.js';
 
@@ -34,13 +34,6 @@ test('niceAxis rounds up to tidy gridlines', () => {
   assert.deepEqual(niceAxis(3).ticks, [0, 1, 2, 3]); // never half a scan
 });
 
-test('smoothPath never dips below the lowest point (no overshoot)', () => {
-  const points = [[0, 100], [10, 100], [20, 0], [30, 100]];
-  const ys = smoothPath(points).match(/-?\d+(\.\d+)?/g).map(Number).filter((_, i) => i % 2 === 1);
-  assert.ok(Math.max(...ys) <= 100 + 1e-9);
-  assert.equal(smoothPath([]), '');
-});
-
 test('filterFeatures keeps ranking order and applies the direction filter and limit', () => {
   const features = [
     { feature: 'verify', direction: 'threat' },
@@ -63,4 +56,11 @@ test('labels and badges are readable', () => {
 test('newScanIds highlights only rows that were not shown before', () => {
   assert.equal(newScanIds(null, [{ id: 1 }]).size, 0); // first load: nothing flashes
   assert.deepEqual([...newScanIds(new Set([1, 2]), [{ id: 3 }, { id: 2 }])], [3]);
+});
+
+test('historyLinkFor sends each donut category to matching Historical Reports filters', () => {
+  assert.equal(historyLinkFor('Phishing'), '#/history?source=email&search=phishing');
+  assert.equal(historyLinkFor('Spam'), '#/history?source=sms&search=spam');
+  assert.equal(historyLinkFor('Malware'), '#/history?source=file&search=malware');
+  assert.equal(historyLinkFor('Other'), '#/history');
 });

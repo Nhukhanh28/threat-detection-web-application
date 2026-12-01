@@ -6,6 +6,7 @@ import {
   channelLabel,
   compareWithYesterday,
   formatCount,
+  historyLinkFor,
   newScanIds,
   resultBadge,
 } from '../dashboard/metrics.js';
@@ -42,6 +43,11 @@ function timeOfDay(iso) {
 function details(scan) {
   if (scan.risk_score == null) return `Confidence ${Math.round(scan.confidence * 100)}%`;
   return `Risk ${scan.risk_score} · Trust ${scan.trust_score ?? '-'}`;
+}
+
+// Clicking a donut slice opens Historical Reports filtered to that threat type
+function openHistory(category) {
+  window.location.hash = historyLinkFor(category);
 }
 
 export default function DashboardPage() {
@@ -145,7 +151,7 @@ export default function DashboardPage() {
       <section className="dash__charts">
         <article className="card">
           <h2 className="card__title">Threat Distribution <small>(today)</small></h2>
-          <DonutChart slices={slices} />
+          <DonutChart slices={slices} onSelect={openHistory} />
         </article>
         <article className="card">
           <div className="dash__chart-head">
