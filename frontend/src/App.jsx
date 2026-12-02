@@ -10,11 +10,12 @@ import NewScanPage from './pages/NewScanPage.jsx';
 import ScanProcessing from './pages/ScanProcessing.jsx';
 import ScanResultPage from './pages/ScanResultPage.jsx';
 
+// short: the label on the phone's bottom navigation bar
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { id: 'scan', label: 'New Scan', icon: 'scan' },
-  { id: 'history', label: 'Historical Reports', icon: 'history' },
-  { id: 'models', label: 'Model Info', icon: 'models' },
+  { id: 'dashboard', label: 'Dashboard', short: 'Dashboard', icon: 'dashboard' },
+  { id: 'scan', label: 'New Scan', short: 'New Scan', icon: 'scan' },
+  { id: 'history', label: 'Historical Reports', short: 'History', icon: 'history' },
+  { id: 'models', label: 'Model Info', short: 'Models', icon: 'models' },
 ];
 
 function AppContent() {

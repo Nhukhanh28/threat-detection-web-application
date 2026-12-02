@@ -26,9 +26,9 @@ const HOUR = 3600 * 1000;
 // What the system did: the same words and colours as the Decision box, plus a shape so the
 // meaning never depends on colour alone (red and green look alike to many colour-blind users)
 const DECISIONS = [
-  { key: 'blocked', label: 'Blocked', color: '#c0392b', shape: symbolTriangle },
-  { key: 'review', label: 'Held for review', color: '#c27a17', shape: symbolDiamond },
-  { key: 'allowed', label: 'Allowed', color: '#2e7d46', shape: symbolCircle },
+  { key: 'blocked', label: 'Block recommended', color: '#c0392b', shape: symbolTriangle },
+  { key: 'review', label: 'Human review needed', color: '#c27a17', shape: symbolDiamond },
+  { key: 'allowed', label: 'Allow recommended', color: '#2e7d46', shape: symbolCircle },
 ];
 const BY_KEY = Object.fromEntries(DECISIONS.map((d) => [d.key, d]));
 

@@ -79,7 +79,9 @@ export default function TopFeaturesChart({ features, channel, explainedBy, summa
     const left = Math.min(190, Math.max(110, width * 0.34));
     const innerWidth = Math.max(120, width - left - MARGIN.right);
     const innerHeight = shown.length * ROW_HEIGHT;
-    const x = scaleLinear().domain([-maxAbs, maxAbs]).range([0, innerWidth]);
+    // Room for the value labels on both sides, so a long bar's "-0.99" never runs into the names
+    const valueRoom = 48;
+    const x = scaleLinear().domain([-maxAbs, maxAbs]).range([valueRoom, innerWidth - valueRoom]);
     const y = scaleBand().domain(shown.map((f) => f.feature)).range([0, innerHeight]).padding(0.28);
     const maxChars = Math.floor((left - 12) / 6.6);
 
@@ -208,7 +210,7 @@ export default function TopFeaturesChart({ features, channel, explainedBy, summa
         <p className="chart-empty">No features in this result push towards {direction}.</p>
       )}
 
-      <figure className="features-d3" ref={wrapRef} hidden={shown.length === 0}>
+      <figure className="features-d3" ref={wrapRef} hidden={shown.length === 0} onPointerLeave={() => setHover(null)}>
         <svg ref={svgRef} width={width} height={height} className="features-d3__svg" role="group" aria-labelledby={titleId} />
         {hover && (
           <div className="chart-tooltip" style={{ left: hover.left, top: hover.top }} role="status">
@@ -220,20 +222,22 @@ export default function TopFeaturesChart({ features, channel, explainedBy, summa
       </figure>
 
       {shown.length > 0 && (
-        <table className="visually-hidden">
-          <caption>Top contributing features</caption>
-          <thead><tr><th>Feature</th><th>Pushes towards</th><th>Contribution</th><th>In this input</th></tr></thead>
-          <tbody>
-            {shown.map((f) => (
-              <tr key={f.feature}>
-                <td>{nameOf(f)}</td>
-                <td>{f.direction}</td>
-                <td>{signed(f.contribution, 3)}</td>
-                <td>{describeRow(f, channel)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="sr-only-wrap">
+          <table>
+            <caption>Top contributing features</caption>
+            <thead><tr><th>Feature</th><th>Pushes towards</th><th>Contribution</th><th>In this input</th></tr></thead>
+            <tbody>
+              {shown.map((f) => (
+                <tr key={f.feature}>
+                  <td>{nameOf(f)}</td>
+                  <td>{f.direction}</td>
+                  <td>{signed(f.contribution, 3)}</td>
+                  <td>{describeRow(f, channel)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

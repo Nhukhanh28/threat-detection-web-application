@@ -241,3 +241,23 @@ export async function fetchScanResult(scanId, { signal } = {}) {
     method: 'GET',
   }, TEXT_TIMEOUT_MS, signal);
 }
+
+// "Report a wrong result": saves the label the scan should have had (POST /api/feedback).
+// Only the scan ID, the chosen label and an optional short reason are sent; never the message.
+export async function submitFeedback({ scanId, correctLabel, comment = '' }, { signal } = {}) {
+  if (!UUID_PATTERN.test(String(scanId ?? ''))) {
+    throw new ScanError('This scan has no ID, so feedback cannot be linked to it.', { kind: 'validation' });
+  }
+  try {
+    return await fetchWithTimeout(`${API_BASE}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scan_id: scanId, correct_label: correctLabel, comment: comment.trim() || null }),
+    }, TEXT_TIMEOUT_MS, signal);
+  } catch (err) {
+    if (err instanceof ScanError && err.status === 404) {
+      throw new ScanError('This scan is no longer available. Scans are kept for 24 hours.', { kind: 'server', status: 404 });
+    }
+    throw err;
+  }
+}

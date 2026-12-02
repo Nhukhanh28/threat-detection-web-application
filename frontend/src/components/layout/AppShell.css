@@ -12,10 +12,48 @@
 
 .shell__header {
   grid-area: header;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
   background: var(--header-bg);
   padding: 20px 32px;
   border-bottom: 1px solid var(--border);
 }
+
+/* One compact privacy notice for the whole site; details open on click */
+.shell__privacy {
+  max-width: 460px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.shell__privacy summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.shell__privacy summary::-webkit-details-marker { display: none; }
+
+.shell__privacy summary span {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.shell__privacy p {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.shell__main:focus { outline: none; }
+.shell__label-short { display: none; }
 
 .shell__title {
   color: var(--ink-strong);
@@ -125,5 +163,70 @@
 
   .shell__main {
     padding: 20px 16px 32px;
+  }
+}
+
+/* Phones: the navigation becomes a fixed bar at the bottom with four equal, 56px-tall
+   buttons (easy one-handed use, nothing hidden off-screen) */
+@media (max-width: 640px) {
+  .shell {
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'header'
+      'main';
+  }
+
+  .shell__header {
+    padding: 12px 16px;
+  }
+
+  .shell__title {
+    font-size: 17px;
+  }
+
+  .shell__privacy {
+    font-size: 13px;
+  }
+
+  .shell__nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    overflow: visible;
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+    background: #ffffff;
+    box-shadow: 0 -2px 10px rgba(23, 48, 63, 0.08);
+  }
+
+  .shell__nav ul {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+
+  .shell__link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 2px;
+    border-radius: 10px;
+    background: transparent;
+    font-size: 12px;
+  }
+
+  .shell__link--active {
+    background: var(--accent-soft);
+  }
+
+  .shell__label { display: none; }
+  .shell__label-short { display: inline; }
+
+  .shell__main {
+    padding: 18px 14px calc(88px + env(safe-area-inset-bottom));
   }
 }

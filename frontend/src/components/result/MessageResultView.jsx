@@ -4,10 +4,10 @@ import ModelIndicators from './ModelIndicators.jsx';
 import ModelVotesPanel from './ModelVotesPanel.jsx';
 import './resultViews.css';
 
-export default function MessageResultView({ channel, result, input, onReport }) {
+export default function MessageResultView({ channel, result, input }) {
   return (
     <div className="scan-result-view">
-      <ScanResult result={result} input={input} onReport={onReport} />
+      <ScanResult result={result} input={input} />
       <div className="scan-result-page__columns">
         <div className="result-side-column">
           <MessagePreview channel={channel} input={input} result={result} />

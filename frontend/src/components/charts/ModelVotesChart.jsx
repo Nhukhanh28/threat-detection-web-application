@@ -10,7 +10,16 @@ import './charts.css';
 import './d3Charts.css';
 
 const ROW_HEIGHT = 40;
-const MARGIN = { top: 30, right: 52, bottom: 30, left: 128 };
+const ROW_HEIGHT_WRAPPED = 52; // room for a model name on two lines plus its weight
+const MARGIN = { top: 30, right: 52, bottom: 30 };
+const NAME_PX = 8; // approximate width of one character of a 14px semi-bold model name
+
+// Long names ("TF-IDF + Logistic Regression") wrap after the "+" when the label column is narrow
+function nameLines(name, room) {
+  if (name.length * NAME_PX <= room || !name.includes(' + ')) return [name];
+  const [first, ...rest] = name.split(' + ');
+  return [`${first} +`, rest.join(' + ')];
+}
 const HARMFUL = { email: 'phishing', sms: 'spam', android: 'malware', pe: 'malware' };
 
 function percent(value) {
@@ -19,7 +28,7 @@ function percent(value) {
 
 // Model votes: each model's threat probability as a D3 bar chart, plus the weighted ensemble
 // that decides the verdict. Each model keeps one colour on every page (lib/modelColors.js) and
-// the ensemble is always blue. The background shows the three outcomes (Allowed / Held for review /
+// the ensemble is always blue. The background shows the three recommendations (Allow / Human review /
 // Blocked) from the backend's review threshold. Hover or focus a row for its weight and own vote.
 export default function ModelVotesChart({ result }) {
   const [wrapRef, width] = useElementWidth(560);
@@ -29,9 +38,16 @@ export default function ModelVotesChart({ result }) {
   const titleId = useId();
   const reviewThreshold = useReviewThreshold();
   const rows = useMemo(() => voteRows(result), [result]);
-  const zones = decisionZones(reviewThreshold);
+  // Memoised so the chart is not redrawn on every hover (a redraw under the pointer
+  // swallowed the "mouse left" event and left the tooltip stuck on screen)
+  const zones = useMemo(() => decisionZones(reviewThreshold), [reviewThreshold]);
   const harmful = HARMFUL[result?.channel] ?? 'threat';
-  const height = MARGIN.top + rows.length * ROW_HEIGHT + MARGIN.bottom;
+  // Label column sized to the longest model name, but never more than 42% of the chart
+  const longest = Math.max(0, ...rows.map((row) => row.name.length));
+  const left = Math.min(Math.max(120, longest * NAME_PX + 16), Math.round(width * 0.42));
+  const wraps = rows.some((row) => nameLines(row.name, left - 16).length > 1);
+  const rowHeight = wraps ? ROW_HEIGHT_WRAPPED : ROW_HEIGHT;
+  const height = MARGIN.top + rows.length * rowHeight + MARGIN.bottom;
   const severalModels = rows.some((row) => row.isEnsemble);
   const splitAlwaysHeld = splitVoteAlwaysHeld(rows.filter((row) => !row.isEnsemble).map((row) => row.weight), reviewThreshold);
 
@@ -40,11 +56,11 @@ export default function ModelVotesChart({ result }) {
     svg.selectAll('*').remove(); // redraw from scratch when the data or width changes
     if (!rows.length) return undefined;
 
-    const innerWidth = Math.max(120, width - MARGIN.left - MARGIN.right);
-    const innerHeight = rows.length * ROW_HEIGHT;
+    const innerWidth = Math.max(120, width - left - MARGIN.right);
+    const innerHeight = rows.length * rowHeight;
     const x = scaleLinear().domain([0, 1]).range([0, innerWidth]);
     const y = scaleBand().domain(rows.map((row) => row.key)).range([0, innerHeight]).padding(0.3);
-    const chart = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
+    const chart = svg.append('g').attr('transform', `translate(${left},${MARGIN.top})`);
     const animate = animatedRows.current !== rows;
     animatedRows.current = rows;
 
@@ -61,7 +77,7 @@ export default function ModelVotesChart({ result }) {
           .attr('class', 'votes-chart__zone-label')
           .attr('x', (z) => x((z.from + z.to) / 2)).attr('y', -12)
           .attr('text-anchor', 'middle')
-          .text((z) => z.label);
+          .text((z) => z.short);
       }
     }
 
@@ -88,31 +104,38 @@ export default function ModelVotesChart({ result }) {
     const labels = chart.selectAll('g.votes-chart__label').data(rows).join('g')
       .attr('class', 'votes-chart__label')
       .attr('transform', (row) => `translate(-12,${y(row.key) + y.bandwidth() / 2})`);
-    labels.append('text').attr('class', 'votes-chart__name').attr('dy', '-0.1em').text((row) => row.name);
-    labels.append('text').attr('class', 'votes-chart__weight').attr('dy', '1.05em')
-      .text((row) => (row.isEnsemble ? 'decides the verdict' : `${Math.round((row.weight ?? 0) * 100)}% weight`));
+    labels.each(function drawLabel(row) {
+      const lines = nameLines(row.name, left - 16);
+      const name = select(this).append('text').attr('class', 'votes-chart__name');
+      lines.forEach((line, i) => {
+        name.append('tspan').attr('x', 0).attr('dy', i === 0 ? `${-0.1 - (lines.length - 1) * 0.6}em` : '1.15em').text(line);
+      });
+      select(this).append('text').attr('class', 'votes-chart__weight')
+        .attr('dy', `${1.05 + (lines.length - 1) * 0.6}em`)
+        .text(row.isEnsemble ? 'decides the verdict' : `${Math.round((row.weight ?? 0) * 100)}% weight`);
+    });
 
     // Invisible full-width rows give a large, keyboard-focusable target for the tooltip
     chart.selectAll('rect.votes-chart__hit').data(rows).join('rect')
       .attr('class', 'votes-chart__hit')
-      .attr('x', -MARGIN.left).attr('y', (row) => y(row.key) - 4)
-      .attr('width', innerWidth + MARGIN.left + MARGIN.right).attr('height', y.bandwidth() + 8)
+      .attr('x', -left).attr('y', (row) => y(row.key) - 4)
+      .attr('width', innerWidth + left + MARGIN.right).attr('height', y.bandwidth() + 8)
       .attr('tabindex', 0)
       .attr('aria-label', (row) => `${row.name}: ${percent(row.threat)} ${harmful} probability`)
       .on('mouseenter focus', (event, row) => setHover({
         row,
-        left: Math.min(MARGIN.left + x(row.threat), width - 190), // keep the tooltip inside the panel
+        left: Math.min(left + x(row.threat), width - 190), // keep the tooltip inside the panel
         top: MARGIN.top + y(row.key) + y.bandwidth() + 8,
       }))
       .on('mouseleave blur', () => setHover(null));
 
     return () => svg.selectAll('*').interrupt();
-  }, [rows, width, zones, harmful]);
+  }, [rows, width, zones, harmful, left, rowHeight]);
 
   if (!rows.length) return <p className="chart-empty">No model votes were returned for this scan.</p>;
 
   return (
-    <figure className="votes-chart" ref={wrapRef} aria-labelledby={titleId}>
+    <figure className="votes-chart" ref={wrapRef} aria-labelledby={titleId} onPointerLeave={() => setHover(null)}>
       <figcaption id={titleId} className="visually-hidden">
         {harmful} probability from each model{severalModels ? ' and the weighted ensemble' : ''}
         {zones ? `, over the zones allowed (up to ${Math.round(zones[0].to * 100)}%), held for review, and blocked (from ${Math.round(zones[2].from * 100)}%)` : ''}
@@ -122,9 +145,9 @@ export default function ModelVotesChart({ result }) {
           svgRef={svgRef}
           title="How each model voted"
           legend={zones ? [
-            { label: `Allowed: up to ${Math.round(zones[0].to * 100)}%`, color: '#e8f5ec' },
-            { label: `Held for review: ${Math.round(zones[1].from * 100)}-${Math.round(zones[1].to * 100)}%`, color: '#fdf3e1' },
-            { label: `Blocked: ${Math.round(zones[2].from * 100)}% and above`, color: '#fbe9e7' },
+            { label: `Allow recommended: up to ${Math.round(zones[0].to * 100)}%`, color: '#e8f5ec' },
+            { label: `Human review: ${Math.round(zones[1].from * 100)}-${Math.round(zones[1].to * 100)}%`, color: '#fdf3e1' },
+            { label: `Block recommended: ${Math.round(zones[2].from * 100)}% and above`, color: '#fbe9e7' },
           ] : []}
         />
       </div>
@@ -140,9 +163,9 @@ export default function ModelVotesChart({ result }) {
       )}
       {zones && (
         <ul className="votes-chart__key" aria-label="What the background zones mean">
-          <li className="votes-chart__key-item votes-chart__key-item--allowed">Allowed: up to {Math.round(zones[0].to * 100)}%</li>
-          <li className="votes-chart__key-item votes-chart__key-item--review">Held for review: {Math.round(zones[1].from * 100)}–{Math.round(zones[1].to * 100)}%</li>
-          <li className="votes-chart__key-item votes-chart__key-item--blocked">Blocked: {Math.round(zones[2].from * 100)}% and above</li>
+          <li className="votes-chart__key-item votes-chart__key-item--allowed">Allow recommended: up to {Math.round(zones[0].to * 100)}%</li>
+          <li className="votes-chart__key-item votes-chart__key-item--review">Human review: {Math.round(zones[1].from * 100)}–{Math.round(zones[1].to * 100)}%</li>
+          <li className="votes-chart__key-item votes-chart__key-item--blocked">Block recommended: {Math.round(zones[2].from * 100)}% and above</li>
         </ul>
       )}
       {zones && (
@@ -154,20 +177,22 @@ export default function ModelVotesChart({ result }) {
             : ' If the models disagree, trust drops, so the scan is more likely to be held for review.')}
         </p>
       )}
-      <table className="visually-hidden">
-        <caption>Model votes</caption>
-        <thead><tr><th>Model</th><th>Weight</th><th>Vote</th><th>{harmful} probability</th></tr></thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key}>
-              <td>{row.name}</td>
-              <td>{row.isEnsemble ? '—' : `${Math.round((row.weight ?? 0) * 100)}%`}</td>
-              <td>{row.vote}</td>
-              <td>{percent(row.threat)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only-wrap">
+        <table>
+          <caption>Model votes</caption>
+          <thead><tr><th>Model</th><th>Weight</th><th>Vote</th><th>{harmful} probability</th></tr></thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key}>
+                <td>{row.name}</td>
+                <td>{row.isEnsemble ? '—' : `${Math.round((row.weight ?? 0) * 100)}%`}</td>
+                <td>{row.vote}</td>
+                <td>{percent(row.threat)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

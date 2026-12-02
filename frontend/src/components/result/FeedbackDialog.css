@@ -1,0 +1,130 @@
+/* "Report a wrong result" popup (native <dialog>) */
+.feedback-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100svh - 24px);
+  padding: 24px 24px 20px;
+  overflow: auto;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(23, 48, 63, 0.28);
+  color: var(--ink);
+}
+
+.feedback-dialog::backdrop {
+  background: rgba(23, 48, 63, 0.38);
+  backdrop-filter: blur(3px);
+}
+
+.feedback-dialog h2 {
+  font-size: 22px;
+}
+
+.feedback-dialog__intro {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.feedback-dialog__facts {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  font-size: 15px;
+}
+
+.feedback-dialog__facts div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.feedback-dialog__facts dt { color: var(--muted); }
+.feedback-dialog__facts dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+
+.feedback-dialog__field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.feedback-dialog__field select,
+.feedback-dialog__field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #b9c7d2;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.feedback-dialog__field textarea { resize: vertical; }
+.feedback-dialog__field select[aria-invalid='true'] { border-color: var(--bad); }
+.feedback-dialog__field-error { color: var(--bad); font-size: 14px; font-weight: 600; }
+.feedback-dialog__optional { color: var(--muted); font-weight: 400; }
+.feedback-dialog__hint { color: var(--muted); font-size: 14px; font-weight: 400; }
+
+.feedback-dialog__error {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdecea;
+  color: var(--bad);
+  font-size: 15px;
+}
+
+.feedback-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.feedback-dialog__actions .btn--primary { height: 46px; }
+.feedback-dialog__actions .btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.feedback-dialog__done {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px 4px 4px;
+  text-align: center;
+}
+
+.feedback-dialog__done p { color: var(--muted); font-size: 16px; }
+
+.feedback-dialog__tick {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8f5ec;
+  color: var(--good);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.feedback-dialog__done .btn--primary { height: 46px; margin-top: 6px; }
+
+/* Phones: tighter spacing, and "Send feedback" full width above "Cancel" so it is never pushed out of view */
+@media (max-width: 480px) {
+  .feedback-dialog { padding: 18px 16px 16px; }
+  .feedback-dialog h2 { font-size: 20px; }
+  .feedback-dialog__facts { margin: 12px 0; }
+  .feedback-dialog__facts div { grid-template-columns: 92px minmax(0, 1fr); }
+  .feedback-dialog__field textarea { height: 96px; }
+  .feedback-dialog__actions { flex-direction: column-reverse; }
+  .feedback-dialog__actions button { width: 100%; min-height: 46px; }
+}
+
+@media print {
+  .feedback-dialog { display: none; }
+}

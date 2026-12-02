@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import RiskGauge from './charts/RiskGauge.jsx';
 import DecisionSummary from './result/DecisionSummary.jsx';
+import FeedbackDialog from './result/FeedbackDialog.jsx';
 import { findLinkHosts, recommendedAction } from '../lib/scanContext.js';
 import './ScanResult.css';
 
@@ -31,15 +32,9 @@ const PROBABILITY_ORDER = {
   android: ['malware', 'benign'],
 };
 const THREAT_LABELS = new Set(['phishing', 'spam', 'malware']);
-const EXPECTED_LABELS = {
-  email: ['phishing', 'legitimate'],
-  sms: ['spam', 'ham'],
-  pe: ['malware', 'benign'],
-  android: ['malware', 'benign'],
-};
 
-function displayLabel(label, channel) {
-  if (channel === 'sms' && label === 'spam') return 'Smishing';
+// "Spam" everywhere (the SMS model was trained on spam vs ham, so "Smishing" was inconsistent)
+function displayLabel(label) {
   return CLASSIFICATIONS[label] ?? String(label).replaceAll('_', ' ');
 }
 
@@ -56,18 +51,14 @@ function classProbabilities(result) {
     .filter((label) => Number.isFinite(probabilities[label]))
     .slice(0, 2)
     .map((label) => ({
-      label: displayLabel(label, result.channel),
+      label: displayLabel(label),
       value: probabilities[label],
       direction: THREAT_LABELS.has(label) ? 'threat' : 'safe',
     }));
 }
 
-export default function ScanResult({ result, input, onReport }) {
-  const trueLabelId = useId();
-  const consentId = useId();
-  const [trueLabel, setTrueLabel] = useState('');
-  const [consented, setConsented] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
+export default function ScanResult({ result, input }) {
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   if (!result) return null;
 
   const riskScore = Number.isFinite(result.threat_score)
@@ -77,7 +68,7 @@ export default function ScanResult({ result, input, onReport }) {
   const classification = CLASSIFICATIONS[result.label]
     ?? String(result.label || 'Not available').replaceAll('_', ' ');
   const threatHeadline = result.label === 'phishing' ? 'PHISHING'
-    : result.label === 'spam' ? (result.channel === 'sms' ? 'SMISHING' : 'SPAM')
+    : result.label === 'spam' ? 'SPAM'
       : result.label === 'malware' ? 'MALWARE'
         : null;
   const headline = threatHeadline
@@ -99,7 +90,6 @@ export default function ScanResult({ result, input, onReport }) {
     : null;
   const hasModelDisagreement = result.models_agree === false
     || (scoreSpread != null && scoreSpread >= 0.2);
-  const correctLabelDiffers = trueLabel !== '' && trueLabel !== result.label;
   const probabilityLabel = result.channel === 'email' ? 'Per-model phishing probabilities'
     : 'Per-model threat scores';
 
@@ -111,55 +101,31 @@ export default function ScanResult({ result, input, onReport }) {
       >
         {headline}
       </p>
-      <div className="trust-assessment__feedback">
-        {!showFeedback ? (
-          <button type="button" className="trust-assessment__feedback-toggle" onClick={() => setShowFeedback(true)}>
-            Report a wrong result
-          </button>
-        ) : (
-          <div className="trust-assessment__feedback-form">
-            <label htmlFor={trueLabelId}>
-              Correct label
-              <select
-                id={trueLabelId}
-                value={trueLabel}
-                onChange={(event) => {
-                  setTrueLabel(event.target.value);
-                  setConsented(false);
-                }}
-              >
-                <option value="">Select the correct label</option>
-                {(EXPECTED_LABELS[result.channel] ?? []).map((label) => (
-                  <option value={label} key={label}>{displayLabel(label, result.channel)}</option>
-                ))}
-              </select>
-            </label>
-            <label className="trust-assessment__consent" htmlFor={consentId}>
-              <input
-                id={consentId}
-                type="checkbox"
-                checked={consented}
-                onChange={(event) => setConsented(event.target.checked)}
-              />
-              I agree to open GitHub with the scan ID, input type, and labels; message content is not included.
-            </label>
-            <button
-              type="button"
-              disabled={!correctLabelDiffers || !consented}
-              onClick={() => {
-                if (window.confirm('Open a GitHub issue with the scan ID, input type, and labels? No message content will be shared.')) {
-                  onReport?.(trueLabel);
-                  setShowFeedback(false);
-                  setTrueLabel('');
-                  setConsented(false);
-                }
-              }}
-            >
-              Continue to report
-            </button>
-          </div>
-        )}
+      <button type="button" className="trust-assessment__feedback-toggle" onClick={() => setFeedbackOpen(true)}>
+        Report a wrong result
+      </button>
+      <FeedbackDialog result={result} open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+
+      {/* Order (UX review): verdict, plain-English recommendation, scores, then the details */}
+      <DecisionSummary result={result} />
+      <div className="trust-assessment__action">
+        <strong>Recommended action</strong>
+        <p>{recommendedAction(result, input, links, riskLevel)}</p>
       </div>
+
+      <dl className="score-tiles">
+        <div className="score-tiles__item">
+          <dt>Risk score</dt>
+          <dd className="score-tiles__value"><strong>{riskScore == null ? '–' : Math.round(riskScore)}</strong><span>/100</span></dd>
+          <dd className="score-tiles__meaning">How strongly the models believe the submission is harmful.</dd>
+        </div>
+        <div className="score-tiles__item">
+          <dt>Trust score</dt>
+          <dd className="score-tiles__value"><strong>{Number.isFinite(result.trust_score) ? Math.round(result.trust_score) : '–'}</strong><span>/100</span></dd>
+          <dd className="score-tiles__meaning">How confident and consistent the models are in this result.</dd>
+        </div>
+      </dl>
+
       <div className="trust-assessment__gauge">
         <RiskGauge score={riskScore} tone={tone} />
       </div>
@@ -193,7 +159,7 @@ export default function ScanResult({ result, input, onReport }) {
       <details className="trust-assessment__calculation">
         <summary>How is this calculated?</summary>
         <p>Class probabilities are the weighted ensemble outputs. The risk band uses the threat probability: high ≥70%, moderate 40–69.9%, low &lt;40%.</p>
-        <p>The risk band only describes how dangerous the input looks. It does not decide what happens: the system blocks or allows on its own only when its trust is high enough (see Decision below), otherwise it holds the scan for review.</p>
+        <p>The risk band only describes how dangerous the input looks. It does not decide the recommendation: the system recommends blocking or allowing only when its trust score is high enough; otherwise it asks for human review.</p>
         {modelScores.length > 0 && (
           <p><strong>{probabilityLabel}:</strong> {modelScores.map((model) => `${model.name} ${(model.threat_score * 100).toFixed(1)}%`).join(' · ')}</p>
         )}
@@ -207,13 +173,8 @@ export default function ScanResult({ result, input, onReport }) {
         </p>
       )}
       <p className="trust-assessment__disclaimer">
-        Automated assessment; predictions may be wrong. Verify suspicious content independently.
+        This is a decision-support result. It does not guarantee that a message or file is safe or malicious.
       </p>
-      <DecisionSummary result={result} />
-      <div className="trust-assessment__action">
-        <strong>Recommended action</strong>
-        <p>{recommendedAction(result, input, links, riskLevel)}</p>
-      </div>
     </section>
   );
 }

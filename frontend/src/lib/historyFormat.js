@@ -52,7 +52,7 @@ export function timelinePoint(scan) {
   return { id: scan.id, time, risk: Math.max(0, Math.min(100, risk)), decision, channel: scan.channel, scan };
 }
 
-// Status column: what the system did with the scan (Blocked / Allowed / Held for review),
+// Recommended action column: what the system recommends (Block / Allow / Human review),
 // worded the same as the Dashboard's Decision column
 export function statusBadge(scan) {
   return decisionBadge(scan);
@@ -109,7 +109,7 @@ function csvCell(value) {
 }
 
 export const CSV_HEADERS = [
-  'Scan ID', 'Date (UTC)', 'Source', 'Result', 'Status', 'Risk score', 'Trust score',
+  'Scan ID', 'Date (UTC)', 'Submission type', 'Result', 'Recommended action', 'Risk score', 'Trust score',
   'Confidence', 'High signals', 'Medium signals', 'Low signals',
 ];
 

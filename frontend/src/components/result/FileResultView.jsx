@@ -10,10 +10,10 @@ import './fileResult.css';
 // Detection Report body for the File tab (Windows PE and Android feature data).
 // Reuses the verdict card (ScanResult + RiskGauge) and the explanation panel
 // (ModelIndicators + TopFeaturesChart), and adds the file-only parts around them.
-export default function FileResultView({ result, input, channel, onReport }) {
+export default function FileResultView({ result, input, channel }) {
   return (
     <div className="scan-result-view">
-      <ScanResult result={result} input={input} onReport={onReport} />
+      <ScanResult result={result} input={input} />
 
       <UnknownFeaturesNotice names={result.unknown_features} />
 

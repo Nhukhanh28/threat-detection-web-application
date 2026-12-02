@@ -33,3 +33,23 @@ class ScanRecord(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc)
     )
+
+
+class ScanFeedback(Base):
+    """A user's report that a scan result was wrong ("Report a wrong result").
+
+    Only labels and an optional short reason are kept: never the message or file.
+    scan_id is the public scan ID (no foreign key, so feedback survives the 24-hour scan clean-up).
+    """
+
+    __tablename__ = "scan_feedback"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    scan_id: Mapped[str] = mapped_column(String(36), index=True)
+    channel: Mapped[str] = mapped_column(String(20))
+    predicted_label: Mapped[str] = mapped_column(String(30))
+    correct_label: Mapped[str] = mapped_column(String(30))
+    comment: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )

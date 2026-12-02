@@ -83,7 +83,7 @@ export default function FamilyChart({ probabilities, predicted }) {
   if (!allRows.length) return null;
 
   return (
-    <figure className="family-chart" ref={wrapRef} aria-labelledby={titleId}>
+    <figure className="family-chart" ref={wrapRef} aria-labelledby={titleId} onPointerLeave={() => setHover(null)}>
       <figcaption id={titleId} className="family-chart__head">
         <span>Probability of each malware family</span>
         <span className="family-chart__actions">
@@ -102,12 +102,14 @@ export default function FamilyChart({ probabilities, predicted }) {
           <span>{percent(hover.row.value)} probability{hover.row.key === predicted ? ' · predicted family' : ''}</span>
         </div>
       )}
-      <table className="visually-hidden">
-        <caption>Malware family probabilities</caption>
-        <tbody>
-          {allRows.map((row) => <tr key={row.key}><td>{row.name}</td><td>{percent(row.value)}</td></tr>)}
-        </tbody>
-      </table>
+      <div className="sr-only-wrap">
+        <table>
+          <caption>Malware family probabilities</caption>
+          <tbody>
+            {allRows.map((row) => <tr key={row.key}><td>{row.name}</td><td>{percent(row.value)}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
