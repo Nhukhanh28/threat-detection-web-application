@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import TopFeaturesChart from '../charts/TopFeaturesChart.jsx';
-import { describeFeatureEffect, describeFeatureValue } from '../../dashboard/metrics.js';
+import { featureNote } from '../../dashboard/metrics.js';
 import ResultActions from './ResultActions.jsx';
 import { routeHref } from '../../lib/useHashRoute.js';
 import './resultViews.css';
@@ -12,8 +12,6 @@ const SIGNAL_SOURCE = {
   pe: 'Each signal is a Windows API function that the file imports or does not import.',
   android: 'Each signal is an Android API call or permission feature.',
 };
-
-const INPUT_NOUN = { email: 'this email', sms: 'this message', pe: 'this file', android: 'this app' };
 
 export default function ModelIndicators({ result, channel }) {
   const titleId = useId();
@@ -67,13 +65,18 @@ export default function ModelIndicators({ result, channel }) {
                         ? 0
                         : (Math.abs(contribution) / maxContribution) * 100;
 
+                      const note = featureNote(feature, channel);
+
                       return (
-                        <details className="indicator-card" key={`${feature?.feature ?? name}-${index}`}>
-                          <summary className="indicator-card__summary">
+                        <article className="indicator-card" key={`${feature?.feature ?? name}-${index}`}>
+                          <div className="indicator-card__summary indicator-card__summary--static">
                             <span className={`indicator-card__icon indicator-card__icon--${direction}`} aria-hidden="true">
                               {direction === 'threat' ? '!' : '✓'}
                             </span>
-                            <h4>{name}</h4>
+                            <div className="indicator-card__name">
+                              <h4>{name}</h4>
+                              {note && <span className="indicator-card__note">{note}</span>}
+                            </div>
                             <span className={`indicator-card__tag indicator-card__tag--${direction}`}>
                               {direction === 'threat' ? 'Threat' : 'Safe'}
                             </span>
@@ -83,18 +86,8 @@ export default function ModelIndicators({ result, channel }) {
                                 <span style={{ width: `${impactWidth}%` }} />
                               </span>
                             </span>
-                            <span className="indicator-card__toggle" aria-hidden="true" />
-                          </summary>
-                          <dl className="indicator-card__details">
-                            {Number.isFinite(feature?.value) && (
-                              <div>
-                                <dt>In {INPUT_NOUN[channel] ?? 'this scan'}</dt>
-                                <dd>{describeFeatureValue(feature, channel)}</dd>
-                              </div>
-                            )}
-                            <div><dt>Effect</dt><dd>{describeFeatureEffect(feature, channel)}</dd></div>
-                          </dl>
-                        </details>
+                          </div>
+                        </article>
                       );
                     })}
                   </div>

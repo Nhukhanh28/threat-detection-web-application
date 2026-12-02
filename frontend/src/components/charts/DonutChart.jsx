@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { arc, interpolate, pie, select } from 'd3';
 import { formatCount, withShares } from '../../dashboard/metrics.js';
+import ChartDownload from './ChartDownload.jsx';
 import './charts.css';
 
 const SIZE = 200;
@@ -123,6 +124,11 @@ export default function DonutChart({ slices, centerLabel = 'threats', emptyText 
         <p className="donut__hint">
           Click a category to hide it{onSelect ? '; click a slice to see those scans' : ''}.
         </p>
+        <ChartDownload
+          svgRef={svgRef}
+          title="Threat distribution, today"
+          legend={visibleSlices.map((slice) => ({ label: `${slice.label} ${slice.count} (${shares.get(slice.label)}%)`, color: slice.color }))}
+        />
       </div>
       {!total && <p className="chart-empty">{allHidden ? 'All categories are hidden.' : emptyText}</p>}
     </div>

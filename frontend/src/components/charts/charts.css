@@ -288,110 +288,9 @@
   color: var(--ink);
 }
 
-.features__axis {
-  display: grid;
-  grid-template-columns: minmax(110px, 180px) 1fr 64px;
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 4px;
-}
-
-.features__axis span:first-child {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: start;
-}
-
-.features__axis span:last-child {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-}
-
-.features__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.features__row {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(110px, 180px) 1fr 64px;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 6px;
-  border-radius: 6px;
-  outline-offset: 0;
-}
-
-.features__row--active {
-  background: var(--surface-muted);
-}
-
-.features__name {
-  font-size: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.features__track {
-  position: relative;
-  height: 18px;
-}
-
-.features__zero {
-  position: absolute;
-  left: 50%;
-  top: -4px;
-  bottom: -4px;
-  border-left: 1px solid #9fb3c2;
-}
-
-.features__bar {
-  position: absolute;
-  top: 2px;
-  height: 14px;
-  border-radius: 3px;
-}
-
-.features__bar--threat {
-  background: var(--chart-threat-bar);
-}
-
-.features__bar--safe {
-  background: var(--chart-safe-bar);
-}
-
-.features__value {
-  font-size: 13px;
-  font-weight: 600;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.features__value--threat {
-  color: var(--chart-threat-bar);
-}
-
-.features__value--safe {
-  color: var(--chart-safe-bar);
-}
-
-.features__tooltip {
-  left: 50%;
-  bottom: calc(100% + 4px);
-}
-
 @media (max-width: 640px) {
   .donut {
     justify-content: center;
-  }
-
-  .features__row,
-  .features__axis {
-    grid-template-columns: 96px 1fr 52px;
   }
 }
 
@@ -475,4 +374,34 @@
   justify-content: space-between;
   color: #61758d;
   font-size: 10px;
+}
+
+/* Download a chart as PNG or SVG (ChartDownload.jsx) */
+.chart-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chart-download__label { margin-right: 2px; }
+
+.chart-download__btn {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chart-download__btn:hover { background: var(--surface-muted); }
+.chart-download__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chart-download__error { color: #a8322a; }
+
+@media print {
+  .chart-download { display: none; }
 }

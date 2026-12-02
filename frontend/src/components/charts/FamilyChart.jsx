@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { axisBottom, scaleBand, scaleLinear, select } from 'd3';
 import { useElementWidth } from '../../lib/useElementWidth.js';
 import { familyRows } from '../../lib/fileResult.js';
+import ChartDownload from './ChartDownload.jsx';
 import './charts.css';
 import './d3Charts.css';
 
@@ -85,11 +86,14 @@ export default function FamilyChart({ probabilities, predicted }) {
     <figure className="family-chart" ref={wrapRef} aria-labelledby={titleId}>
       <figcaption id={titleId} className="family-chart__head">
         <span>Probability of each malware family</span>
-        {allRows.length > TOP_COUNT && (
-          <button type="button" className="btn-quiet" onClick={() => setShowAll((value) => !value)} aria-pressed={showAll}>
-            {showAll ? `Top ${TOP_COUNT} only` : `Show all ${allRows.length}`}
-          </button>
-        )}
+        <span className="family-chart__actions">
+          {allRows.length > TOP_COUNT && (
+            <button type="button" className="btn-quiet" onClick={() => setShowAll((value) => !value)} aria-pressed={showAll}>
+              {showAll ? `Top ${TOP_COUNT} only` : `Show all ${allRows.length}`}
+            </button>
+          )}
+          <ChartDownload svgRef={svgRef} title="Malware family probabilities" />
+        </span>
       </figcaption>
       <svg ref={svgRef} width={width} height={height} className="family-chart__svg" />
       {hover && (

@@ -1,30 +1,39 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { axisBottom, scaleBand, scaleLinear, select } from 'd3';
+import { decisionZones, splitVoteAlwaysHeld } from '../../dashboard/metrics.js';
+import { voteRows } from '../../lib/fileResult.js';
+import { modelColor } from '../../lib/modelColors.js';
 import { useElementWidth } from '../../lib/useElementWidth.js';
-import { decisionThreshold, voteRows } from '../../lib/fileResult.js';
+import { useReviewThreshold } from '../../lib/useReviewThreshold.js';
+import ChartDownload from './ChartDownload.jsx';
 import './charts.css';
 import './d3Charts.css';
 
 const ROW_HEIGHT = 40;
-const MARGIN = { top: 26, right: 52, bottom: 30, left: 128 };
+const MARGIN = { top: 30, right: 52, bottom: 30, left: 128 };
+const HARMFUL = { email: 'phishing', sms: 'spam', android: 'malware', pe: 'malware' };
 
 function percent(value) {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-// Model votes: each ensemble member's threat probability as a D3 bar chart, with the
-// weighted ensemble bar and the decision line the verdict is based on. Hover or focus a
-// row for its weight and vote (the Week 11 D3 pattern: select, bind data, scales, axis).
+// Model votes: each model's threat probability as a D3 bar chart, plus the weighted ensemble
+// that decides the verdict. Each model keeps one colour on every page (lib/modelColors.js) and
+// the ensemble is always blue. The background shows the three outcomes (Allowed / Held for review /
+// Blocked) from the backend's review threshold. Hover or focus a row for its weight and own vote.
 export default function ModelVotesChart({ result }) {
   const [wrapRef, width] = useElementWidth(560);
   const svgRef = useRef(null);
   const animatedRows = useRef(null); // bars grow only for new data, not when the width changes
   const [hover, setHover] = useState(null);
   const titleId = useId();
+  const reviewThreshold = useReviewThreshold();
   const rows = useMemo(() => voteRows(result), [result]);
-  const threshold = decisionThreshold(result?.channel);
-  const harmful = result?.channel === 'email' ? 'phishing' : result?.channel === 'sms' ? 'spam' : 'malware';
+  const zones = decisionZones(reviewThreshold);
+  const harmful = HARMFUL[result?.channel] ?? 'threat';
   const height = MARGIN.top + rows.length * ROW_HEIGHT + MARGIN.bottom;
+  const severalModels = rows.some((row) => row.isEnsemble);
+  const splitAlwaysHeld = splitVoteAlwaysHeld(rows.filter((row) => !row.isEnsemble).map((row) => row.weight), reviewThreshold);
 
   useEffect(() => {
     const svg = select(svgRef.current);
@@ -39,27 +48,35 @@ export default function ModelVotesChart({ result }) {
     const animate = animatedRows.current !== rows;
     animatedRows.current = rows;
 
+    // Outcome zones behind the bars, labelled so colour is never the only cue
+    if (zones) {
+      const zone = chart.selectAll('g.votes-chart__zone').data(zones).join('g')
+        .attr('class', (z) => `votes-chart__zone votes-chart__zone--${z.key}`);
+      zone.append('rect')
+        .attr('x', (z) => x(z.from)).attr('y', -6)
+        .attr('width', (z) => x(z.to) - x(z.from)).attr('height', innerHeight + 6);
+      // Labels inside the chart only where every zone is wide enough; the key below always shows them
+      if (zones.every((z) => x(z.to) - x(z.from) >= 60)) {
+        zone.append('text')
+          .attr('class', 'votes-chart__zone-label')
+          .attr('x', (z) => x((z.from + z.to) / 2)).attr('y', -12)
+          .attr('text-anchor', 'middle')
+          .text((z) => z.label);
+      }
+    }
+
     chart.append('g')
       .attr('class', 'votes-chart__axis')
       .attr('transform', `translate(0,${innerHeight})`)
       .call(axisBottom(x).ticks(innerWidth < 260 ? 2 : 5).tickFormat((value) => `${Math.round(value * 100)}%`));
 
-    chart.selectAll('rect.votes-chart__track').data(rows).join('rect')
-      .attr('class', 'votes-chart__track')
-      .attr('x', 0).attr('y', (row) => y(row.key))
-      .attr('width', innerWidth).attr('height', y.bandwidth()).attr('rx', 4);
-
-    // Bars coloured by which side of the decision line they fall; they grow from 0 for new data
     const bars = chart.selectAll('rect.votes-chart__bar').data(rows).join('rect')
-      .attr('class', (row) => [
-        'votes-chart__bar',
-        `votes-chart__bar--${row.threat >= threshold ? 'threat' : 'safe'}`,
-        row.isEnsemble ? 'votes-chart__bar--ensemble' : '',
-      ].join(' ').trim())
+      .attr('class', (row) => `votes-chart__bar${row.isEnsemble ? ' votes-chart__bar--ensemble' : ''}`)
+      .attr('fill', (row) => modelColor(row.isEnsemble ? 'ensemble' : row.key))
       .attr('x', 0).attr('y', (row) => y(row.key))
       .attr('height', y.bandwidth()).attr('rx', 4);
     (animate ? bars.attr('width', 0).transition().duration(500) : bars)
-      .attr('width', (row) => x(row.threat));
+      .attr('width', (row) => Math.max(2, x(row.threat)));
 
     chart.selectAll('text.votes-chart__value').data(rows).join('text')
       .attr('class', 'votes-chart__value')
@@ -74,12 +91,6 @@ export default function ModelVotesChart({ result }) {
     labels.append('text').attr('class', 'votes-chart__name').attr('dy', '-0.1em').text((row) => row.name);
     labels.append('text').attr('class', 'votes-chart__weight').attr('dy', '1.05em')
       .text((row) => (row.isEnsemble ? 'decides the verdict' : `${Math.round((row.weight ?? 0) * 100)}% weight`));
-
-    // Decision line: at or above it the ensemble calls the input harmful
-    const line = chart.append('g').attr('transform', `translate(${x(threshold)},0)`);
-    line.append('line').attr('class', 'votes-chart__threshold').attr('y1', -8).attr('y2', innerHeight);
-    line.append('text').attr('class', 'votes-chart__threshold-label').attr('y', -12).attr('text-anchor', 'middle')
-      .text(`${harmful} at ${Math.round(threshold * 100)}%`);
 
     // Invisible full-width rows give a large, keyboard-focusable target for the tooltip
     chart.selectAll('rect.votes-chart__hit').data(rows).join('rect')
@@ -96,15 +107,27 @@ export default function ModelVotesChart({ result }) {
       .on('mouseleave blur', () => setHover(null));
 
     return () => svg.selectAll('*').interrupt();
-  }, [rows, width, threshold, harmful]);
+  }, [rows, width, zones, harmful]);
 
   if (!rows.length) return <p className="chart-empty">No model votes were returned for this scan.</p>;
 
   return (
     <figure className="votes-chart" ref={wrapRef} aria-labelledby={titleId}>
       <figcaption id={titleId} className="visually-hidden">
-        Threat probability from each model, with the decision line at {Math.round(threshold * 100)}%
+        {harmful} probability from each model{severalModels ? ' and the weighted ensemble' : ''}
+        {zones ? `, over the zones allowed (up to ${Math.round(zones[0].to * 100)}%), held for review, and blocked (from ${Math.round(zones[2].from * 100)}%)` : ''}
       </figcaption>
+      <div className="votes-chart__toolbar">
+        <ChartDownload
+          svgRef={svgRef}
+          title="How each model voted"
+          legend={zones ? [
+            { label: `Allowed: up to ${Math.round(zones[0].to * 100)}%`, color: '#e8f5ec' },
+            { label: `Held for review: ${Math.round(zones[1].from * 100)}-${Math.round(zones[1].to * 100)}%`, color: '#fdf3e1' },
+            { label: `Blocked: ${Math.round(zones[2].from * 100)}% and above`, color: '#fbe9e7' },
+          ] : []}
+        />
+      </div>
       <svg ref={svgRef} width={width} height={height} className="votes-chart__svg" />
       {hover && (
         <div className="chart-tooltip" style={{ left: hover.left, top: hover.top }} role="status">
@@ -114,6 +137,22 @@ export default function ModelVotesChart({ result }) {
             ? <span>Weighted average of the models above</span>
             : <span>Weight {Math.round((hover.row.weight ?? 0) * 100)}% · own vote: {hover.row.vote}</span>}
         </div>
+      )}
+      {zones && (
+        <ul className="votes-chart__key" aria-label="What the background zones mean">
+          <li className="votes-chart__key-item votes-chart__key-item--allowed">Allowed: up to {Math.round(zones[0].to * 100)}%</li>
+          <li className="votes-chart__key-item votes-chart__key-item--review">Held for review: {Math.round(zones[1].from * 100)}–{Math.round(zones[1].to * 100)}%</li>
+          <li className="votes-chart__key-item votes-chart__key-item--blocked">Blocked: {Math.round(zones[2].from * 100)}% and above</li>
+        </ul>
+      )}
+      {zones && (
+        <p className="votes-chart__note">
+          The background shows what the system does with the {severalModels ? 'ensemble' : 'model'} score
+          {severalModels ? ' when every model votes the same way.' : '.'}
+          {severalModels && (splitAlwaysHeld
+            ? ' If the models disagree, the scan is always held for review.'
+            : ' If the models disagree, trust drops, so the scan is more likely to be held for review.')}
+        </p>
       )}
       <table className="visually-hidden">
         <caption>Model votes</caption>

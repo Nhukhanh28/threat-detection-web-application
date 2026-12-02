@@ -193,6 +193,7 @@ export default function ScanResult({ result, input, onReport }) {
       <details className="trust-assessment__calculation">
         <summary>How is this calculated?</summary>
         <p>Class probabilities are the weighted ensemble outputs. The risk band uses the threat probability: high ≥70%, moderate 40–69.9%, low &lt;40%.</p>
+        <p>The risk band only describes how dangerous the input looks. It does not decide what happens: the system blocks or allows on its own only when its trust is high enough (see Decision below), otherwise it holds the scan for review.</p>
         {modelScores.length > 0 && (
           <p><strong>{probabilityLabel}:</strong> {modelScores.map((model) => `${model.name} ${(model.threat_score * 100).toFixed(1)}%`).join(' · ')}</p>
         )}

@@ -20,10 +20,12 @@ import './pages.css';
 import './DashboardPage.css';
 
 const POLL_MS = 30000; // also catches scans made on other computers
+// Same hues as the result badges (phishing blue, spam amber, malware red). Checked with a
+// colour-vision validator: the old two teal shades for Phishing and Malware looked the same.
 const CATEGORY_COLORS = {
-  Phishing: 'var(--chart-phishing)',
-  Malware: 'var(--chart-malware)',
-  Spam: 'var(--chart-spam)',
+  Phishing: '#257de0',
+  Malware: '#ec4647',
+  Spam: '#f2a600',
 };
 
 const CARDS = [

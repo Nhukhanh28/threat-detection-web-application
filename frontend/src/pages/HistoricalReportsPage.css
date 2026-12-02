@@ -84,6 +84,21 @@
   font-weight: 600;
 }
 
+/* Time range brushed on the risk timeline */
+.history__range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #c9dfe3;
+  border-radius: 8px;
+  background: #eef6f7;
+  color: var(--ink);
+  font-size: 14px;
+}
+
 /* Table card */
 .history__table-wrap {
   overflow-x: auto;

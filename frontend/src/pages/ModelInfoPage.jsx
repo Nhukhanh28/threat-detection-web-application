@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchHealth } from '../api/dashboardApi.js';
+import ModelMetricsChart from '../components/charts/ModelMetricsChart.jsx';
 import { CHANNELS, DEFAULT_ENSEMBLES, MODEL_NAMES, PE_MALWARE_THRESHOLD } from '../data/modelCatalog.js';
 import './pages.css';
 import './ModelInfoPage.css';
@@ -125,6 +126,7 @@ export default function ModelInfoPage() {
 
       <article className="card">
         <h2 className="card__title">Test-set results <small>(individual models, Assignment 2 evaluation)</small></h2>
+        <ModelMetricsChart key={channel.id} channel={channel} deployed={ensemble} />
         <div className="models__table-wrap">
           <table className="models__table">
             <caption className="visually-hidden">Test-set metrics for {channel.title} candidate models</caption>

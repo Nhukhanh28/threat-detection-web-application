@@ -41,6 +41,17 @@ export function sourceInfo(channel) {
   return SOURCE[channel] ?? { label: String(channel ?? 'Unknown'), icon: null };
 }
 
+// One point on the History risk timeline: when, how risky, and what the system did
+const DECISION_KEYS = { AUTOMATED_BLOCK: 'blocked', AUTOMATED_PASS: 'allowed', FLAGGED_FOR_HUMAN_REVIEW: 'review' };
+
+export function timelinePoint(scan) {
+  const time = new Date(scan?.created_at).getTime();
+  const risk = scan?.risk_score == null ? NaN : Number(scan.risk_score); // Number(null) would be 0
+  if (!Number.isFinite(time) || !Number.isFinite(risk)) return null; // older scans without a risk score
+  const decision = scan.label === 'uncertain' ? 'review' : DECISION_KEYS[scan.action_status] ?? 'review';
+  return { id: scan.id, time, risk: Math.max(0, Math.min(100, risk)), decision, channel: scan.channel, scan };
+}
+
 // Status column: what the system did with the scan (Blocked / Allowed / Held for review),
 // worded the same as the Dashboard's Decision column
 export function statusBadge(scan) {
