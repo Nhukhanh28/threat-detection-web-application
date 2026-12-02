@@ -274,6 +274,10 @@ export default function HistoricalReportsPage({ onOpenReport }) {
         </p>
       )}
 
+      <p className="history__legend">
+        <strong>Threat signals:</strong> how many words or features in each report pushed strongly (high),
+        moderately (medium) or slightly (low) towards a threat.
+      </p>
       <div className="history__table-wrap">
         <table className="history__table" aria-busy={loading}>
           <caption className="visually-hidden">
@@ -282,12 +286,12 @@ export default function HistoricalReportsPage({ onOpenReport }) {
           <thead>
             <tr>
               <th scope="col">Date &amp; Time</th>
-              <th scope="col">Source</th>
+              <th scope="col">Submission type</th>
               <th scope="col">Result</th>
-              <th scope="col" className="history__num" title="Strong threat signals in the report">High</th>
-              <th scope="col" className="history__num" title="Medium threat signals in the report">Medium</th>
-              <th scope="col" className="history__num" title="Weak threat signals in the report">Low</th>
-              <th scope="col">Status</th>
+              <th scope="col" className="history__num" title="Strong threat signals in the report">High signals</th>
+              <th scope="col" className="history__num" title="Medium threat signals in the report">Medium signals</th>
+              <th scope="col" className="history__num" title="Weak threat signals in the report">Low signals</th>
+              <th scope="col">Recommended action</th>
               <th scope="col">Actions</th>
             </tr>
           </thead>
@@ -309,30 +313,30 @@ export default function HistoricalReportsPage({ onOpenReport }) {
               const hasReport = scan.threat_signals != null;
               return (
                 <tr key={scan.id} aria-busy={busy}>
-                  <td className="history__date"><span>{date}</span><span>{time}</span></td>
-                  <td>
+                  <td className="history__date" data-label="Date & time"><span>{date}</span><span>{time}</span></td>
+                  <td data-label="Submission type">
                     <span className="history__source" title={source.detail}>
                       {source.icon && <ChannelIcon channel={source.icon} className="history__source-icon" />}
                       {source.label}
                     </span>
                   </td>
-                  <td><span className={`badge badge--${result.tone}`}>{result.text}</span></td>
-                  <td className="history__num">{signalCount(scan, 'high')}</td>
-                  <td className="history__num">{signalCount(scan, 'medium')}</td>
-                  <td className="history__num">{signalCount(scan, 'low')}</td>
-                  <td><span className={`badge badge--${status.tone}`}>{status.text}</span></td>
-                  <td>
+                  <td data-label="Result"><span className={`badge badge--${result.tone}`}>{result.text}</span></td>
+                  <td className="history__num" data-label="High signals">{signalCount(scan, 'high')}</td>
+                  <td className="history__num" data-label="Medium signals">{signalCount(scan, 'medium')}</td>
+                  <td className="history__num" data-label="Low signals">{signalCount(scan, 'low')}</td>
+                  <td data-label="Recommended action"><span className={`badge badge--${status.tone}`}>{status.text}</span></td>
+                  <td className="history__actions-cell">
                     <div className="history__actions">
                       <button
                         type="button"
                         className="history__download"
                         onClick={() => downloadPdf(scan)}
                         disabled={busy || !hasReport}
-                        title={hasReport ? undefined : 'The full report was not saved for this older scan'}
-                        aria-label={`Download PDF report for the scan from ${date} ${time}`}
+                        title={hasReport ? 'Opens the report and the browser print dialog. Select Save as PDF.' : 'The full report was not saved for this older scan'}
+                        aria-label={`Download or print the PDF report for the scan from ${date} ${time}`}
                       >
                         <Icon><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Icon>
-                        {busy ? 'Opening…' : 'Download PDF'}
+                        {busy ? 'Opening…' : 'Download / Print PDF'}
                       </button>
                       <RowMenu scan={scan} canView={hasReport} onView={viewReport} onDelete={deleteScan} />
                     </div>
@@ -346,10 +350,18 @@ export default function HistoricalReportsPage({ onOpenReport }) {
 
       <footer className="history__footer">
         <p>
-          {pageSummary(offset, items.length, total)} · Scans are kept for 24 hours and message content is never stored.
+          {pageSummary(offset, items.length, total)}
         </p>
         <div className="history__pager">
-          <button type="button" className="btn-quiet" onClick={() => exportHistoryCsv(items)} disabled={!items.length}>
+          <button
+            type="button"
+            className="btn-quiet"
+            onClick={() => {
+              exportHistoryCsv(items);
+              setNotice(`Download started: scan-history.csv (${items.length} scan${items.length === 1 ? '' : 's'} on this page).`);
+            }}
+            disabled={!items.length}
+          >
             Export CSV
           </button>
           <button

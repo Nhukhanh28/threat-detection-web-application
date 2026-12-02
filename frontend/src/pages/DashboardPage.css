@@ -10,7 +10,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -69,7 +69,7 @@
 }
 
 .stat__title small {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -82,7 +82,7 @@
 }
 
 .stat__change {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -187,7 +187,7 @@
 
 .feed__risk-note {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .feed__action {
@@ -268,7 +268,7 @@
   .feed__table td::before {
     content: attr(data-label);
     color: var(--muted);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .feed__risk {

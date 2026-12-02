@@ -93,42 +93,45 @@ test('riskBand uses the same cut-offs as the Detection Report gauge', () => {
   assert.equal(riskBand('not a number'), null);
 });
 
-test('decisionBadge says what the system did, and uncertain scans are held for review', () => {
-  assert.equal(decisionBadge({ action_status: 'AUTOMATED_BLOCK', label: 'phishing' }).text, 'Blocked');
-  assert.equal(decisionBadge({ action_status: 'AUTOMATED_PASS', label: 'ham' }).text, 'Allowed');
-  assert.equal(decisionBadge({ action_status: 'FLAGGED_FOR_HUMAN_REVIEW', label: 'phishing' }).text, 'Held for review');
-  assert.equal(decisionBadge({ action_status: 'AUTOMATED_PASS', label: 'uncertain' }).text, 'Held for review');
+test('decisionBadge says what the system recommends, and uncertain scans need human review', () => {
+  assert.equal(decisionBadge({ action_status: 'AUTOMATED_BLOCK', label: 'phishing' }).text, 'Block recommended');
+  assert.equal(decisionBadge({ action_status: 'AUTOMATED_PASS', label: 'ham' }).text, 'Allow recommended');
+  assert.equal(decisionBadge({ action_status: 'FLAGGED_FOR_HUMAN_REVIEW', label: 'phishing' }).text, 'Human review needed');
+  assert.equal(decisionBadge({ action_status: 'AUTOMATED_PASS', label: 'uncertain' }).text, 'Human review needed');
   assert.equal(decisionBadge({}).text, 'Unknown');
 });
 
-test('decisionSummary explains what was found, what was done and why', () => {
+test('decisionSummary says what was found, what we recommend and why', () => {
   const blocked = { label: 'spam', action_status: 'AUTOMATED_BLOCK', trust_score: 89 };
   assert.equal(decisionSummary(blocked, 0.85).text,
-    'Spam detected and blocked automatically. Trust 89% met the 85% needed to act without a person.');
+    'Spam detected. We recommend blocking it: trust 89% met the 85% needed for an automatic recommendation.');
+  assert.equal(decisionSummary(blocked, 0.85).title, 'Block recommended');
   assert.equal(decisionSummary(blocked, 0.85).tone, 'malware');
 
   const held = { label: 'spam', action_status: 'FLAGGED_FOR_HUMAN_REVIEW', trust_score: 78 };
   assert.equal(decisionSummary(held, 0.85).text,
-    'Probably spam, held for review. Trust 78% is below the 85% needed to block it automatically.');
+    'Probably spam, but the system is not sure enough. A person should review it: trust 78% is below the 85% needed for an automatic recommendation.');
+  assert.equal(decisionSummary(held, 0.85).title, 'Human review needed');
 
   const allowed = { label: 'ham', action_status: 'AUTOMATED_PASS', trust_score: 97 };
   assert.equal(decisionSummary(allowed, 0.85).text,
-    'No threat detected, so it was allowed automatically. Trust 97% met the 85% needed to act without a person.');
+    'No threat detected. We recommend allowing it: trust 97% met the 85% needed for an automatic recommendation.');
 
   const safeHeld = { label: 'legitimate', action_status: 'FLAGGED_FOR_HUMAN_REVIEW', trust_score: 70 };
-  assert.match(decisionSummary(safeHeld, 0.85).text, /^Probably safe, held for review\. .*allow it automatically\.$/);
+  assert.match(decisionSummary(safeHeld, 0.85).text, /^Probably safe, but the system is not sure enough\. A person should review it/);
 
   const unclear = { label: 'uncertain', action_status: 'FLAGGED_FOR_HUMAN_REVIEW', trust_score: 77 };
-  assert.match(decisionSummary(unclear, 0.85).text, /^Unclear result, held for review\. .*to decide automatically\.$/);
+  assert.match(decisionSummary(unclear, 0.85).text, /^Unclear result\. A person should review it: trust 77%/);
 });
 
 test('decisionSummary never guesses the threshold and handles a rounded 85', () => {
   const held = { label: 'phishing', action_status: 'FLAGGED_FOR_HUMAN_REVIEW', trust_score: 85 };
   assert.equal(decisionSummary(held, 0.85).text,
-    'Probably phishing, held for review. Trust is just below the 85% needed to block it automatically.');
-  assert.equal(decisionSummary(held, null).text, 'Probably phishing, held for review.');
+    'Probably phishing, but the system is not sure enough. A person should review it: trust is just below the 85% needed for an automatic recommendation.');
+  assert.equal(decisionSummary(held, null).text,
+    'Probably phishing, but the system is not sure enough. A person should review it.');
   assert.equal(decisionSummary({ label: 'malware', action_status: 'AUTOMATED_BLOCK' }, 0.85).text,
-    'Malware detected and blocked automatically.');
+    'Malware detected. We recommend blocking it.');
 });
 
 test('sortFeatures orders by strength (either direction) or by name', () => {

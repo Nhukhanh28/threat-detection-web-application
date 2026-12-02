@@ -30,9 +30,9 @@ const CATEGORY_COLORS = {
 
 const CARDS = [
   { key: 'total', title: 'Total Scans Today', icon: 'scan', higherIsGood: true },
-  { key: 'threats', title: 'Threats Detected', icon: 'alert', higherIsGood: false },
+  { key: 'threats', title: 'Potential Threats', icon: 'alert', higherIsGood: false },
   { key: 'safe', title: 'Safe Submissions', icon: 'shield', higherIsGood: true },
-  { key: 'review', title: 'Recent Incidents', hint: 'Flagged for human review', icon: 'clipboard', higherIsGood: false },
+  { key: 'review', title: 'Recent Incidents', hint: 'Need human review', icon: 'clipboard', higherIsGood: false },
 ];
 
 const CARD_ICONS = {
@@ -147,7 +147,12 @@ export default function DashboardPage({ onOpenReport }) {
       <header className="page__head dash__head">
         <div>
           <h1>Overview</h1>
-          <p className="page__sub">Demo mode has no user accounts. Scan summaries are visible to users of this deployment for 24 hours; submitted content is not retained.</p>
+          {/* First-run explanation: what the system does, and that it only recommends */}
+          <p className="page__sub dash__intro">
+            <strong>What this system does:</strong> checks emails, SMS messages, Android feature files and
+            Windows programs for possible phishing, spam and malware. It recommends an action for a
+            person to take; it does not block or protect anything by itself.
+          </p>
         </div>
         <div className="dash__status" aria-live="polite">
           <span className={`dash__dot${error ? ' dash__dot--off' : ''}`} aria-hidden="true" />

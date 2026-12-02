@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.config import ALLOWED_ORIGINS
 from app import orm  # noqa: F401 - registers ScanRecord before create_all() runs
 from app.db import Base, add_missing_columns, engine, migrate_scan_privacy, purge_expired_scans
-from app.routers import history, malware, monitoring, predict
+from app.routers import feedback, history, malware, monitoring, predict
 from app.services.malware_service import malware_ml_service
 from app.services.text_llm_service import text_ml_service
 
@@ -47,6 +47,7 @@ app.include_router(history.router)
 app.include_router(malware.router)
 # GET /api/health and GET /api/model-info
 app.include_router(monitoring.router)
+app.include_router(feedback.router)
 
 
 @app.exception_handler(Exception)

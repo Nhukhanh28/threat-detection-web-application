@@ -3,8 +3,8 @@ import { SCAN_EXAMPLES } from './scanExamples.js';
 export default function ExampleScanInput({ onSelect }) {
   return (
     <section className="example-card" aria-labelledby="example-scan-title">
-      <h2 id="example-scan-title">Example scan input</h2>
-      <p className="example-card__caption">Click to fill the form</p>
+      <h2 id="example-scan-title" tabIndex={-1}>Not sure? Try an example</h2>
+      <p className="example-card__caption">Each one fills the form so you can scan it straight away.</p>
       <div className="example-list">
         {Object.entries(SCAN_EXAMPLES).map(([channel, example]) => (
           <button
@@ -12,7 +12,7 @@ export default function ExampleScanInput({ onSelect }) {
             type="button"
             key={channel}
             onClick={() => onSelect(channel)}
-            aria-label={`Load ${example.label} example into the form`}
+            aria-label={`${example.tryLabel ?? `Try an ${example.label} example`}: fills the form`}
           >
             <span className="example-item__type" aria-hidden="true">
               {channel === 'email' ? (
@@ -24,7 +24,7 @@ export default function ExampleScanInput({ onSelect }) {
               )}
             </span>
             <span className="example-item__content">
-              <strong>{example.label}</strong>
+              <strong>{example.tryLabel ?? example.label}</strong>
               <span>{example.preview}</span>
             </span>
             <span className="example-item__arrow" aria-hidden="true">›</span>

@@ -109,7 +109,7 @@ export default function ModelMetricsChart({ channel, deployed = {} }) {
   }
 
   return (
-    <figure className="metrics" ref={wrapRef} aria-labelledby={titleId}>
+    <figure className="metrics" ref={wrapRef} aria-labelledby={titleId} onPointerLeave={() => setHover(null)}>
       <figcaption id={titleId} className="metrics__head">
         <span>Each dot is one model&apos;s score on the held-out test set. Click a model to hide or show it.</span>
         <ChartDownload

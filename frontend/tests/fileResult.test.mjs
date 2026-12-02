@@ -41,12 +41,12 @@ test('PE: a single model has no extra ensemble bar and uses the 70% malware cut-
 
 test('PE uncertain: the decision says which way the model leaned', () => {
   assert.equal(decisionSummary(peUncertain, 0.85).text,
-    'Unclear result (leaning benign), held for review. Trust 77% is below the 85% needed to decide automatically.');
+    'Unclear result (leaning benign). A person should review it: trust 77% is below the 85% needed for an automatic recommendation.');
 });
 
 test('decision zones split the score at 1 - T and T', () => {
   assert.deepEqual(decisionZones(0.85).map((z) => [z.label, Math.round(z.from * 100), Math.round(z.to * 100)]),
-    [['Allowed', 0, 15], ['Held for review', 15, 85], ['Blocked', 85, 100]]);
+    [['Allow recommended', 0, 15], ['Human review', 15, 85], ['Block recommended', 85, 100]]);
   assert.equal(decisionZones(null), null);
 });
 

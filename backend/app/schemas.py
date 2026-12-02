@@ -327,3 +327,28 @@ class ModelInfoOut(BaseModel):
     )
 
     channels: dict[str, ChannelModelInfo]
+
+
+class FeedbackIn(BaseModel):
+    """Body of POST /api/feedback: which scan, the label it should have had, and why."""
+
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "scan_id": "6947257c-cc27-4563-831c-81980d07afb1",
+        "correct_label": "legitimate",
+        "comment": "This is our bank's real password-reset email.",
+    }]})
+
+    scan_id: str = Field(min_length=36, max_length=36, description="Public scan ID shown on the Detection Report.")
+    correct_label: str = Field(min_length=1, max_length=30, description="The label the scan should have had.")
+    comment: str | None = Field(
+        None, max_length=500, description="Optional reason (up to 500 characters). Do not paste the message itself."
+    )
+
+
+class FeedbackOut(BaseModel):
+    """Confirmation that the feedback was saved."""
+
+    id: int
+    scan_id: str
+    received: bool = True
+    message: str

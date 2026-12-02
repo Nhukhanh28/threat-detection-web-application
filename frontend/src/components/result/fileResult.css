@@ -5,7 +5,7 @@
   gap: 10px;
   margin: 0;
   padding: 18px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .file-info__list > div {
@@ -14,7 +14,7 @@
   gap: 10px;
 }
 
-.file-info__list dt { color: #718198; }
+.file-info__list dt { color: #526579; }
 
 .file-info__list dd {
   min-width: 0;
@@ -36,12 +36,12 @@
 }
 
 .malware-family__headline strong { color: var(--bad); font-size: 18px; }
-.malware-family__headline span { color: var(--muted); font-size: 13px; }
+.malware-family__headline span { color: var(--muted); font-size: 14px; }
 
 .malware-family__note {
   margin: 0 0 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 
@@ -79,7 +79,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: #fff;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 @media (max-width: 760px) {

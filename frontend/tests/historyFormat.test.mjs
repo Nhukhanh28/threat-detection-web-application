@@ -36,9 +36,9 @@ test('file channels show as "File" like the Figma, keeping the type as detail', 
 });
 
 test('status says what the system did, the same words as the Dashboard decision', () => {
-  assert.equal(statusBadge(SCAN).text, 'Blocked');
-  assert.equal(statusBadge({ ...SCAN, action_status: 'AUTOMATED_PASS', label: 'legitimate' }).text, 'Allowed');
-  assert.equal(statusBadge({ ...SCAN, action_status: 'FLAGGED_FOR_HUMAN_REVIEW' }).text, 'Held for review');
+  assert.equal(statusBadge(SCAN).text, 'Block recommended');
+  assert.equal(statusBadge({ ...SCAN, action_status: 'AUTOMATED_PASS', label: 'legitimate' }).text, 'Allow recommended');
+  assert.equal(statusBadge({ ...SCAN, action_status: 'FLAGGED_FOR_HUMAN_REVIEW' }).text, 'Human review needed');
   assert.equal(statusBadge({ label: 'uncertain' }).tone, 'review');
 });
 
@@ -67,7 +67,7 @@ test('CSV has a header row, readable values and escaped cells', () => {
   const rows = historyToCsv([SCAN, { ...SCAN, id: 'a,"b"', threat_signals: null, channel: 'pe', label: 'benign' }]).split('\r\n');
 
   assert.equal(rows[0], CSV_HEADERS.join(','));
-  assert.equal(rows[1], `${SCAN.id},2026-11-29T03:24:00.000Z,Email,Phishing detected,Blocked,96,81,96.4%,2,0,1`);
+  assert.equal(rows[1], `${SCAN.id},2026-11-29T03:24:00.000Z,Email,Phishing detected,Block recommended,96,81,96.4%,2,0,1`);
   assert.ok(rows[2].startsWith('"a,""b""",'));
   assert.ok(rows[2].includes('File (Windows PE),No threat detected'));
   assert.ok(rows[2].endsWith(',,,'));

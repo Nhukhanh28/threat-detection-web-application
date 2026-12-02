@@ -7,12 +7,13 @@
   --surface-muted: #f4f8fb;
   --ink: #1f3442;
   --ink-strong: #17303f;
-  --muted: #5d7380;
+  --muted: #526579; /* darker so small grey text passes contrast (was #5d7380) */
   --border: #dce5ec;
   --accent: #2f7f86;
   --accent-soft: #e3f0ef;
   --accent-border: #2f6b6b;
   --primary: #1f6080;
+  --primary-dark: #174a63; /* hover colour for .btn--primary everywhere, not only inside .scan-form */
 
   /* Chart palette (Figma donut + line colours) */
   --chart-phishing: #2e5b5e;
@@ -24,9 +25,10 @@
   --chart-threat-bar: #c4553f;
   --chart-safe-bar: #2f7f86;
 
-  --good: #2e9e5b;
-  --bad: #c0392b;
-  --warn: #b7791f;
+  /* Text-safe status colours (darker than before for contrast on white) */
+  --good: #24683c;
+  --bad: #9b261b;
+  --warn: #8a5a12;
 
   --radius: 12px;
   --shadow: 0 1px 2px rgba(23, 48, 63, 0.06);
@@ -79,12 +81,69 @@ button {
 }
 
 .visually-hidden {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 1px !important;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A <table> ignores width: 1px, so screen-reader tables sit inside this wrapper instead */
+.sr-only-wrap {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* Skip link: hidden until a keyboard user tabs to it */
+.skip-link {
+  position: absolute;
+  top: -48px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--ink-strong);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Phones: 16px inputs stop iOS from zooming in when a field is tapped */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* UX review: every control a finger taps is at least 44px tall on phones */
+  .btn-quiet,
+  .segmented__btn,
+  .donut__legend-item,
+  .chart-legend__toggle,
+  .metrics__legend-item,
+  .indicator-panel__show-all,
+  .features__limit select,
+  .result-actions button {
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -94,4 +153,5 @@ button {
     animation: none !important;
     transition: none !important;
   }
+  /* The scan popup keeps a slow fade so progress stays visible (ScanProgress.css) */
 }

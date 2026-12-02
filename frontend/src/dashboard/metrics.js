@@ -2,7 +2,8 @@
 
 const CHANNEL_LABELS = { email: 'Email', sms: 'SMS', android: 'Android', pe: 'Windows PE' };
 
-// Result = what the AI found. What the system then did (Blocked / Allowed / Held for review)
+// Result = what the AI found. What the system then recommends (Block recommended / Allow
+// recommended / Human review needed)
 // is decisionBadge below, so the word "review" only appears in one place.
 const RESULT_BADGES = {
   phishing: { text: 'Phishing detected', tone: 'phishing' },
@@ -46,10 +47,12 @@ export function riskBand(score) {
 }
 
 // What the system did with the scan (action_status), worded apart from the Result column
+// What the system recommends. It is decision support: nothing is actually blocked, so the
+// words say "recommended" (backend action_status values stay the same).
 const DECISION_BADGES = {
-  AUTOMATED_BLOCK: { text: 'Blocked', tone: 'malware' },
-  AUTOMATED_PASS: { text: 'Allowed', tone: 'safe' },
-  FLAGGED_FOR_HUMAN_REVIEW: { text: 'Held for review', tone: 'review' },
+  AUTOMATED_BLOCK: { text: 'Block recommended', tone: 'malware' },
+  AUTOMATED_PASS: { text: 'Allow recommended', tone: 'safe' },
+  FLAGGED_FOR_HUMAN_REVIEW: { text: 'Human review needed', tone: 'review' },
 };
 
 export function decisionBadge(scan) {
@@ -77,9 +80,9 @@ export function decisionZones(reviewThreshold) {
   if (!Number.isFinite(reviewThreshold) || reviewThreshold <= 0.5 || reviewThreshold >= 1) return null;
   const low = 1 - reviewThreshold;
   return [
-    { key: 'allowed', from: 0, to: low, label: 'Allowed' },
-    { key: 'review', from: low, to: reviewThreshold, label: 'Held for review' },
-    { key: 'blocked', from: reviewThreshold, to: 1, label: 'Blocked' },
+    { key: 'allowed', from: 0, to: low, label: 'Allow recommended', short: 'Allow' },
+    { key: 'review', from: low, to: reviewThreshold, label: 'Human review', short: 'Review' },
+    { key: 'blocked', from: reviewThreshold, to: 1, label: 'Block recommended', short: 'Block' },
   ];
 }
 const SAFE_LABELS = new Set(['legitimate', 'ham', 'benign']);
@@ -94,34 +97,35 @@ export function decisionSummary(result, reviewThreshold) {
   const needed = Number.isFinite(reviewThreshold) ? Math.round(reviewThreshold * 100) : null;
   const held = decision === DECISION_BADGES.FLAGGED_FOR_HUMAN_REVIEW;
 
+  // 1) What was found, 2) what we recommend, 3) why (only when the threshold is known)
   let found;
+  let advice;
   if (held) {
-    found = threat ? `Probably ${threat.toLowerCase()}, held for review.`
-      : SAFE_LABELS.has(result?.label) ? 'Probably safe, held for review.'
+    found = threat ? `Probably ${threat.toLowerCase()}, but the system is not sure enough.`
+      : SAFE_LABELS.has(result?.label) ? 'Probably safe, but the system is not sure enough.'
         : result?.candidate_label && result.candidate_label !== 'uncertain'
-          ? `Unclear result (leaning ${result.candidate_label}), held for review.`
-          : 'Unclear result, held for review.';
+          ? `Unclear result (leaning ${result.candidate_label}).`
+          : 'Unclear result.';
+    advice = 'A person should review it';
   } else if (decision === DECISION_BADGES.AUTOMATED_BLOCK) {
-    found = `${threat ?? 'Threat'} detected and blocked automatically.`;
+    found = `${threat ?? 'Threat'} detected.`;
+    advice = 'We recommend blocking it';
   } else if (decision === DECISION_BADGES.AUTOMATED_PASS) {
-    found = 'No threat detected, so it was allowed automatically.';
+    found = 'No threat detected.';
+    advice = 'We recommend allowing it';
   } else {
-    found = resultBadge(result?.label).text + '.';
+    found = `${resultBadge(result?.label).text}.`;
+    advice = 'A person should review it';
   }
 
   let why = '';
   if (trust != null && needed != null) {
-    if (!held) {
-      why = ` Trust ${trust}% met the ${needed}% needed to act without a person.`;
-    } else {
-      const goal = threat ? 'block it' : SAFE_LABELS.has(result?.label) ? 'allow it' : 'decide';
-      // The backend compares the unrounded trust, so a rounded 85 can still be just below 85
-      why = trust < needed
-        ? ` Trust ${trust}% is below the ${needed}% needed to ${goal} automatically.`
-        : ` Trust is just below the ${needed}% needed to ${goal} automatically.`;
-    }
+    // The backend compares the unrounded trust, so a rounded 85 can still be just below 85
+    why = !held ? `: trust ${trust}% met the ${needed}% needed for an automatic recommendation`
+      : trust < needed ? `: trust ${trust}% is below the ${needed}% needed for an automatic recommendation`
+        : `: trust is just below the ${needed}% needed for an automatic recommendation`;
   }
-  return { text: found + why, tone: decision.tone };
+  return { title: decision.text, text: `${found} ${advice}${why}.`, tone: decision.tone };
 }
 
 export function formatCount(value) {

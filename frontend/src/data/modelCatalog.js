@@ -34,7 +34,7 @@ export const CHANNELS = [
   },
   {
     id: 'sms',
-    title: 'SMS spam (smishing)',
+    title: 'SMS spam',
     task: 'Binary classification: ham or spam',
     input: 'Message text only',
     dataset: 'UCI SMS Spam Collection (Almeida et al.) combined with the Kaggle SMS Spam Dataset (Kumar, 2024)',
