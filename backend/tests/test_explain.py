@@ -136,13 +136,35 @@ def test_text_service_returns_explanation_with_prediction(vectorizer):
     )
     service.explainers["sms"] = LinearTextExplainer(vectorizer, model, "TF-IDF + Logistic Regression")
 
-    result = service.predict_sms("Verify your account now http://bad.example")
+    source = "Verify your account now http://bad.example"
+    result = service.predict_sms(source)
 
     assert result["explained_by"] == "TF-IDF + Logistic Regression"
     assert result["top_features"]
     assert result["top_features"][0]["direction"] == "threat"
-    assert any(item["feature"] == "verify" for item in result["top_features"])
-    assert result["explanation_summary"]["unit"] == "log-odds"
+    assert any(
+        item["text"].lower() == "verify"
+        and source[item["start"]:item["end"]] == item["text"]
+        for item in result["highlights"]
+    )
+    assert any(item["code"] == "url_present" for item in result["indicators"])
+
+
+def test_text_service_keeps_rule_indicators_without_explainer():
+    from app.services.ensemble import Member, SoftVotingEnsemble
+
+    service = TextMLService()
+    service.ensembles["sms"] = SoftVotingEnsemble(
+        "sms", ("ham", "spam"), [Member("lr", "LR", 1.0, lambda _p: np.array([0.1, 0.9]))]
+    )
+
+    result = service.predict_sms("Verify your account now http://bad.example")
+
+    assert result["top_features"] == []
+    assert result["highlights"] == []
+    assert {item["code"] for item in result["indicators"]} == {
+        "url_present", "credential_request"
+    }
 
 
 def test_prediction_still_works_when_explainer_fails():

@@ -35,3 +35,17 @@ def test_a_real_subject_keeps_its_own_words():
 
     unknown = [item for item in result["top_features"] if item["feature"] == "unknown"]
     assert all(item["display_name"] == "unknown" for item in unknown)
+
+
+def test_unknown_written_in_the_body_is_not_relabelled():
+    result = make_service().predict_email("", "Unknown sender: verify your account now")
+
+    unknown = [item for item in result["top_features"] if item["feature"] == "unknown"]
+    assert all(item["display_name"] == "unknown" for item in unknown)
+
+
+def test_highlights_and_indicators_still_returned_with_an_empty_subject():
+    result = make_service().predict_email("", "Verify your account now http://bad.example")
+
+    assert any(item["field"] == "body" for item in result["highlights"])
+    assert any(item["code"] == "url_present" for item in result["indicators"])
