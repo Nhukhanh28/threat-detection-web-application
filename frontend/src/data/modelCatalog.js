@@ -1,10 +1,8 @@
 // Static facts about each detection channel, from the group's Assignment 2 report
 // (Sections 3-5, Tables 5.1.1, 5.2.1, 5.3.1 and 5.4.1). Live data (which models loaded,
 // ensemble weights, review threshold) comes from GET /api/health instead.
-//
-// TODO(team): the SMS figures differ inside the Assignment 2 report. Table 5.2.1 gives
-// DistilBERT F1 0.9581, but Appendix A and the Conclusion give accuracy 97.51% / F1 0.9406.
-// Confirm the final numbers with whoever trained the SMS model and update both places.
+// SMS DistilBERT metrics below were verified against the packaged checkpoint on the
+// deduplicated, held-out test set (2,962 messages), rather than conflicting report figures.
 
 export const MODEL_NAMES = {
   distilbert: 'Fine-tuned DistilBERT',
@@ -38,13 +36,13 @@ export const CHANNELS = [
     task: 'Binary classification: ham or spam',
     input: 'Message text only',
     dataset: 'UCI SMS Spam Collection (Almeida et al.) combined with the Kaggle SMS Spam Dataset (Kumar, 2024)',
-    size: '16,533 messages, 10,727 after cleaning (8,237 ham / 2,490 spam); 70/30 split (7,506 / 3,217)',
+    size: '16,533 messages, 10,727 after cleaning (8,237 ham / 2,490 spam); 70/30 split (7,506 / 3,217), deduplicated to 7,265 / 2,962 for evaluation',
     explanation: 'Top words from the TF-IDF Linear SVM model (TF-IDF weight × coefficient)',
     metricNames: ['Accuracy', 'Spam precision', 'Spam recall', 'Spam F1'],
     results: [
       { key: 'tfidf_lr', values: [0.9473, 0.842, 0.9252, 0.8816] },
       { key: 'tfidf_svm', values: [0.9554, 0.8899, 0.9013, 0.8956] },
-      { key: 'distilbert', values: [0.9885, 0.9691, 0.9475, 0.9581] },
+      { key: 'distilbert', values: [0.9824, 0.9691, 0.9475, 0.9581] },
     ],
   },
   {

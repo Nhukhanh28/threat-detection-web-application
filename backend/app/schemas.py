@@ -89,6 +89,34 @@ class ExplanationSummary(BaseModel):
     residual: float
 
 
+class TextSpan(BaseModel):
+    """A source-text range using zero-based, end-exclusive character offsets."""
+    field: Literal["subject", "body", "text"]
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    text: str
+
+    @model_validator(mode="after")
+    def valid_span(self):
+        if self.end <= self.start:
+            raise ValueError("Text span end must be greater than start")
+        return self
+
+
+class TextHighlight(TextSpan):
+    """A source range associated with a linear-model feature."""
+    feature: str
+    direction: Literal["threat", "safe"]
+    contribution: float
+
+
+class TextIndicator(TextSpan):
+    """A source range matched by a deterministic text-risk rule."""
+    code: str
+    label: str
+    severity: Literal["low", "medium", "high"]
+
+
 class PredictionResponse(BaseModel):
     """Unified prediction response returned by text and malware scan endpoints."""
     id: str  # opaque public scan ID (UUID), never the database row number
@@ -104,6 +132,8 @@ class PredictionResponse(BaseModel):
     models: list[ModelVote]
     class_probabilities: dict[str, float]
     top_features: list[FeatureContribution] = Field(default_factory=list)
+    highlights: list[TextHighlight] = Field(default_factory=list)
+    indicators: list[TextIndicator] = Field(default_factory=list)
     explained_by: str | None = None  # model that produced top_features
     explanation_summary: ExplanationSummary | None = None
 

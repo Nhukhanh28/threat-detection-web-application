@@ -49,6 +49,24 @@ def test_known_sms_samples_are_returned_and_saved(
         trust_score=round((1 - probabilities[1]) * 100),
         action_status="AUTOMATED_BLOCK" if label == "spam" else "AUTOMATED_PASS",
         class_probabilities={"ham": probabilities[0], "spam": probabilities[1]},
+        highlights=[{
+            "field": "text",
+            "start": 0,
+            "end": 3,
+            "text": text[:3],
+            "feature": "win",
+            "direction": "threat",
+            "contribution": 0.5,
+        }],
+        indicators=[{
+            "field": "text",
+            "start": 0,
+            "end": 3,
+            "text": text[:3],
+            "code": "urgency_language",
+            "label": "Urgency language",
+            "severity": "medium",
+        }],
     )
     monkeypatch.setattr(text_ml_service, "predict_sms", lambda _text: result)
 
@@ -62,6 +80,8 @@ def test_known_sms_samples_are_returned_and_saved(
         "ham": probabilities[0],
         "spam": probabilities[1],
     }
+    assert returned["highlights"][0]["text"] == text[:3]
+    assert returned["indicators"][0]["code"] == "urgency_language"
     assert sum(returned["class_probabilities"].values()) == pytest.approx(1)
     UUID(returned["id"])
 
