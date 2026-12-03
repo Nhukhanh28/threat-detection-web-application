@@ -107,6 +107,7 @@ export function decisionSummary(result, reviewThreshold) {
           ? `Unclear result (leaning ${result.candidate_label}).`
           : 'Unclear result.';
     advice = 'A person should review it';
+    if (result?.language_supported === false) found = found.replace('the system is not sure enough', 'the result is not reliable');
   } else if (decision === DECISION_BADGES.AUTOMATED_BLOCK) {
     found = `${threat ?? 'Threat'} detected.`;
     advice = 'We recommend blocking it';
@@ -119,7 +120,11 @@ export function decisionSummary(result, reviewThreshold) {
   }
 
   let why = '';
-  if (trust != null && needed != null) {
+  if (result?.language_supported === false) {
+    // Held because the text is not English (the email/SMS models are English-only), not because
+    // of trust; this one sentence is the whole explanation on the report
+    why = ': the text does not look like English, and the models were trained on English messages only';
+  } else if (trust != null && needed != null) {
     // The backend compares the unrounded trust, so a rounded 85 can still be just below 85
     why = !held ? `: trust ${trust}% met the ${needed}% needed for an automatic recommendation`
       : trust < needed ? `: trust ${trust}% is below the ${needed}% needed for an automatic recommendation`

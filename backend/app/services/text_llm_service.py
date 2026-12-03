@@ -6,7 +6,6 @@ import numpy as np
 from app.config import EXPLAIN_TOP_K, MAX_TOKENS, PATHS
 from app.services.ensemble import SoftVotingEnsemble, build_members
 from app.services.explain import LinearTextExplainer
-from app.services.text_annotations import annotate_text
 from app.services.text_preprocessing import (
     prepare_email_classical,
     prepare_email_light,
@@ -83,10 +82,8 @@ class TextMLService:
         except Exception as e:  # noqa: BLE001 - explanations are optional
             print(f"[{channel}] explainer NOT loaded: {name} ({type(e).__name__}: {e})")
 
-    def _explain(
-        self, channel: str, classical_text: str, fields: list[tuple[str, str]], result: dict
-    ) -> dict:
-        """Add model highlights and rule matches without blocking the prediction."""
+    def _explain(self, channel: str, classical_text: str, result: dict) -> dict:
+        """Add the words that most influenced the result, without blocking the prediction."""
         explainer = self.explainers.get(channel)
         result["top_features"] = []
         result["explained_by"] = None
@@ -137,10 +134,14 @@ class TextMLService:
         classical = prepare_email_classical(subject, body)
         if not light or not classical:
             raise ValueError("Email is empty after cleaning")
-        result = ens.predict({"light": light, "classical": classical})
-        return self._explain(
-            "email", classical, [("subject", subject), ("body", body)], result
-        )
+        result = self._explain("email", classical, ens.predict({"light": light, "classical": classical}))
+        if not subject.strip():
+            # An empty subject reaches the model as the word "unknown" (as in the training
+            # data), so label that signal in plain words instead of showing "unknown"
+            for item in result["top_features"]:
+                if item["feature"] == "unknown":
+                    item["display_name"] = "(no subject)"
+        return result
 
     def predict_sms(self, text: str) -> dict:
         ens = self._ensemble("sms")
@@ -149,7 +150,7 @@ class TextMLService:
         if not light or not classical:
             raise ValueError("Message is empty after cleaning")
         result = ens.predict({"light": light, "classical": classical})
-        return self._explain("sms", classical, [("text", text)], result)
+        return self._explain("sms", classical, result)
 
     def status(self) -> dict:
         return {ch: (e.member_keys if e else []) for ch, e in self.ensembles.items()}

@@ -59,7 +59,7 @@ class FeatureInput(BaseModel):
         # Guard against NaN/Inf values that would break scikit-learn/XGBoost arrays
         bad = [k for k, x in v.items() if x < 0 or not math.isfinite(x)]
         if bad:
-            raise ValueError(f"Values must be finite and non-negative: {bad[:5]}")
+            raise ValueError(f"Feature values must be numbers of 0 or more. Check: {', '.join(bad[:5])}.")
         return v
 
 
@@ -106,6 +106,9 @@ class PredictionResponse(BaseModel):
     top_features: list[FeatureContribution] = Field(default_factory=list)
     explained_by: str | None = None  # model that produced top_features
     explanation_summary: ExplanationSummary | None = None
+    # Email/SMS only: False when the text does not look like English. The models are
+    # English-only, so such a scan is always sent for human review. None for files.
+    language_supported: bool | None = None
 
 
 class MalwareResponse(PredictionResponse):

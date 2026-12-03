@@ -114,13 +114,14 @@
 }
 
 .history__table thead th {
-  padding: 22px 12px;
+  padding: 22px 10px;
   background: #d3e2f2;
   color: #2a4556;
   font-size: 14px;
   font-weight: 700;
   text-align: left;
-  white-space: nowrap;
+  /* Two-word headers ("Medium signals", "Recommended action") may wrap so the table fits on laptops */
+  line-height: 1.25;
   border-bottom: 2px solid #3a6580;
 }
 
@@ -129,7 +130,7 @@
 
 .history__table tbody td {
   height: 92px;
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-top: 2px solid #3a6580;
   color: #3a6580;
   vertical-align: middle;
@@ -137,6 +138,9 @@
 
 .history__table tbody tr:first-child td { border-top: 0; }
 .history__table tbody tr[aria-busy='true'] { opacity: 0.7; }
+/* New filters loading: the old rows stay in place, dimmed, until the new ones arrive */
+.history__table tbody { transition: opacity 150ms ease-out; }
+.history__rows--stale { opacity: 0.55; }
 
 .history__date {
   font-size: 15px;
@@ -158,7 +162,7 @@
 }
 
 .history__table .history__num {
-  width: 84px;
+  width: 76px;
   text-align: center;
   color: var(--ink-strong);
   font-size: 14px;
@@ -174,7 +178,7 @@
 .history__actions {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 8px;
 }
 
 .history__download {
@@ -206,7 +210,7 @@
   stroke-linejoin: round;
 }
 
-.history__download svg { width: 20px; height: 20px; }
+.history__download svg { flex: none; width: 20px; height: 20px; }
 
 .history-menu { position: relative; }
 
@@ -299,6 +303,7 @@
 /* Phones: each scan becomes a card (date, type, result, recommended action, buttons).
    The signal counts are left out here; they are in the opened report. */
 @media (max-width: 640px) {
+  .history__row--placeholder { min-height: 235px; } /* same as a loaded scan card */
   .history__legend { display: none; }
   .history__table-wrap { overflow: visible; border: 0; background: transparent; }
   .history__table { min-width: 0; }

@@ -546,3 +546,14 @@
     box-shadow: none;
   }
 }
+
+/* Reopened report: the submitted text is not stored, so explain that instead of an empty preview */
+.message-preview__not-kept {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}

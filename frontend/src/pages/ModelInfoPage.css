@@ -183,9 +183,23 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
+  gap: 8px;
   color: var(--accent);
   font-size: 15px;
   font-weight: 700;
+  list-style: none; /* replaced by the triangle below, which flex layout would otherwise hide */
   cursor: pointer;
 }
+.models__more > summary::-webkit-details-marker { display: none; }
+/* Triangle that points right when closed and down when open, like "How is this calculated?" */
+.models__more > summary::before {
+  content: '';
+  flex: none;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 8px solid currentColor;
+  transition: transform 0.15s ease;
+}
+.models__more[open] > summary::before { transform: rotate(90deg); }
+.models__more > summary:hover { text-decoration: underline; }
 .models__more[open] > summary { margin-bottom: 6px; }

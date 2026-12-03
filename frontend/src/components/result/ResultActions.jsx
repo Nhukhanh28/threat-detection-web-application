@@ -15,7 +15,7 @@ export default function ResultActions() {
           <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
           <path d="M5 17v3h14v-3" />
         </svg>
-        Download / Print PDF
+        Download PDF
       </button>
       <a className="result-actions__another" href={routeHref('scan')}>
         <svg viewBox="0 0 24 24" aria-hidden="true">

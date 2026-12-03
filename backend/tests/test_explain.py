@@ -141,8 +141,8 @@ def test_text_service_returns_explanation_with_prediction(vectorizer):
     assert result["explained_by"] == "TF-IDF + Logistic Regression"
     assert result["top_features"]
     assert result["top_features"][0]["direction"] == "threat"
-    assert any(item["text"].lower() == "verify" for item in result["highlights"])
-    assert any(item["code"] == "url_present" for item in result["indicators"])
+    assert any(item["feature"] == "verify" for item in result["top_features"])
+    assert result["explanation_summary"]["unit"] == "log-odds"
 
 
 def test_prediction_still_works_when_explainer_fails():

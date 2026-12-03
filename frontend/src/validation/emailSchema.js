@@ -1,4 +1,5 @@
-import { maxLength, notFuture, required } from './rules.js';
+import { hasEnglishLetters, maxLength, notFuture, required } from './rules.js';
+import { NO_ENGLISH_LETTERS } from '../lib/languageCheck.js';
 
 // Limits are exported so the UI (counter, warnings) uses the same numbers.
 export const EMAIL_LIMITS = {
@@ -13,6 +14,7 @@ export const emailSchema = {
   body: [
     required('Paste the email body to scan.'),
     maxLength(EMAIL_LIMITS.bodyMax, `Email body is too long (max ${EMAIL_LIMITS.bodyMax} characters).`),
+    hasEnglishLetters(NO_ENGLISH_LETTERS), // the backend returns the same message (routers/predict.py)
   ],
   receivedAt: [notFuture()],
 };

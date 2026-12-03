@@ -6,7 +6,7 @@
   --muted: #5d7380;
   --tab-bg: #e3edf5;
   --danger: #c0392b;
-  --amber: #b7791f;
+  --amber: #8a5a12; /* darker amber: 4.5:1 or more on white, so warnings stay readable */
   background: #fff;
   border-radius: 14px;
   padding: 28px 36px 32px;
@@ -51,6 +51,8 @@
 .field__hint { margin: 0; font-size: 14px; color: var(--muted); }
 .field__error { margin: 0; font-size: 14px; color: var(--danger); }
 .field__warn { margin: 0; font-size: 14px; color: var(--amber); }
+/* Not-English notice: bold so it is noticed (it never blocks the scan) */
+.field__notice { font-weight: 600; }
 .field-counter { align-self: flex-end; font-size: 13px; color: var(--muted); }
 .field-counter--warn { color: var(--amber); font-weight: 600; }
 .field-counter--over { color: var(--danger); font-weight: 600; }

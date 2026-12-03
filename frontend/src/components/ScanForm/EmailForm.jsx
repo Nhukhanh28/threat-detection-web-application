@@ -5,6 +5,7 @@ import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { emailSchema, EMAIL_LIMITS } from '../../validation/emailSchema.js';
 import { todayForDateInput } from '../../validation/rules.js';
+import { assessLanguage, NOT_ENGLISH_WARNING } from '../../lib/languageCheck.js';
 
 const INITIAL = { subject: '', body: '', sender: '', receivedAt: '' };
 
@@ -12,6 +13,9 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan, onClear 
   const form = useFormValidation(emailSchema, INITIAL);
   const { clearErrors, setFieldErrors, setValue } = form;
   const receivedDateMax = todayForDateInput();
+  // The models are English-only: warn (without blocking) when the subject and body look like another language
+  const languageNotice = assessLanguage(`${form.values.subject} ${form.values.body}`) === 'not_english'
+    ? NOT_ENGLISH_WARNING : null;
 
   const resetForm = useCallback(() => {
     clearErrors();
@@ -58,6 +62,7 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan, onClear 
         max={EMAIL_LIMITS.bodyMax}
         warnAt={EMAIL_LIMITS.bodyWarnAt}
         warnMessage="Long email: only the first part is analysed."
+        notice={languageNotice}
         {...form.getFieldProps('body')}
       />
       <div className="row">

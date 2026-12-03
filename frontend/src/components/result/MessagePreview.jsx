@@ -8,6 +8,9 @@ function metadataValue(value) {
 
 export default function MessagePreview({ channel, input: scanInput, result }) {
   const titleId = useId();
+  // Reports reopened from Historical Reports or the Dashboard have no input: the backend
+  // discards submitted text after scanning and keeps only the prediction (privacy by design)
+  const reopened = scanInput == null;
   const input = scanInput ?? {};
   const isEmail = channel === 'email';
   const message = isEmail ? input.body : input.message ?? input.text;
@@ -24,34 +27,44 @@ export default function MessagePreview({ channel, input: scanInput, result }) {
         </svg>
         <h2 id={titleId}>Message Preview</h2>
       </header>
-      <dl className="message-preview__metadata">
-        {isEmail && (
-          <div className="message-preview__subject">
-            <dt>Subject</dt>
-            <dd>
-              {input.subject
-                ? <HighlightedText text={input.subject} terms={features} />
-                : 'Not provided'}
-            </dd>
+      {reopened ? (
+        <p className="message-preview__not-kept">
+          <strong>The original {isEmail ? 'email' : 'message'} is not kept.</strong> To protect what people
+          submit, the text is deleted as soon as it has been scanned; only the result is saved, for 24 hours.
+          The words that influenced the result are listed under <em>Signals from the TF-IDF model</em>.
+        </p>
+      ) : (
+        <>
+          <dl className="message-preview__metadata">
+            {isEmail && (
+              <div className="message-preview__subject">
+                <dt>Subject</dt>
+                <dd>
+                  {input.subject
+                    ? <HighlightedText text={input.subject} terms={features} />
+                    : 'Not provided'}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>From</dt>
+              <dd>{metadataValue(input.sender)}</dd>
+            </div>
+            <div>
+              <dt>Received date</dt>
+              <dd>{metadataValue(input.receivedAt)}</dd>
+            </div>
+          </dl>
+          <p className="message-preview__context-note">
+            The model scores {isEmail ? 'the subject and body' : 'message text'} only. Sender and received date are context, not model inputs.
+          </p>
+          <div className="message-preview__body">
+            {message
+              ? <HighlightedText text={message} terms={features} />
+              : <span>No message preview is available.</span>}
           </div>
-        )}
-        <div>
-          <dt>From</dt>
-          <dd>{metadataValue(input.sender)}</dd>
-        </div>
-        <div>
-          <dt>Received date</dt>
-          <dd>{metadataValue(input.receivedAt)}</dd>
-        </div>
-      </dl>
-      <p className="message-preview__context-note">
-        The model scores {isEmail ? 'the subject and body' : 'message text'} only. Sender and received date are context, not model inputs.
-      </p>
-      <div className="message-preview__body">
-        {message
-          ? <HighlightedText text={message} terms={features} />
-          : <span>No message preview is available.</span>}
-      </div>
+        </>
+      )}
     </section>
   );
 }
