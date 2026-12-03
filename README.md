@@ -34,7 +34,11 @@ docker compose up --build -d
 docker compose ps
 ```
 
-The first build downloads dependencies and may take a while. Model loading also takes time on first startup. Follow the backend startup log until loading has finished:
+   Open the frontend at <http://localhost:8080>. The backend health endpoint is <http://localhost:8000/api/health>, and its interactive API documentation is at <http://localhost:8000/docs>. The backend may need extra time on first startup to load the models.
+
+### Start and stop later
+
+After the initial build, start the existing services with:
 
 ```powershell
 docker compose logs -f backend
@@ -78,20 +82,18 @@ Scan history is stored in the `scan-data` Docker volume and survives `docker com
 
 ### Docker troubleshooting
 
-- **Docker commands cannot connect:** open Docker Desktop and wait for the Engine to start, then retry.
-- **The page does not load or a port is already in use:** check `docker compose ps`. The frontend uses port `5173` and the API uses port `8000`. Stop the conflicting application, or change the left-hand host port in `compose.yaml` (for example, change `"5173:5173"` to `"5174:5173"` and open <http://localhost:5174>). Recreate the service with `docker compose up -d`.
-- **Predictions fail or a model is unavailable:** confirm `git lfs pull` completed, then inspect `docker compose logs backend` and <http://localhost:8000/api/health>.
-- **A service exited:** inspect `docker compose ps` and `docker compose logs backend` or `docker compose logs frontend`. After correcting the issue, run `docker compose up -d`.
-- **The frontend cannot reach the API:** start both services using `docker compose up -d` from the repository root. In Docker, the frontend reaches the backend through the Compose network.
-- **You changed dependencies or Docker configuration:** rebuild with `docker compose up --build -d`.
+- **Port 8080 is already in use:** stop the application using that port, or change the frontend port mapping in `compose.yaml` (for example, from `"8080:80"` to `"8081:80"`). If you change the port, also add the new frontend origin (for example, `http://localhost:8081`) to the backend's `ALLOWED_ORIGINS` value in `compose.yaml`. Recreate the services with `docker compose up -d`.
+- **Frontend reports that upstream `backend` cannot be found:** start both services from the repository root with `docker compose up -d`; the frontend proxy expects the backend service on the Compose network.
+- **A service exits or the page/API does not respond:** inspect its logs with `docker compose logs frontend` or `docker compose logs backend`. Use `docker compose ps` to check service status.
 
-## Run without Docker (optional)
+## Run without Docker
 
-This mode is useful for development. It requires Python and Node.js installed on your computer. The commands below are for Windows PowerShell.
+The following local setup requires Python and Node.js.
 
-### Prerequisites
+## Prerequisites
 
-- Git and Git LFS; use `git lfs pull` from the repository root to fetch model weights
+- Windows 10/11 with PowerShell
+- Git with Git LFS enabled (the large DistilBERT model weights are stored with LFS)
 - Python 3.12
 - Node.js 22 and npm
 
