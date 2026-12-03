@@ -1,93 +1,103 @@
 # COS30049 Innovation Project
 
-Threat-detection project with a FastAPI backend and a React/Vite frontend. The backend classifies email, SMS, Android, and Windows PE inputs and stores prediction history in SQLite.
+A web-based threat-detection demo for phishing emails, spam SMS messages, Android malware feature data, and Windows PE files. The React frontend talks to a FastAPI backend, which runs the available machine-learning models and stores scan summaries in SQLite.
 
-## Run with Docker Desktop (Windows)
+> **Demo, not security software:** Predictions can be wrong. Treat results as signals for human review, not proof that a message or file is safe. The demo has no user authentication and is not intended for production or sensitive data.
 
-Docker is the simplest way to run both the frontend and backend without installing Python or Node.js on your machine.
+## Get started with Docker (recommended)
 
-### First-time setup
+Docker runs the frontend and backend together, so you do not need to install Python or Node.js.
 
-1. Install and open Docker Desktop. Wait until it reports that the Docker Engine is running.
-2. Clone this repository and open PowerShell in the repository root (the folder containing `compose.yaml`):
+### You will need
 
-   ```powershell
-   git clone https://github.com/COS30049-InnovationProjectHCMC/cos30049-2-sept2026-asm2-group-4.git
-   Set-Location cos30049-2-sept2026-asm2-group-4
-   ```
+- Windows 10/11 with Docker Desktop installed and running (Docker Engine started)
+- Git for Windows with Git LFS installed
+- An internet connection for the first model download and image build
 
-3. Download the model files stored with Git LFS:
+### 1. Clone the repository and download the models
 
-   ```powershell
-   git lfs install
-   git lfs pull
-   ```
-
-4. Build the images and start both services:
-
-   ```powershell
-   docker compose up --build -d
-   ```
-
-   The first build can take several minutes because Docker downloads base images, installs dependencies, and copies the ML models.
-
-5. Check that both containers are running:
-
-   ```powershell
-   docker compose ps
-   ```
-
-   Open the frontend at <http://localhost:8080>. The backend health endpoint is <http://localhost:8000/api/health>, and its interactive API documentation is at <http://localhost:8000/docs>. The backend may need extra time on first startup to load the models.
-
-### Start and stop later
-
-After the initial build, start the existing services with:
+Open PowerShell and run:
 
 ```powershell
-docker compose up -d
-```
-
-If the services were stopped with `docker compose stop`, restart them with:
-
-```powershell
-docker compose start
-```
-
-Stop and remove the containers with:
-
-```powershell
-docker compose down
-```
-
-The `scan-data` Docker volume preserves the SQLite scan history when containers are stopped or removed. Do not use `docker compose down -v` unless you intend to delete that history.
-
-### Troubleshooting
-
-- **Port 8080 is already in use:** stop the application using that port, or change the frontend port mapping in `compose.yaml` (for example, from `"8080:80"` to `"8081:80"`). If you change the port, also add the new frontend origin (for example, `http://localhost:8081`) to the backend's `ALLOWED_ORIGINS` value in `compose.yaml`. Recreate the services with `docker compose up -d`.
-- **Frontend reports that upstream `backend` cannot be found:** start both services from the repository root with `docker compose up -d`; the frontend proxy expects the backend service on the Compose network.
-- **A service exits or the page/API does not respond:** inspect its logs with `docker compose logs frontend` or `docker compose logs backend`. Use `docker compose ps` to check service status.
-
-## Run without Docker
-
-The following local setup requires Python and Node.js.
-
-## Prerequisites
-
-- Windows 10/11 with PowerShell
-- Git with Git LFS enabled (the large DistilBERT model weights are stored with LFS)
-- Python 3.12
-- Node.js 20 or newer and npm
-
-After cloning, make sure model files are present:
-
-```powershell
+git clone https://github.com/COS30049-InnovationProjectHCMC/cos30049-2-sept2026-asm2-group-4.git
+Set-Location .\cos30049-2-sept2026-asm2-group-4
 git lfs install
 git lfs pull
 ```
 
-## Start the backend
+Run the Docker commands from this repository folder (the one containing `compose.yaml`). The LFS download matters: without the actual model weights, the API can start but some or all predictions will be unavailable.
 
-From the repository root, create and activate a dedicated environment, install dependencies, and verify the setup:
+### 2. Build and start the app
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+The first build downloads dependencies and may take a while. Model loading also takes time on first startup. Follow the backend startup log until loading has finished:
+
+```powershell
+docker compose logs -f backend
+```
+
+Press `Ctrl+C` to stop following the log; this does **not** stop the containers.
+
+### 3. Open and check the app
+
+- **Web app:** <http://localhost:5173>
+- **API health and loaded-model status:** <http://localhost:8000/api/health>
+- **Interactive API docs:** <http://localhost:8000/docs>
+
+The health endpoint reports the API/database status and the models that actually loaded. A running API does not necessarily mean every model is available. If a model is missing, check the `loaded` field and the backend logs; confirm that `git lfs pull` completed successfully.
+
+### Use the app
+
+1. Open **New Scan** and choose Email, SMS, or File.
+2. Enter the email or SMS content, or select a supported file.
+3. Review the result, risk/trust scores, model signals, and recommended action. Low-confidence results are flagged for human review.
+4. Use **Dashboard** and **Historical Reports** to view scan summaries. Scan summaries are kept for 24 hours.
+
+File uploads are limited to 25 MB. Windows `.exe` files are inspected statically; the app does not execute them. CSV or JSON files must contain Android or PE model features. Android APK files are **not** supported. The repository includes `sample_android.csv` and `sample_pe.csv` feature-file examples. The API also supports batch file scans; see [backend/README.md](backend/README.md) for accepted formats and API details.
+
+### Docker commands you will use
+
+Run these from the repository root:
+
+```powershell
+docker compose up -d              # Start already-built containers
+docker compose stop               # Stop containers without removing them
+docker compose start              # Start stopped containers
+docker compose down               # Remove containers and network
+docker compose up --build -d      # Rebuild images, then start
+docker compose logs -f            # Follow logs from all services
+docker compose logs -f backend    # Follow backend logs only
+docker compose ps                 # Show service status
+```
+
+Scan history is stored in the `scan-data` Docker volume and survives `docker compose down`. **Do not run `docker compose down -v` unless you intend to permanently delete that history.**
+
+### Docker troubleshooting
+
+- **Docker commands cannot connect:** open Docker Desktop and wait for the Engine to start, then retry.
+- **The page does not load or a port is already in use:** check `docker compose ps`. The frontend uses port `5173` and the API uses port `8000`. Stop the conflicting application, or change the left-hand host port in `compose.yaml` (for example, change `"5173:5173"` to `"5174:5173"` and open <http://localhost:5174>). Recreate the service with `docker compose up -d`.
+- **Predictions fail or a model is unavailable:** confirm `git lfs pull` completed, then inspect `docker compose logs backend` and <http://localhost:8000/api/health>.
+- **A service exited:** inspect `docker compose ps` and `docker compose logs backend` or `docker compose logs frontend`. After correcting the issue, run `docker compose up -d`.
+- **The frontend cannot reach the API:** start both services using `docker compose up -d` from the repository root. In Docker, the frontend reaches the backend through the Compose network.
+- **You changed dependencies or Docker configuration:** rebuild with `docker compose up --build -d`.
+
+## Run without Docker (optional)
+
+This mode is useful for development. It requires Python and Node.js installed on your computer. The commands below are for Windows PowerShell.
+
+### Prerequisites
+
+- Git and Git LFS; use `git lfs pull` from the repository root to fetch model weights
+- Python 3.12
+- Node.js 22 and npm
+
+### Start the backend
+
+From the repository root, create a Python environment, install dependencies, and check that the required model files are present:
 
 ```powershell
 py -3.12 -m venv .venv-backend
@@ -95,36 +105,55 @@ py -3.12 -m venv .venv-backend
 python -m pip install --upgrade pip
 python -m pip install -r backend\requirements.txt -r backend\requirements-test.txt
 python backend\scripts\check_setup.py
-Set-Location backend
+Set-Location .\backend
 python -m uvicorn app.main:app --reload
 ```
 
-Keep that terminal open. The API is at <http://127.0.0.1:8000>; interactive documentation is at <http://127.0.0.1:8000/docs>. Stop the server with `Ctrl+C`.
+Keep this terminal open. The API is at <http://127.0.0.1:8000>; its interactive docs are at <http://127.0.0.1:8000/docs>. Stop it with `Ctrl+C`.
 
-If PowerShell blocks environment activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` in that terminal and activate again.
-
-See [backend/README.md](backend/README.md) for API usage, tests, configuration, model requirements, and troubleshooting.
-
-## Start the frontend
-
-Open a second terminal at the repository root:
+If PowerShell prevents environment activation, run this in the same terminal and activate again:
 
 ```powershell
-cd frontend
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+```
+
+### Start the frontend
+
+Open a **second** PowerShell terminal at the repository root. Set the API URL before starting Vite; without this, its default proxy target (`backend`) only works inside Docker.
+
+```powershell
+Set-Location .\frontend
 npm ci
+$env:VITE_API_URL = "http://127.0.0.1:8000"
 npm run dev
 ```
 
-Use the local URL printed by Vite (normally <http://localhost:5173>). The API's default CORS origin allows this URL.
+Open the local URL printed by Vite (normally <http://localhost:5173>). Keep both terminals running. Stop the frontend with `Ctrl+C`. If the backend is on a different port, update `VITE_API_URL` to match.
 
-## Project layout
+## Tests and checks
 
-- `backend/app/` ? FastAPI routes, validation, model inference, and history persistence
-- `backend/models/` ? model artifacts used by the API
-- `backend/data/` ? source and processed datasets used by the notebooks
-- `backend/tests/` ? backend API and validation tests
-- `frontend/` ? React/Vite web application
-- `notebooks/` ? data processing and model development
-- `docs/` ? project reports and meeting documents
+From the repository root, with the backend environment activated:
 
-Do not commit local databases, virtual environments, caches, or credentials. Model weights use Git LFS; dataset/model artifacts are retained because the API and notebooks depend on them.
+```powershell
+python -m pytest backend\tests
+```
+
+For frontend checks, from the `frontend` folder:
+
+```powershell
+npm run lint
+npm run build
+```
+
+## Project structure
+
+- `backend/app/` — FastAPI routes, validation, model inference, and scan-history persistence
+- `backend/models/` — model artifacts; large `.safetensors` and `.bin` files are fetched with Git LFS
+- `backend/tests/` — API, model-service, validation, history, and scoring tests
+- `backend/data/` — datasets used in model development
+- `frontend/` — React/Vite web application
+- `notebooks/` — model and data-processing notebooks
+- `docs/` — project reports and meeting documents
+- `compose.yaml` — local Docker Compose services and persistent scan-data volume
+
+For detailed API endpoints, request formats, model behavior, configuration, and backend development notes, see [backend/README.md](backend/README.md).
