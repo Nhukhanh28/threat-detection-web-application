@@ -46,11 +46,10 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan, onClear },
   return (
     <form noValidate onSubmit={handleSubmit} className="scan-form__form">
       <FileField
-        label="Malware file or feature data"
+        label="Upload your file"
         accept={ALLOWED_EXTENSIONS.join(',')}
-        dropText="Drop a Windows executable or feature file here"
-        subHint="EXE files use the PE model. CSV/JSON model selection is automatic from feature names."
-        hint={`Maximum file size: ${maxFileSize}. CSV needs a header and one data row; JSON uses {"features": {...}}. Raw APK, PDF, DOC, XLS, and ZIP files are not supported.`}
+        supportText="A Windows .exe, or a CSV or JSON feature file."
+        hint={`Up to ${maxFileSize}. A CSV needs a header row and one data row; a JSON file uses {"features": {...}}.`}
         {...form.getFieldProps('file')}
       />
       <div className="row">
@@ -69,7 +68,14 @@ const FileForm = forwardRef(function FileForm({ isSubmitting, onScan, onClear },
         />
       </div>
       <FormFooter
-        info="The backend routes EXE files to the PE model and matches CSV/JSON feature names to the Android or PE model. It rejects ambiguous feature sets rather than guessing. Sender and date are context only, not scored."
+        info={(
+          // UX review: tell users which files are accepted, in as few words as possible
+          <span className="upload-types">
+            <strong>You can upload:</strong> a Windows program (.exe), or an Android or Windows PE
+            feature file (.csv or .json).
+            <span className="upload-types__no">Not supported: APK, PDF, Word, Excel or ZIP files.</span>
+          </span>
+        )}
         isSubmitting={isSubmitting}
         onClear={onClear}
       />

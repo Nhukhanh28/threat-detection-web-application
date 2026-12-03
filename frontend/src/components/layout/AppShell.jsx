@@ -31,13 +31,30 @@ const ICONS = {
   ),
 };
 
+// The hash router uses the URL hash for pages, so the skip link moves focus itself
+// instead of linking to "#main" (which would change the page)
+function skipToMain(event) {
+  event.preventDefault();
+  document.getElementById('main')?.focus();
+}
+
 export default function AppShell({ items, activeId, children }) {
   return (
     <div className="shell">
+      <a className="skip-link" href="#main" onClick={skipToMain}>Skip to main content</a>
       <header className="shell__header">
         <a className="shell__title" href={routeHref(items[0].id)}>
           Web-Based Detection of Banking Spam and Malware
         </a>
+        {/* The privacy notice lives here once, instead of on every page */}
+        <details className="shell__privacy">
+          <summary>Demo mode: submitted content is not retained. <span>Privacy details</span></summary>
+          <p>
+            There are no user accounts. The message text or file you scan is never stored. A short
+            summary of each scan (result, scores and time) is visible to everyone using this
+            deployment for 24 hours, then deleted automatically.
+          </p>
+        </details>
       </header>
       <nav className="shell__nav" aria-label="Main">
         <ul>
@@ -45,19 +62,21 @@ export default function AppShell({ items, activeId, children }) {
             <li key={item.id}>
               <a
                 href={routeHref(item.id)}
+                aria-label={item.label}
                 className={`shell__link${item.id === activeId ? ' shell__link--active' : ''}`}
                 aria-current={item.id === activeId ? 'page' : undefined}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="shell__icon">
                   {ICONS[item.icon]}
                 </svg>
-                <span>{item.label}</span>
+                <span className="shell__label">{item.label}</span>
+                <span className="shell__label-short" aria-hidden="true">{item.short ?? item.label}</span>
               </a>
             </li>
           ))}
         </ul>
       </nav>
-      <main className="shell__main" id="main">
+      <main className="shell__main" id="main" tabIndex={-1}>
         {children}
       </main>
     </div>

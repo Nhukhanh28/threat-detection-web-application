@@ -104,14 +104,14 @@
 
 .scan-progress__step-label {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.25;
 }
 
 .scan-progress__step-status {
   margin-top: 6px;
   color: #9aa0a5;
-  font-size: 11px;
+  font-size: 12px;
   transition: color 0.4s ease;
 }
 
@@ -165,7 +165,7 @@
   border-radius: 8px;
   background: #e5f2f4;
   color: #1b5b6b;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
 }
 
@@ -182,14 +182,23 @@
   font-weight: 700;
 }
 
+/* Used instead of spinning when the computer asks for reduced motion (index.css):
+   the ring and the icon fade in and out, so progress is still visible */
+@keyframes scan-progress-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
 @keyframes scan-progress-rotate {
   to { transform: rotate(360deg); }
 }
 
+/* Reduced motion: no spinning, but progress must still be visible. !important and the
+   longer selectors beat the global "no animation" rule in index.css. */
 @media (prefers-reduced-motion: reduce) {
-  .scan-progress__spinner,
-  .scan-progress__step--active .scan-progress__step-icon::before {
-    animation: none;
+  .scan-progress .scan-progress__spinner,
+  .scan-progress .scan-progress__step--active .scan-progress__step-icon::before {
+    animation: scan-progress-breathe 1.6s ease-in-out infinite !important;
   }
 }
 
@@ -214,7 +223,7 @@
 
   .scan-progress__description {
     max-width: 320px;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .scan-progress__desktop-break {
@@ -245,7 +254,7 @@
   }
 
   .scan-progress__step-label {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .scan-progress__step-status {
@@ -253,6 +262,6 @@
   }
 
   .scan-progress__notice {
-    font-size: 11px;
+    font-size: 12px;
   }
 }

@@ -40,7 +40,7 @@
 
 .models__hint {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   margin: 4px 0 12px;
 }
 
@@ -78,7 +78,7 @@
 }
 
 .models__weight-text {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   text-align: right;
 }
@@ -146,7 +146,7 @@
 
 .models__tag {
   margin-left: 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -175,3 +175,17 @@
     grid-row: 2;
   }
 }
+
+/* One-sentence summaries stay visible; the technical detail opens on click */
+.models__summary { margin: 6px 0 0; color: var(--ink); font-size: 16px; line-height: 1.5; }
+.models__more { margin-top: 10px; }
+.models__more > summary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.models__more[open] > summary { margin-bottom: 6px; }

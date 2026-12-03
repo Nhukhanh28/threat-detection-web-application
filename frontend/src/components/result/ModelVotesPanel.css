@@ -1,0 +1,14 @@
+/* The chart tooltip may extend past the panel */
+.votes-panel { overflow: visible; }
+.votes-panel__body { padding: 14px 18px 18px; }
+
+/* Left column of a Detection Report: the cards stack and the last one stretches,
+   so the column ends level with the signals panel beside it */
+.result-side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.result-side-column > :last-child { flex: 1; }

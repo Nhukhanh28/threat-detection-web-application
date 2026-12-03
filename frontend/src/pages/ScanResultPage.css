@@ -14,7 +14,7 @@
 
 .scan-result-page .page__sub {
   margin-top: 3px;
-  font-size: 13px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -25,7 +25,7 @@
   gap: 5px 16px;
   margin-top: 8px;
   color: #526579;
-  font-size: 13px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -33,13 +33,28 @@
   max-width: 760px;
   margin: 8px auto 0;
   color: #475569;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   text-align: center;
 }
 
 .scan-result-page__head > div {
   width: 100%;
+}
+
+/* Both "Download PDF" buttons print this page, so it must read well on paper */
+@media print {
+  /* Keep the coloured bars, badges and gauge even when "Background graphics" is unticked */
+  .scan-result-page,
+  .scan-result-page * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Buttons that only work on screen */
+  .trust-assessment__feedback-toggle {
+    display: none !important;
+  }
 }
 
 .scan-result-page__empty {

@@ -84,6 +84,21 @@
   font-weight: 600;
 }
 
+/* Time range brushed on the risk timeline */
+.history__range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #c9dfe3;
+  border-radius: 8px;
+  background: #eef6f7;
+  color: var(--ink);
+  font-size: 14px;
+}
+
 /* Table card */
 .history__table-wrap {
   overflow-x: auto;
@@ -102,7 +117,7 @@
   padding: 22px 12px;
   background: #d3e2f2;
   color: #2a4556;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
@@ -146,7 +161,7 @@
   width: 84px;
   text-align: center;
   color: var(--ink-strong);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -273,4 +288,52 @@
 
 @media (max-width: 560px) {
   .history__filters { grid-template-columns: 1fr; }
+}
+
+.history__legend {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Phones: each scan becomes a card (date, type, result, recommended action, buttons).
+   The signal counts are left out here; they are in the opened report. */
+@media (max-width: 640px) {
+  .history__legend { display: none; }
+  .history__table-wrap { overflow: visible; border: 0; background: transparent; }
+  .history__table { min-width: 0; }
+  .history__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .history__table,
+  .history__table tbody,
+  .history__table tr,
+  .history__table td { display: block; }
+  .history__table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 12px;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .history__table tbody td { height: auto; padding: 0; border: 0; }
+  .history__table td:first-child { padding-left: 0; }
+  .history__table td[data-label]::before {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    content: attr(data-label);
+  }
+  .history__table .history__num { display: none; }
+  .history__table .history__actions-cell { grid-column: 1 / -1; }
+  .history__table .history__empty { grid-column: 1 / -1; }
+  .history__table .history__date { grid-column: 1 / -1; font-weight: 600; }
+  .history__date span { display: inline; white-space: normal; }
+  .history__date span + span::before { content: ' · '; }
+  .history__download,
+  .history-menu__toggle { min-height: 44px; min-width: 44px; }
 }

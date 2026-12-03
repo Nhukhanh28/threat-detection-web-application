@@ -10,11 +10,12 @@ import NewScanPage from './pages/NewScanPage.jsx';
 import ScanProcessing from './pages/ScanProcessing.jsx';
 import ScanResultPage from './pages/ScanResultPage.jsx';
 
+// short: the label on the phone's bottom navigation bar
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { id: 'scan', label: 'New Scan', icon: 'scan' },
-  { id: 'history', label: 'Historical Reports', icon: 'history' },
-  { id: 'models', label: 'Model Info', icon: 'models' },
+  { id: 'dashboard', label: 'Dashboard', short: 'Dashboard', icon: 'dashboard' },
+  { id: 'scan', label: 'New Scan', short: 'New Scan', icon: 'scan' },
+  { id: 'history', label: 'Historical Reports', short: 'History', icon: 'history' },
+  { id: 'models', label: 'Model Info', short: 'Models', icon: 'models' },
 ];
 
 function AppContent() {
@@ -27,7 +28,7 @@ function AppContent() {
     window.location.hash = routeHref('processing');
   }
 
-  // A finished scan, or a saved one reopened from Historical Reports, goes to the Detection Report
+  // A finished scan, or a saved one reopened from Historical Reports or the Dashboard feed, goes to the Detection Report
   const handleScanComplete = useCallback((scan) => {
     setLastScan(scan);
     window.location.hash = routeHref('result');
@@ -35,7 +36,7 @@ function AppContent() {
 
   return (
     <AppShell items={NAV_ITEMS} activeId={route === 'result' || route === 'processing' ? 'scan' : route}>
-      {route === 'dashboard' && <DashboardPage />}
+      {route === 'dashboard' && <DashboardPage onOpenReport={handleScanComplete} />}
       {(route === 'scan' || route === 'processing' || route === 'result') && (
         // While scanning, the form stays visible (blurred behind the popup) but cannot be used
         <div hidden={route === 'result'} inert={route === 'processing'}>

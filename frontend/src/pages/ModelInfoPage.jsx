@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchHealth } from '../api/dashboardApi.js';
+import ModelMetricsChart from '../components/charts/ModelMetricsChart.jsx';
 import { CHANNELS, DEFAULT_ENSEMBLES, MODEL_NAMES, PE_MALWARE_THRESHOLD } from '../data/modelCatalog.js';
 import './pages.css';
 import './ModelInfoPage.css';
@@ -64,6 +65,9 @@ export default function ModelInfoPage() {
       {(channelId === 'email' || channelId === 'sms') && (
         <article className="card">
           <h2 className="card__title">Why are the signals from only this model?</h2>
+          <p className="models__summary">The word-by-word explanation comes from the simpler TF-IDF model, because DistilBERT cannot be explained word by word here.</p>
+          <details className="models__more">
+            <summary>Show details</summary>
           <p>
             Word-level signals come from the channel’s TF-IDF model because its linear coefficients
             can be shown as signed contributions for individual terms. DistilBERT also contributes
@@ -71,19 +75,23 @@ export default function ModelInfoPage() {
             attributions for it. The signals therefore explain the TF-IDF model, not the full
             ensemble verdict.
           </p>
+          </details>
         </article>
       )}
 
       <section className="models__grid" role="tabpanel" aria-label={channel.title}>
         <article className="card">
           <h2 className="card__title">{channel.title}</h2>
-          <dl className="models__facts">
-            <div><dt>Task</dt><dd>{channel.task}</dd></div>
-            <div><dt>Input</dt><dd>{channel.input}</dd></div>
-            <div><dt>Dataset</dt><dd>{channel.dataset}</dd></div>
-            <div><dt>Data size</dt><dd>{channel.size}</dd></div>
-            <div><dt>Explanations</dt><dd>{channel.explanation}</dd></div>
-          </dl>
+          <p className="models__summary">{channel.task}</p>
+          <details className="models__more">
+            <summary>Dataset and training</summary>
+            <dl className="models__facts">
+              <div><dt>Input</dt><dd>{channel.input}</dd></div>
+              <div><dt>Dataset</dt><dd>{channel.dataset}</dd></div>
+              <div><dt>Data size</dt><dd>{channel.size}</dd></div>
+              <div><dt>Explanations</dt><dd>{channel.explanation}</dd></div>
+            </dl>
+          </details>
         </article>
 
         <article className="card">
@@ -125,6 +133,7 @@ export default function ModelInfoPage() {
 
       <article className="card">
         <h2 className="card__title">Test-set results <small>(individual models, Assignment 2 evaluation)</small></h2>
+        <ModelMetricsChart key={channel.id} channel={channel} deployed={ensemble} />
         <div className="models__table-wrap">
           <table className="models__table">
             <caption className="visually-hidden">Test-set metrics for {channel.title} candidate models</caption>
@@ -160,6 +169,13 @@ export default function ModelInfoPage() {
 
       <article className="card">
         <h2 className="card__title">How the scores work</h2>
+        <p className="models__summary">
+          Risk is how harmful the submission looks; trust is how sure and consistent the models are. The
+          system recommends blocking or allowing only when trust is {Math.round(reviewThreshold * 100)} or more;
+          otherwise it asks for human review.
+        </p>
+        <details className="models__more">
+          <summary>How this model works, and its limitations</summary>
         <dl className="models__facts">
           <div>
             <dt>Risk score</dt>
@@ -175,8 +191,8 @@ export default function ModelInfoPage() {
           <div>
             <dt>Action</dt>
             <dd>
-              Trust of {Math.round(reviewThreshold * 100)} or more: blocked or allowed automatically. Below that:
-              flagged for human review. Results support analysts; they are not a guarantee.
+              Trust of {Math.round(reviewThreshold * 100)} or more: the system recommends blocking or allowing on its
+              own. Below that: human review needed. This is decision support; nothing is blocked automatically.
             </dd>
           </div>
           <div>
@@ -187,6 +203,7 @@ export default function ModelInfoPage() {
             </dd>
           </div>
         </dl>
+        </details>
       </article>
     </div>
   );
