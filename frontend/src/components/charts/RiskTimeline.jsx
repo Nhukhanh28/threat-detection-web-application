@@ -12,7 +12,9 @@ import {
   symbolTriangle,
 } from 'd3';
 import { fetchHistory } from '../../api/historyApi.js';
+import Skeleton from '../Skeleton.jsx';
 import { timelinePoint } from '../../lib/historyFormat.js';
+import { readCache, writeCache } from '../../lib/pageCache.js';
 import { useElementWidth } from '../../lib/useElementWidth.js';
 import ChartDownload from './ChartDownload.jsx';
 import './charts.css';
@@ -51,22 +53,30 @@ export default function RiskTimeline({ channel, search, hours, selection, onSele
   const [wrapRef, width] = useElementWidth(900);
   const svgRef = useRef(null);
   const titleId = useId();
-  const [data, setData] = useState({ key: null, points: [], total: 0, fetchedAt: 0, error: null });
   const [hover, setHover] = useState(null);
   const requestKey = JSON.stringify({ channel, search, hours, refreshKey });
+  // Coming back to History redraws the last points at once, then refreshes them (lib/pageCache.js)
+  const [data, setData] = useState(() => {
+    const cached = readCache(`timeline:${JSON.stringify({ channel, search, hours })}`);
+    return cached ? { ...cached, key: requestKey } : { key: null, points: [], total: 0, fetchedAt: 0, error: null };
+  });
   const loading = data.key !== requestKey;
+  const firstLoad = loading && !data.fetchedAt; // nothing drawn yet: placeholders instead of zero counts
 
   useEffect(() => {
     const controller = new AbortController();
     const key = JSON.stringify({ channel, search, hours, refreshKey });
     fetchHistory({ channel, search, hours, limit: MAX_POINTS, signal: controller.signal })
-      .then((page) => setData({
-        key,
-        points: (page.items ?? []).map(timelinePoint).filter(Boolean),
-        total: page.total ?? 0,
-        fetchedAt: Date.now(),
-        error: null,
-      }))
+      .then((page) => {
+        const loaded = {
+          points: (page.items ?? []).map(timelinePoint).filter(Boolean),
+          total: page.total ?? 0,
+          fetchedAt: Date.now(),
+          error: null,
+        };
+        setData({ ...loaded, key });
+        writeCache(`timeline:${JSON.stringify({ channel, search, hours })}`, loaded);
+      })
       .catch((err) => {
         if (!controller.signal.aborted) setData((current) => ({ ...current, key, error: err.message }));
       });
@@ -166,16 +176,22 @@ export default function RiskTimeline({ channel, search, hours, selection, onSele
       </div>
       <ul className="timeline__legend" aria-label="What each mark means">
         {DECISIONS.map((d) => (
-          <li key={d.key}><Swatch decision={d} /> {d.label} <span className="timeline__count">{counts[d.key] ?? 0}</span></li>
+          <li key={d.key}>
+            <Swatch decision={d} /> {d.label}{' '}
+            {firstLoad
+              ? <Skeleton width={18} height={14} inline />
+              : <span className="timeline__count">{counts[d.key] ?? 0}</span>}
+          </li>
         ))}
       </ul>
       {data.error && <p className="chart-empty" role="alert">Could not load the timeline: {data.error}</p>}
       {!data.error && !loading && points.length === 0 && (
         <p className="chart-empty">No scans with a risk score match these filters.</p>
       )}
-      <div className="timeline__plot" ref={wrapRef} hidden={!points.length && !loading}>
-        <svg ref={svgRef} width={width} height={HEIGHT} className="timeline__svg" role="img"
-          aria-label={`Risk timeline: ${points.length} scans; ${DECISIONS.map((d) => `${counts[d.key] ?? 0} ${d.label.toLowerCase()}`).join(', ')}. The table below lists the same scans.`} />
+      <div className="timeline__plot" ref={wrapRef} hidden={!points.length && !loading} aria-busy={firstLoad}>
+        {firstLoad && <Skeleton height={HEIGHT} className="timeline__placeholder" />}
+        <svg ref={svgRef} width={width} height={HEIGHT} className={`timeline__svg${fetchedAt ? ' fade-in' : ''}`} role="img"
+          aria-label={firstLoad ? 'Risk timeline: loading scans' : `Risk timeline: ${points.length} scans; ${DECISIONS.map((d) => `${counts[d.key] ?? 0} ${d.label.toLowerCase()}`).join(', ')}. The table below lists the same scans.`} />
         {hover && (
           <div className="chart-tooltip" style={{ left: tipLeft, top: hover.top + 12 }} role="status">
             <strong>{clock(hover.p.time)} · risk {hover.p.risk}</strong>

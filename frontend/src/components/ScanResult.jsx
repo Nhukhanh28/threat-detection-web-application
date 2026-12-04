@@ -1,3 +1,7 @@
+// Threat assessment card at the top of the Detection Report: verdict headline, the
+// recommendation (block / allow / human review), recommended action, risk and trust scores,
+// risk gauge and class probabilities, from a new scan (POST /api/predict/...) or a saved one
+// reopened from Historical Reports (GET /api/history/{id}).
 import { useState } from 'react';
 import RiskGauge from './charts/RiskGauge.jsx';
 import DecisionSummary from './result/DecisionSummary.jsx';
@@ -84,6 +88,9 @@ export default function ScanResult({ result, input }) {
   const tone = riskLevel === 'high' ? 'threat'
     : riskLevel === 'moderate' ? 'review'
       : riskLevel === 'low' ? 'safe' : 'review';
+  // An "uncertain" verdict always reads as review (amber), even when its risk is low,
+  // so the headline matches the "Human review needed" recommendation under it
+  const headlineTone = result.label === 'uncertain' ? 'review' : tone;
   const scoreSpread = modelScores.length >= 2
     ? Math.max(...modelScores.map((model) => model.threat_score))
       - Math.min(...modelScores.map((model) => model.threat_score))
@@ -97,7 +104,7 @@ export default function ScanResult({ result, input }) {
     <section className={`trust-assessment trust-assessment--${tone}`} aria-labelledby="trust-assessment-title" aria-live="polite">
       <h2 id="trust-assessment-title">Automated threat assessment</h2>
       <p
-        className={`trust-assessment__headline trust-assessment__headline--${tone}`}
+        className={`trust-assessment__headline trust-assessment__headline--${headlineTone}`}
       >
         {headline}
       </p>

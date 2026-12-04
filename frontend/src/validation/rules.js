@@ -1,3 +1,5 @@
+import { hasLatinLetters } from '../lib/languageCheck.js';
+
 // Reusable validation rules.
 //
 // A rule is a function: (value, allValues) => string | null | Promise<string | null>
@@ -79,6 +81,11 @@ export const notFuture =
     if (Number.isNaN(d.getTime())) return 'Enter a valid date.';
     return d.getTime() > Date.now() ? message : null;
   };
+
+// Text written entirely in another alphabet: the English-only models would receive it empty.
+// (Latin-script text in another language is allowed but warned about; see lib/languageCheck.js.)
+export const hasEnglishLetters = (message) => (v) =>
+  isBlank(v) || hasLatinLetters(v) ? null : message;
 
 // ---------- file rules ----------
 

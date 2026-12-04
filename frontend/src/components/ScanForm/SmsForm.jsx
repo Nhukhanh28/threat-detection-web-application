@@ -5,6 +5,7 @@ import FormFooter from './FormFooter.jsx';
 import useFormValidation from '../../hooks/useFormValidation.js';
 import { smsSchema, SMS_LIMITS } from '../../validation/smsSchema.js';
 import { todayForDateInput } from '../../validation/rules.js';
+import { assessLanguage, NOT_ENGLISH_WARNING } from '../../lib/languageCheck.js';
 
 const INITIAL = { message: '', sender: '', receivedAt: '' };
 
@@ -12,6 +13,8 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan, onClear }, r
   const form = useFormValidation(smsSchema, INITIAL);
   const { clearErrors, setFieldErrors, setValue } = form;
   const receivedDateMax = todayForDateInput();
+  // The models are English-only: warn (without blocking) when the message looks like another language
+  const languageNotice = assessLanguage(form.values.message) === 'not_english' ? NOT_ENGLISH_WARNING : null;
 
   const resetForm = useCallback(() => {
     clearErrors();
@@ -52,6 +55,7 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan, onClear }, r
         max={SMS_LIMITS.max}
         warnAt={SMS_LIMITS.warnAt}
         warnMessage="Long message: only the first part is analysed."
+        notice={languageNotice}
         {...form.getFieldProps('message')}
       />
       <div className="row">

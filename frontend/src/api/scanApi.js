@@ -13,11 +13,10 @@ const ENDPOINTS = {
 };
 
 // Backend field name -> form field name, for showing server errors on the right field.
-// (receivedAt has the same name on both sides, so it needs no alias.)
+// The Email tab uses the backend's own names (subject, body), and receivedAt is the same
+// on both sides, so only the SMS text needs an alias.
 const FIELD_ALIASES = {
   text: 'message', // backend SMS "text" is the form's "message"
-  subject: 'content', // the Email tab has one "content" box for subject + body
-  body: 'content',
 };
 
 export class ScanError extends Error {

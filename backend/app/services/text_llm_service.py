@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import joblib
@@ -140,9 +141,16 @@ class TextMLService:
         if not light or not classical:
             raise ValueError("Email is empty after cleaning")
         result = ens.predict({"light": light, "classical": classical})
-        return self._explain(
+        result = self._explain(
             "email", classical, [("subject", subject), ("body", body)], result
         )
+        if not subject.strip() and not re.search(r"\bunknown\b", body, re.IGNORECASE):
+            # An empty subject reaches the model as the word "unknown" (as in the training
+            # data), so label that signal in plain words instead of showing "unknown"
+            for item in result["top_features"]:
+                if item["feature"] == "unknown":
+                    item["display_name"] = "(no subject)"
+        return result
 
     def predict_sms(self, text: str) -> dict:
         ens = self._ensemble("sms")

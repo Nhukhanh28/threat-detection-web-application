@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { deleteScanRecord, fetchHistory } from '../api/historyApi.js';
 import { fetchScanResult } from '../api/scanApi.js';
 import ChannelIcon from '../components/ChannelIcon.jsx';
+import Skeleton from '../components/Skeleton.jsx';
 import RiskTimeline from '../components/charts/RiskTimeline.jsx';
 import { resultBadge } from '../dashboard/metrics.js';
 import { exportHistoryCsv } from '../lib/exportUtils.js';
@@ -16,12 +17,29 @@ import {
   sourceInfo,
   statusBadge,
 } from '../lib/historyFormat.js';
+import { forgetCache, readCache, writeCache } from '../lib/pageCache.js';
 import { subscribeToScans } from '../lib/scanEvents.js';
 import './pages.css';
 import './HistoricalReportsPage.css';
 
 const PAGE_SIZE = 10;
 const SEARCH_DELAY_MS = 300; // wait for the user to stop typing before asking the server
+const PLACEHOLDER_ROWS = PAGE_SIZE; // a full page, the usual case once scans exist
+const cacheKeyFor = (filtersKey) => `history:${filtersKey}`;
+
+// First-visit rows: same height and columns as real rows, so the table does not jump
+function PlaceholderRows() {
+  const columns = ['Date & time', 'Submission type', 'Result', 'High signals', 'Medium signals', 'Low signals', 'Recommended action', ''];
+  return Array.from({ length: PLACEHOLDER_ROWS }, (_, row) => (
+    <tr key={row} className="history__row--placeholder">
+      {columns.map((label, column) => (
+        <td key={label || 'actions'} data-label={label || undefined} className={column >= 3 && column <= 5 ? 'history__num' : undefined}>
+          <Skeleton width={column >= 3 && column <= 5 ? 24 : `${75 - ((row + column) % 3) * 15}%`} height={18} inline={column >= 3 && column <= 5} />
+        </td>
+      ))}
+    </tr>
+  ));
+}
 
 function Icon({ children }) {
   return (
@@ -108,19 +126,25 @@ function RowMenu({ scan, canView, onView, onDelete }) {
 }
 
 export default function HistoricalReportsPage({ onOpenReport }) {
-  const [page, setPage] = useState({ items: [], total: 0 });
-  const [loadedKey, setLoadedKey] = useState(null); // which filters the table currently shows
+  // A Dashboard donut slice opens this page with ?source=…&search=… already applied
+  const [initial] = useState(() => filtersFromHash(window.location.hash));
+  const [filters, setFilters] = useState({ ...initial, hours: TIME_FILTERS[0].value, start: null, end: null, offset: 0 });
+  // Coming back to the page shows the last rows for these filters at once, then refreshes them
+  const [cached] = useState(() => readCache(cacheKeyFor(JSON.stringify(filters))));
+  const [page, setPage] = useState(cached ?? { items: [], total: 0 });
+  const [loadedKey, setLoadedKey] = useState(cached ? JSON.stringify(filters) : null); // which filters the table currently shows
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busyId, setBusyId] = useState(null);
-  // A Dashboard donut slice opens this page with ?source=…&search=… already applied
-  const [initial] = useState(() => filtersFromHash(window.location.hash));
+  // Feedback for Try again: a request can take up to 10 s to fail, so show that it is trying
+  const [retrying, setRetrying] = useState(false);
+  const [failedAt, setFailedAt] = useState(null);
   const [searchText, setSearchText] = useState(initial.search);
   // start/end (ms) come from brushing the risk timeline; null shows the whole time range
-  const [filters, setFilters] = useState({ ...initial, hours: TIME_FILTERS[0].value, start: null, end: null, offset: 0 });
   const [reloadCount, setReloadCount] = useState(0);
   const filtersKey = JSON.stringify(filters);
   const loading = loadedKey !== filtersKey; // derived, so no state is set before the request
+  const firstLoad = loading && loadedKey === null; // nothing loaded yet: show placeholders, not "No scans"
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
 
   useEffect(() => {
@@ -128,13 +152,19 @@ export default function HistoricalReportsPage({ onOpenReport }) {
     const key = JSON.stringify(filters);
     fetchHistory({ ...filters, limit: PAGE_SIZE, signal: controller.signal })
       .then((next) => {
-        setPage({ items: next.items ?? [], total: next.total ?? 0 });
+        const loaded = { items: next.items ?? [], total: next.total ?? 0 };
+        setPage(loaded);
         setError(null);
+        setFailedAt(null);
+        setRetrying(false);
         setLoadedKey(key);
+        writeCache(cacheKeyFor(key), loaded);
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
         setError(err.message);
+        setFailedAt(new Date());
+        setRetrying(false);
         setLoadedKey(key);
       });
     return () => controller.abort();
@@ -196,6 +226,8 @@ export default function HistoricalReportsPage({ onOpenReport }) {
     setBusyId(scan.id);
     try {
       await deleteScanRecord(scan.id);
+      // Other pages and filters may still hold the deleted scan: load them fresh next time
+      forgetCache();
       setNotice('Scan deleted.');
       if (page.items.length === 1 && filters.offset > 0) {
         // The last row of this page was removed: step back one page
@@ -251,8 +283,21 @@ export default function HistoricalReportsPage({ onOpenReport }) {
 
       {error && (
         <div className="alert alert--error" role="alert">
-          <span><strong>Something went wrong.</strong> {error}</span>
-          <button type="button" className="btn-quiet" onClick={() => { setError(null); reload(); }}>Try again</button>
+          <span>
+            <strong>Something went wrong.</strong> {error}{' '}
+            {retrying
+              ? 'Trying again…'
+              : failedAt && `Last tried at ${failedAt.toLocaleTimeString()}. Check that the backend is running, then try again.`}
+          </span>
+          <button
+            type="button"
+            className="btn-quiet"
+            onClick={() => { setRetrying(true); reload(); }}
+            disabled={retrying}
+            aria-busy={retrying}
+          >
+            {retrying ? 'Trying…' : 'Try again'}
+          </button>
         </div>
       )}
       <p className="history__notice" role="status">{notice}</p>
@@ -295,8 +340,9 @@ export default function HistoricalReportsPage({ onOpenReport }) {
               <th scope="col">Actions</th>
             </tr>
           </thead>
-          <tbody>
-            {items.length === 0 && (
+          <tbody className={firstLoad ? undefined : `fade-in${loading ? ' history__rows--stale' : ''}`}>
+            {firstLoad && <PlaceholderRows />}
+            {!firstLoad && items.length === 0 && (
               <tr>
                 <td colSpan="8" className="history__empty">
                   {loading ? 'Loading scans…' : 'No scans match these filters. Scans are kept for 24 hours.'}
@@ -333,10 +379,10 @@ export default function HistoricalReportsPage({ onOpenReport }) {
                         onClick={() => downloadPdf(scan)}
                         disabled={busy || !hasReport}
                         title={hasReport ? 'Opens the report and the browser print dialog. Select Save as PDF.' : 'The full report was not saved for this older scan'}
-                        aria-label={`Download or print the PDF report for the scan from ${date} ${time}`}
+                        aria-label={`Download the PDF report for the scan from ${date} ${time}`}
                       >
                         <Icon><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Icon>
-                        {busy ? 'Opening…' : 'Download / Print PDF'}
+                        {busy ? 'Opening…' : 'Download PDF'}
                       </button>
                       <RowMenu scan={scan} canView={hasReport} onView={viewReport} onDelete={deleteScan} />
                     </div>
@@ -350,7 +396,7 @@ export default function HistoricalReportsPage({ onOpenReport }) {
 
       <footer className="history__footer">
         <p>
-          {pageSummary(offset, items.length, total)}
+          {firstLoad ? 'Loading scans…' : pageSummary(offset, items.length, total)}
         </p>
         <div className="history__pager">
           <button

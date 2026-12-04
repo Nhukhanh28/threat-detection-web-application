@@ -3,6 +3,7 @@ import { fetchDashboard } from '../api/dashboardApi.js';
 import { fetchScanResult } from '../api/scanApi.js';
 import ActivityChart from '../components/charts/ActivityChart.jsx';
 import DonutChart from '../components/charts/DonutChart.jsx';
+import Skeleton from '../components/Skeleton.jsx';
 import {
   channelLabel,
   compareWithYesterday,
@@ -14,12 +15,15 @@ import {
   riskBand,
 } from '../dashboard/metrics.js';
 import { savedReport } from '../lib/historyFormat.js';
+import { readCache, writeCache } from '../lib/pageCache.js';
 import { routeHref } from '../lib/useHashRoute.js';
 import { subscribeToScans } from '../lib/scanEvents.js';
 import './pages.css';
 import './DashboardPage.css';
 
 const POLL_MS = 30000; // also catches scans made on other computers
+const CACHE_KEY = 'dashboard';
+const FEED_PLACEHOLDER_ROWS = 8; // the feed lists the latest 8 scans (backend RECENT_LIMIT)
 // Same hues as the result badges (phishing blue, spam amber, malware red). Checked with a
 // colour-vision validator: the old two teal shades for Phishing and Malware looked the same.
 const CATEGORY_COLORS = {
@@ -30,8 +34,9 @@ const CATEGORY_COLORS = {
 
 const CARDS = [
   { key: 'total', title: 'Total Scans Today', icon: 'scan', higherIsGood: true },
-  { key: 'threats', title: 'Potential Threats', icon: 'alert', higherIsGood: false },
-  { key: 'safe', title: 'Safe Submissions', icon: 'shield', higherIsGood: true },
+  // hint: what the card counts, so the numbers match what users see in Historical Reports
+  { key: 'threats', title: 'Potential Threats', hint: 'Phishing, spam or malware', icon: 'alert', higherIsGood: false },
+  { key: 'safe', title: 'Safe Submissions', hint: 'No threat found', icon: 'shield', higherIsGood: true },
   { key: 'review', title: 'Recent Incidents', hint: 'Need human review', icon: 'clipboard', higherIsGood: false },
 ];
 
@@ -78,14 +83,61 @@ function openHistory(category) {
   window.location.hash = historyLinkFor(category);
 }
 
+// First-visit placeholders, the same size as the charts they stand in for
+function DonutPlaceholder() {
+  return (
+    <div className="donut">
+      <Skeleton width={200} height={200} round />
+      <div className="donut__side dash__placeholder-lines">
+        <Skeleton width="70%" height={18} />
+        <Skeleton width="60%" height={18} />
+        <Skeleton width="65%" height={18} />
+        <Skeleton width="85%" height={14} />
+      </div>
+    </div>
+  );
+}
+
+function ActivityPlaceholder() {
+  return (
+    <div className="activity">
+      <div className="activity__toolbar dash__placeholder-toolbar">
+        <Skeleton width={92} height={30} inline />
+        <Skeleton width={92} height={30} inline />
+        <Skeleton width={92} height={30} inline />
+        <Skeleton width={170} height={14} inline />
+      </div>
+      <Skeleton height={240} />
+    </div>
+  );
+}
+
+function FeedPlaceholderRows() {
+  const columns = ['Time', 'Type', 'Result', 'Risk', 'Decision', ''];
+  return Array.from({ length: FEED_PLACEHOLDER_ROWS }, (_, row) => (
+    <tr key={row} className="feed__row--placeholder">
+      {columns.map((label, column) => (
+        <td key={label || 'report'} data-label={label}>
+          <Skeleton width={column === 5 ? 96 : `${70 - ((row + column) % 3) * 12}%`} height={18} />
+        </td>
+      ))}
+    </tr>
+  ));
+}
+
 export default function DashboardPage({ onOpenReport }) {
-  const [data, setData] = useState(null);
+  // Coming back to the page shows the last numbers at once, then refreshes them (lib/pageCache.js)
+  const [cached] = useState(() => readCache(CACHE_KEY));
+  const [data, setData] = useState(cached?.data ?? null);
   const [error, setError] = useState(null);
   const [openingId, setOpeningId] = useState(null);
   const [reportError, setReportError] = useState(null);
-  const [updatedAt, setUpdatedAt] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState(cached?.updatedAt ?? null);
   const [freshIds, setFreshIds] = useState(new Set());
-  const seenIds = useRef(null);
+  // Feedback for Try again / Refresh: a request can take up to 10 s to fail, so show that it is trying
+  const [retrying, setRetrying] = useState(false);
+  const [failedAt, setFailedAt] = useState(null);
+  const seenIds = useRef(cached ? new Set(cached.data.recent.map((r) => r.id)) : null);
   const inFlight = useRef(null);
 
   const load = useCallback(async () => {
@@ -96,13 +148,24 @@ export default function DashboardPage({ onOpenReport }) {
       const next = await fetchDashboard({ signal: controller.signal });
       setFreshIds(newScanIds(seenIds.current, next.recent));
       seenIds.current = new Set(next.recent.map((r) => r.id));
+      const now = new Date();
       setData(next);
       setError(null);
-      setUpdatedAt(new Date());
+      setUpdatedAt(now);
+      writeCache(CACHE_KEY, { data: next, updatedAt: now });
     } catch (err) {
-      if (!controller.signal.aborted) setError(err.message);
+      if (!controller.signal.aborted) {
+        setError(err.message);
+        setFailedAt(new Date());
+      }
     }
   }, []);
+
+  async function retry() {
+    setRetrying(true);
+    await load();
+    setRetrying(false);
+  }
 
   useEffect(() => {
     load();
@@ -141,6 +204,10 @@ export default function DashboardPage({ onOpenReport }) {
     color: CATEGORY_COLORS[d.category] ?? 'var(--chart-other)',
   }));
   const scans24h = (data?.activity ?? []).reduce((sum, b) => sum + b.scans, 0);
+  // Only the first visit waits with nothing to show. Placeholders hold the space instead of
+  // zeros, so "0 threats" is never shown for numbers that have not loaded yet.
+  const loading = !data && !error;
+  const unavailable = <p className="chart-empty">Shown once the dashboard has loaded.</p>;
 
   return (
     <div className="page">
@@ -156,15 +223,24 @@ export default function DashboardPage({ onOpenReport }) {
         </div>
         <div className="dash__status" aria-live="polite">
           <span className={`dash__dot${error ? ' dash__dot--off' : ''}`} aria-hidden="true" />
-          {error ? 'Offline' : updatedAt ? `Live · updated ${updatedAt.toLocaleTimeString()}` : 'Loading…'}
-          <button type="button" className="btn-quiet" onClick={load}>Refresh</button>
+          {retrying
+            ? (error ? 'Reconnecting…' : 'Refreshing…')
+            : error ? 'Offline' : updatedAt ? `Live · updated ${updatedAt.toLocaleTimeString()}` : 'Loading…'}
+          <button type="button" className="btn-quiet" onClick={retry} disabled={retrying}>Refresh</button>
         </div>
       </header>
 
       {error && (
         <div className="alert alert--error" role="alert">
-          <span><strong>Could not load the dashboard.</strong> {error}</span>
-          <button type="button" className="btn-quiet" onClick={load}>Try again</button>
+          <span>
+            <strong>Could not load the dashboard.</strong> {error}{' '}
+            {retrying
+              ? 'Trying again…'
+              : failedAt && `Last tried at ${failedAt.toLocaleTimeString()}. Check that the backend is running, then try again.`}
+          </span>
+          <button type="button" className="btn-quiet" onClick={retry} disabled={retrying} aria-busy={retrying}>
+            {retrying ? 'Trying…' : 'Try again'}
+          </button>
         </div>
       )}
 
@@ -175,7 +251,7 @@ export default function DashboardPage({ onOpenReport }) {
         </div>
       )}
 
-      <section className="dash__cards" aria-label="Today's summary">
+      <section className="dash__cards" aria-label="Today's summary" aria-busy={loading}>
         {CARDS.map((card) => {
           const today = cards?.[`${card.key}_today`];
           const change = cards
@@ -192,7 +268,15 @@ export default function DashboardPage({ onOpenReport }) {
                   {card.hint && <small>{card.hint}</small>}
                 </h2>
               </div>
-              <p className="stat__value">{cards ? formatCount(today) : '—'}</p>
+              <p className={`stat__value${cards ? ' fade-in' : ''}`}>
+                {cards ? formatCount(today) : loading ? <Skeleton width={72} height={38} inline /> : '—'}
+              </p>
+              {!cards && loading && (
+                <p className="stat__change dash__placeholder-change">
+                  <Skeleton width="80%" height={14} />
+                  <Skeleton width="45%" height={14} />
+                </p>
+              )}
               {change && (
                 <p className={`stat__change stat__change--${change.tone}`}>
                   <span aria-hidden="true">{change.direction === 'up' ? '↑' : change.direction === 'down' ? '↓' : '→'}</span>{' '}
@@ -207,25 +291,34 @@ export default function DashboardPage({ onOpenReport }) {
       <section className="dash__charts">
         <article className="card">
           <h2 className="card__title">Threat Distribution <small>(today)</small></h2>
-          <DonutChart slices={slices} onSelect={openHistory} />
+          {/* Counted by the result, not the recommendation (backend: GET /api/history/dashboard) */}
+          <p className="card__note">
+            Scans since midnight whose result is phishing, spam or malware, whether the
+            recommendation is to block or to have a person review it.
+          </p>
+          {data ? (
+            <div className="fade-in"><DonutChart slices={slices} onSelect={openHistory} /></div>
+          ) : loading ? <DonutPlaceholder /> : unavailable}
         </article>
         <article className="card">
           <div className="dash__chart-head">
             <h2 className="card__title">Scan Activity <small>(Last 24 Hours)</small></h2>
-            <span className="pill">{formatCount(scans24h)} scans</span>
+            <span className="pill">{data ? `${formatCount(scans24h)} scans` : '… scans'}</span>
           </div>
-          <ActivityChart buckets={data?.activity ?? []} />
+          {data ? (
+            <div className="fade-in"><ActivityChart buckets={data.activity ?? []} /></div>
+          ) : loading ? <ActivityPlaceholder /> : unavailable}
         </article>
       </section>
 
-      <section className="card feed" aria-labelledby="feed-title">
+      <section className="card feed" aria-labelledby="feed-title" aria-busy={loading}>
         <div className="dash__chart-head">
           <h2 className="card__title" id="feed-title">Recent Scan Feed</h2>
           <a className="btn-quiet" href={routeHref('scan')}>New scan</a>
         </div>
         {data && data.recent.length === 0 ? (
           <p className="chart-empty">No scans yet. Run a scan and it will appear here straight away.</p>
-        ) : (
+        ) : !data && !loading ? unavailable : (
           <table className="feed__table">
             <thead>
               <tr>
@@ -237,7 +330,8 @@ export default function DashboardPage({ onOpenReport }) {
                 <th scope="col"><span className="visually-hidden">Report</span></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className={data ? 'fade-in' : undefined}>
+              {!data && <FeedPlaceholderRows />}
               {(data?.recent ?? []).map((scan) => {
                 const badge = resultBadge(scan.label);
                 const decision = decisionBadge(scan);

@@ -146,6 +146,29 @@ button {
   }
 }
 
+/* Loading states (Dashboard, Historical Reports): placeholders the size of the coming content,
+   then the real content fades in. With reduced motion both stay still (rule below). */
+.skeleton {
+  display: block;
+  max-width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e6edf3 25%, #f3f7fa 50%, #e6edf3 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton--inline { display: inline-block; vertical-align: middle; }
+.skeleton--round { border-radius: 50%; }
+@keyframes skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+.fade-in { animation: fade-in 220ms ease-out; }
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
