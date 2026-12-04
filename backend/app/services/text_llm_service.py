@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import joblib
@@ -91,14 +92,16 @@ class TextMLService:
         result["top_features"] = []
         result["explained_by"] = None
         result["explanation_summary"] = None
-        if explainer is None:
-            return result
-        try:
-            result["top_features"] = explainer.explain(classical_text, EXPLAIN_TOP_K)
-            result["explanation_summary"] = explainer.explanation_summary(classical_text, EXPLAIN_TOP_K)
-            result["explained_by"] = explainer.name
-        except Exception as e:  # noqa: BLE001
-            print(f"[{channel}] explanation failed ({type(e).__name__}: {e})")
+        if explainer is not None:
+            try:
+                result["top_features"] = explainer.explain(classical_text, EXPLAIN_TOP_K)
+                result["explanation_summary"] = explainer.explanation_summary(classical_text, EXPLAIN_TOP_K)
+                result["explained_by"] = explainer.name
+            except Exception as e:  # noqa: BLE001
+                print(f"[{channel}] explanation failed ({type(e).__name__}: {e})")
+        result["highlights"], result["indicators"] = annotate_text(
+            fields, result["top_features"]
+        )
         return result
 
     def _load_email(self):
@@ -138,9 +141,16 @@ class TextMLService:
         if not light or not classical:
             raise ValueError("Email is empty after cleaning")
         result = ens.predict({"light": light, "classical": classical})
-        return self._explain(
+        result = self._explain(
             "email", classical, [("subject", subject), ("body", body)], result
         )
+        if not subject.strip() and not re.search(r"\bunknown\b", body, re.IGNORECASE):
+            # An empty subject reaches the model as the word "unknown" (as in the training
+            # data), so label that signal in plain words instead of showing "unknown"
+            for item in result["top_features"]:
+                if item["feature"] == "unknown":
+                    item["display_name"] = "(no subject)"
+        return result
 
     def predict_sms(self, text: str) -> dict:
         ens = self._ensemble("sms")

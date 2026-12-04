@@ -90,11 +90,14 @@ test('file basic rules', () => {
 
 test('malware file schema validates supported formats and optional context', async () => {
   assert.match(await firstError(fileSchema.file, null), /Choose a file/);
-  assert.match(await firstError(fileSchema.file, new File(['x'], 'notes.pdf')), /Windows executable.*CSV\/JSON/);
+  assert.match(await firstError(fileSchema.file, new File(['x'], 'notes.pdf')), /\.pdf files cannot be scanned.*\.exe.*CSV or JSON/);
   assert.match(await firstError(fileSchema.file, new File([], 'empty.exe')), /empty/);
   assert.equal(await firstError(fileSchema.file, new File(['MZ'], 'sample.exe')), null);
-  assert.equal(await firstError(fileSchema.file, new File(['x'], 'features.csv')), null);
-  assert.equal(await firstError(fileSchema.file, new File(['{}'], 'features.json')), null);
+  // CSV and JSON files are also read: a header plus one row of values, and {"features": {...}}
+  assert.equal(await firstError(fileSchema.file, new File(['send_sms\n1\n'], 'features.csv')), null);
+  assert.match(await firstError(fileSchema.file, new File(['x'], 'features.csv')), /no values/);
+  assert.equal(await firstError(fileSchema.file, new File(['{"features": {"send_sms": 1}}'], 'features.json')), null);
+  assert.match(await firstError(fileSchema.file, new File(['{}'], 'features.json')), /must look like/);
   assert.equal(MAX_FILE_BYTES, 25 * 1024 * 1024);
   assert.equal(await firstError(fileSchema.sender, 'sender@example.com'), null);
   assert.ok(await firstError(fileSchema.sender, 'x'.repeat(255)));

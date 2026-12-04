@@ -148,6 +148,8 @@
 .timeline__legend li { display: inline-flex; align-items: center; gap: 6px; }
 .timeline__count { color: var(--muted); font-variant-numeric: tabular-nums; }
 .timeline__plot { position: relative; min-width: 0; }
+/* First visit: a placeholder over the empty chart area until the points arrive */
+.timeline__placeholder { position: absolute; inset: 0; }
 .timeline__svg { display: block; overflow: visible; font: 11px var(--sans); }
 .timeline__axis text { fill: var(--muted); font-size: 12px; }
 .timeline__axis path, .timeline__axis line { stroke: var(--border); }

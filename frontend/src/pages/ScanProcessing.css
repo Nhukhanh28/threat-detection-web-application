@@ -38,6 +38,23 @@
 
 .scan-overlay__error p { margin: 0 0 20px; color: var(--muted); }
 
+/* Rejected file: what the user can upload instead (left-aligned so the list is easy to scan) */
+.scan-overlay__help {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+}
+
+.scan-overlay__help h3 { margin: 0 0 6px; color: var(--ink-strong); font-size: 15px; }
+.scan-overlay__help ul { margin: 0 0 8px; padding-left: 20px; }
+.scan-overlay__help li + li { margin-top: 4px; }
+.scan-overlay__error .scan-overlay__help-note { margin: 0; color: var(--warn); font-size: 14px; font-weight: 600; }
+
 /* The page behind the popup must not scroll while it is open */
 body.scan-overlay-open { overflow: hidden; }
 

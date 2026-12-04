@@ -1,8 +1,11 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+// New Scan form: Email / SMS / File tabs. Starts a scan with the validated input, and shows
+// errors the server returns for an input on the field that needs fixing.
+import { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import EmailForm from './EmailForm.jsx';
 import SmsForm from './SmsForm.jsx';
 import FileForm from './FileForm.jsx';
 import { SCAN_EXAMPLES } from '../scanExamples.js';
+import { ScanContext } from '../../context/scanContext.js';
 import './ScanForm.css';
 
 const TABS = [
@@ -17,9 +20,26 @@ const ScanForm = forwardRef(function ScanForm({ onScanStart, isProcessing, onCle
   const submittingRef = useRef(false); // blocks rapid double-clicks before state updates
   const formRefs = { email: useRef(null), sms: useRef(null), malware: useRef(null) };
 
+  const { registerFormErrors } = useContext(ScanContext);
+
   useEffect(() => {
     if (!isProcessing) submittingRef.current = false;
   }, [isProcessing]);
+
+  // When the server rejects an input, the scanning popup sends the user back here: open the
+  // right tab and show the server's message under the field to fix (instead of retrying it).
+  const emailRef = formRefs.email;
+  const smsRef = formRefs.sms;
+  const fileRef = formRefs.malware;
+  useEffect(() => {
+    const refs = { email: emailRef, sms: smsRef, malware: fileRef };
+    registerFormErrors((tab, fields) => {
+      setActiveTab(tab);
+      // wait one tick so the form is visible and usable again before focusing the field
+      setTimeout(() => refs[tab]?.current?.setFieldErrors(fields), 0);
+    });
+    return () => registerFormErrors(null);
+  }, [registerFormErrors, emailRef, smsRef, fileRef]);
 
   useImperativeHandle(ref, () => ({
     loadExample(channel) {
