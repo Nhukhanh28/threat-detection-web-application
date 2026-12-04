@@ -34,7 +34,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-   Open the frontend at <http://localhost:8080>. The backend health endpoint is <http://localhost:8000/api/health>, and its interactive API documentation is at <http://localhost:8000/docs>. The backend may need extra time on first startup to load the models.
+   Open the frontend at <http://localhost:5173>. The backend health endpoint is <http://localhost:8000/api/health>, and its interactive API documentation is at <http://localhost:8000/docs>. The backend may need extra time on first startup to load the models.
 
 ### Start and stop later
 
@@ -82,7 +82,7 @@ Scan history is stored in the `scan-data` Docker volume and survives `docker com
 
 ### Docker troubleshooting
 
-- **Port 8080 is already in use:** stop the application using that port, or change the frontend port mapping in `compose.yaml` (for example, from `"8080:80"` to `"8081:80"`). If you change the port, also add the new frontend origin (for example, `http://localhost:8081`) to the backend's `ALLOWED_ORIGINS` value in `compose.yaml`. Recreate the services with `docker compose up -d`.
+- **Port 5173 is already in use:** stop the application using that port, or change the frontend port mapping in `compose.yaml` (for example, from `"5173:5173"` to `"5174:5173"`). If you change the port, also add the new frontend origin (for example, `http://localhost:5174`) to the backend's `ALLOWED_ORIGINS` value in `compose.yaml`. Recreate the services with `docker compose up -d`.
 - **Frontend reports that upstream `backend` cannot be found:** start both services from the repository root with `docker compose up -d`; the frontend proxy expects the backend service on the Compose network.
 - **A service exits or the page/API does not respond:** inspect its logs with `docker compose logs frontend` or `docker compose logs backend`. Use `docker compose ps` to check service status.
 
