@@ -54,7 +54,9 @@ export function assessLanguage(text) {
   if (letters.length < MIN_LETTERS) return 'too_short';
 
   const latin = letters.filter((ch) => /[a-z]/i.test(ch)).length;
-  if (1 - latin / letters.length > MAX_NON_LATIN_SHARE) return 'not_english';
+  // Count the non-Latin letters directly: 1 - 14/20 is 0.30000000000000004, which would
+  // wrongly put exactly 30% over the limit
+  if ((letters.length - latin) / letters.length > MAX_NON_LATIN_SHARE) return 'not_english';
 
   const words = cleaned.toLowerCase().match(WORD_RE) ?? [];
   const english = words.filter((word) => ENGLISH_WORDS.has(word)).length;

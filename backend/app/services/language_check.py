@@ -68,7 +68,9 @@ def assess_language(text: str) -> str:
         return "too_short"
 
     latin = sum(1 for ch in letters if "a" <= ch.lower() <= "z")
-    if 1 - latin / len(letters) > MAX_NON_LATIN_SHARE:
+    # Count the non-Latin letters directly: 1 - 14/20 gives 0.30000000000000004, which would
+    # wrongly put exactly 30% over the limit
+    if (len(letters) - latin) / len(letters) > MAX_NON_LATIN_SHARE:
         return "not_english"
 
     words = WORD_RE.findall(cleaned.lower())
