@@ -213,7 +213,7 @@ Keep local model artifacts and databases in their expected locations, and do not
 - `app/services/`: text preprocessing, model loading, malware inference, and ensemble logic.
 - `app/db.py` and `app/orm.py`: database engine, request sessions, and SQLAlchemy scan-history model.
 - `models/`: local serialized model artifacts.
-- `tests/`: API and schema tests.
+- `tests/`: unit, integration, system, acceptance, security and performance tests (see Testing).
 
 ## Where to write backend code
 
@@ -252,18 +252,49 @@ python -m pip install -r requirements-test.txt
 python -m pytest
 ```
 
-The test files cover:
+The tests use an in-memory database and small stand-in models (`tests/stand_in_models.py`), so they run in seconds and never touch `scans.db`. Expected result: every test passes, except the real-model tests, which are skipped, and two known defects, which show as `xfailed` (see `tests/test_security.py`).
 
-- `tests/test_schemas.py`: request-model validation and cleanup.
-- `tests/test_api.py`: FastAPI request handling and prediction history persistence, using deterministic mocked inference.
-- `tests/test_scoring.py`: risk score, trust score, model agreement and the human-review decision.
-- `tests/test_explain.py`: top contributing terms/features for the text and XGBoost explainers.
-- `tests/test_batch_upload.py`: batch and single file uploads, per-item errors and history saving.
-- `tests/test_dashboard.py`: dashboard counts, time zones, hourly activity and the database column upgrade.
-- `tests/conftest.py`: an isolated in-memory SQLite database for each API test.
-- `scripts/test_load_smoke.py`: loading and running saved model artifacts.
+### Test levels
 
-The API tests do not measure model accuracy. Evaluate accuracy separately with labeled examples and metrics such as precision, recall, and F1. Saved scikit-learn artifacts may emit a version-mismatch warning if they were trained with a different scikit-learn version; the smoke test passing does not prove prediction quality.
+Tests are grouped into the four levels of functional testing. Run one level with `-m`:
+
+| Command | Level | What it covers |
+|---|---|---|
+| `python -m pytest -m unit` | Unit | One function or class on its own: schemas, scoring, preprocessing, explainers, language check. |
+| `python -m pytest -m integration` | Integration | API routes working with the database and services (every test that uses the `client` fixture). |
+| `python -m pytest -m system` | System | Complete workflows: scan, reopen, report, delete and 24-hour expiry (`test_scan_lifecycle.py`). |
+| `python -m pytest -m acceptance` | Acceptance | User stories, such as "check a suspicious SMS" (`test_acceptance.py`). |
+
+Non-functional tests have their own markers: `-m security` (`test_security.py`) and `-m performance` (`test_performance.py`).
+
+`tests/conftest.py` tags each existing test as `unit` or `integration` automatically; new system and acceptance files set their level with `pytestmark`.
+
+### Test design techniques
+
+- **Equivalence partitioning and boundary values:** `test_input_boundaries.py` (text lengths, feature counts, upload size, History filters, 24-hour retention, language-check thresholds).
+- **Decision table:** `test_recommendation_decision_table.py` (when a scan is blocked, allowed or sent for human review).
+- **State transitions:** `test_scan_lifecycle.py` (saved, reported, deleted, expired).
+- **Error guessing:** invalid files, injection strings and empty feature rows in the files above.
+
+Test IDs (such as `BV-12` or `DT-03`) appear in the test names and match the test-case table in the project report.
+
+### Real models
+
+`test_real_models.py` loads the real files from `models/` and checks known examples, the result contract, deterministic output and harmless formatting changes. It is slow, so it runs only when asked:
+
+```powershell
+python -m pytest -m model --run-models
+```
+
+### HTML test report
+
+```powershell
+python -m pytest --html="$HOME\Downloads\test-report.html" --self-contained-html
+```
+
+Open the file in a browser to see every test with its result and duration. It is saved outside the repository so it is not committed by mistake.
+
+The tests check how the application handles results, not how accurate the models are. Model accuracy (precision, recall, F1) was measured in Assignment 2. Saved scikit-learn artifacts may emit a version-mismatch warning if they were trained with a different scikit-learn version.
 
 ## Common issues
 

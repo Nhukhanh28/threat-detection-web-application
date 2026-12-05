@@ -63,3 +63,9 @@ test('a scan held because of the language says so, not that trust was too low', 
   assert.match(summary.text, /does not look like English/);
   assert.doesNotMatch(summary.text, /trust/);
 });
+
+
+test('exactly 30% non-Latin letters is still English; 35% is not', () => {
+  assert.equal(assessLanguage('a'.repeat(14) + 'ж'.repeat(6)), 'english');
+  assert.equal(assessLanguage('a'.repeat(13) + 'ж'.repeat(7)), 'not_english');
+});
