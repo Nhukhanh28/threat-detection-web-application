@@ -24,6 +24,7 @@ export default function FamilyChart({ probabilities, predicted }) {
   const [hover, setHover] = useState(null);
   const titleId = useId();
   const allRows = useMemo(() => familyRows(probabilities), [probabilities]);
+  // Keep the default compact while allowing users to inspect every returned probability.
   const rows = useMemo(() => (showAll ? allRows : allRows.slice(0, TOP_COUNT)), [allRows, showAll]);
   const height = MARGIN.top + rows.length * ROW_HEIGHT + MARGIN.bottom;
 

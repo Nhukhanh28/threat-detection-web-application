@@ -16,6 +16,7 @@ export default function ScanProgress({ titleId }) {
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
+    // Timers advance the visual stages independently of the actual scan request.
     const detectionTimer = setTimeout(() => setActiveStep(2), 1500);
     const reportTimer = setTimeout(() => setActiveStep(3), 3500);
     // The first scan after the backend starts loads the models, which can take a while

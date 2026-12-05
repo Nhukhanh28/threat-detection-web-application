@@ -9,6 +9,7 @@ import './pages.css';
 
 // Reports already printed from a History "Download PDF" click, so a re-render or React's
 // development double-run of effects never opens the dialog twice
+// WeakSet tracking prevents StrictMode or re-renders from opening the print dialog repeatedly.
 const printedReports = new WeakSet();
 const PRINT_DELAY_MS = 900; // lets the charts finish their entry animation before printing
 

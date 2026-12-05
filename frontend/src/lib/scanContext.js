@@ -12,6 +12,7 @@ export function findLinkHosts(input, channel) {
   const hosts = new Set();
 
   for (const match of text.matchAll(pattern)) {
+    // Do not turn the domain part of an email address into an external link host.
     if (match.index > 0 && text[match.index - 1] === '@') continue;
     const candidate = match[0].replace(/[.,;:!?)}\]]+$/, '');
     try {
@@ -37,6 +38,7 @@ export function recommendedAction(result, input, links, riskLevel) {
       : 'The risk score is unavailable. Verify the message through an official channel before acting.';
   }
   const content = messageText(input, result.channel);
+  // Parcel-scam guidance takes precedence because it combines a fee request with delivery language.
   const deliveryFeeRequest = result.channel === 'sms'
     && /\b(?:delivery|parcel|courier|shipment|redelivery)\b/i.test(content)
     && /\b(?:fee|pay|payment|charge|customs)\b/i.test(content);

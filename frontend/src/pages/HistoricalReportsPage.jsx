@@ -141,6 +141,7 @@ export default function HistoricalReportsPage({ onOpenReport }) {
   const [failedAt, setFailedAt] = useState(null);
   const [searchText, setSearchText] = useState(initial.search);
   // start/end (ms) come from brushing the risk timeline; null shows the whole time range
+  // Brushed timestamps are kept separately from the named time-range filter.
   const [reloadCount, setReloadCount] = useState(0);
   const filtersKey = JSON.stringify(filters);
   const loading = loadedKey !== filtersKey; // derived, so no state is set before the request
@@ -170,7 +171,7 @@ export default function HistoricalReportsPage({ onOpenReport }) {
     return () => controller.abort();
   }, [filters, reloadCount]);
 
-  // Real-time: a scan finished in this tab appears without a manual refresh
+  // Real-time: refresh when a scan finishes in this tab or in another tab/window.
   useEffect(() => subscribeToScans(reload), [reload]);
 
   // Search after a short pause in typing, starting again from the first page

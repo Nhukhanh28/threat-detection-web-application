@@ -10,7 +10,7 @@ import NewScanPage from './pages/NewScanPage.jsx';
 import ScanProcessing from './pages/ScanProcessing.jsx';
 import ScanResultPage from './pages/ScanResultPage.jsx';
 
-// short: the label on the phone's bottom navigation bar
+// Keep a shorter label for the phone bottom navigation bar.
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Dashboard', icon: 'dashboard' },
   { id: 'scan', label: 'New Scan', short: 'New Scan', icon: 'scan' },
@@ -24,6 +24,7 @@ function AppContent() {
   const { setDraft } = useContext(ScanContext);
 
   function handleScanStart(kind, payload) {
+    // Draft state survives the hash-route transition while the scan runs.
     setDraft({ kind, payload });
     window.location.hash = routeHref('processing');
   }

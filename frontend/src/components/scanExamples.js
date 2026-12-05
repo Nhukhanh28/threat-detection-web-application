@@ -4,7 +4,7 @@ export const SCAN_EXAMPLES = {
     tryLabel: 'Try an email example',
     preview: 'Your account will be suspended in 24 hours. Click here to verify…',
     fields: {
-      // EmailForm joins these into one "Message Content" box ("Subject: ..." on the first line)
+      // Subject and body remain separate fields, and the form forwards both values to the scan service.
       subject: 'Urgent: verify your account',
       body: 'Your account will be suspended in 24 hours. Click here to verify your details and avoid losing access.',
       sender: 'security@example.com',

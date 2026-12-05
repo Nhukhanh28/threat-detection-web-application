@@ -10,6 +10,7 @@ const pct = (v) => `${(v * 100).toFixed(2)}%`;
 export default function ModelInfoPage() {
   const [health, setHealth] = useState(null);
   const [error, setError] = useState(null);
+  // Treat an invalid or missing hash channel as the first supported channel.
   const [channelId, setChannelId] = useState(() => {
     const requested = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('channel');
     return CHANNELS.some((item) => item.id === requested) ? requested : CHANNELS[0].id;
@@ -20,6 +21,7 @@ export default function ModelInfoPage() {
     fetchHealth({ signal: controller.signal })
       .then(setHealth)
       .catch((err) => !controller.signal.aborted && setError(err.message));
+    // Prevent a completed health request from updating state after the page is unmounted.
     return () => controller.abort();
   }, []);
 
@@ -27,6 +29,7 @@ export default function ModelInfoPage() {
   const ensemble = health?.configured?.[channelId] ?? DEFAULT_ENSEMBLES[channelId];
   const loaded = health?.loaded?.[channelId];
   const reviewThreshold = health?.review_threshold ?? 0.85;
+  // Best-by-metric values are used only to mark the strongest individual model in the table.
   const bestByMetric = channel.metricNames.map((_, m) => Math.max(...channel.results.map((r) => r.values[m])));
 
   return (

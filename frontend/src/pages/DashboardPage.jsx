@@ -141,6 +141,7 @@ export default function DashboardPage({ onOpenReport }) {
   const inFlight = useRef(null);
 
   const load = useCallback(async () => {
+    // Abort the previous request first so stale dashboard responses cannot overwrite newer data.
     inFlight.current?.abort();
     const controller = new AbortController();
     inFlight.current = controller;

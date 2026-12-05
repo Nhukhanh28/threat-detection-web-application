@@ -28,6 +28,7 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan, onClear }, r
     setValue('receivedAt', example.fields.receivedAt ?? '');
   }, [clearErrors, setValue]);
 
+  // Keep example loading and reset behavior available to parent components through the form ref.
   useImperativeHandle(
     ref,
     () => ({ clearErrors, setFieldErrors, loadExample, resetForm }),
@@ -39,6 +40,7 @@ const SmsForm = forwardRef(function SmsForm({ isSubmitting, onScan, onClear }, r
     if (isSubmitting) return;
     const { valid, values } = await form.validateAll();
     if (!valid) return;
+    // Only the submitted message and sender context are passed to the scan flow.
     onScan({
       message: values.message.trim(),
       sender: values.sender.trim(),

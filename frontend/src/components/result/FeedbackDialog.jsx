@@ -11,8 +11,8 @@ const LABELS = {
 const CHANNEL_NAMES = { email: 'Email', sms: 'SMS', android: 'Android feature file', pe: 'Windows PE file' };
 const MAX_COMMENT = 500;
 
-// "Report a wrong result" popup. Uses the browser's <dialog>, which keeps keyboard focus
-// inside, closes on Escape and dims the page. Replaces the old link to a GitHub issue.
+// "Report a wrong result" dialog: the native <dialog> element manages focus, Escape,
+// and the page backdrop. Feedback is sent separately from the scanned message or file.
 export default function FeedbackDialog({ result, open, onClose }) {
   const dialogRef = useRef(null);
   const titleId = useId();
@@ -27,11 +27,13 @@ export default function FeedbackDialog({ result, open, onClose }) {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
+    // Synchronize the native dialog with React state without reopening an already-open modal.
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
   function handleClose() {
+    // Reset all user-entered feedback so a later report starts with a clean form.
     setCorrectLabel('');
     setComment('');
     setMissingChoice(false);

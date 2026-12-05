@@ -6,6 +6,7 @@ export default function ExampleScanInput({ onSelect }) {
       <h2 id="example-scan-title" tabIndex={-1}>Not sure? Try an example</h2>
       <p className="example-card__caption">Each one fills the form so you can scan it straight away.</p>
       <div className="example-list">
+        {/* Example labels and fields come from the channel configuration, preserving one path for all channels. */}
         {Object.entries(SCAN_EXAMPLES).map(([channel, example]) => (
           <button
             className="example-item"

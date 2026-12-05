@@ -62,6 +62,7 @@ export default function TopFeaturesChart({ features, channel, explainedBy, summa
     contribution: summary.residual,
     direction: summary.residual >= 0 ? 'threat' : 'safe',
   } : null), [summary]);
+  // Append the residual separately so named features and the model baseline are not mixed together.
   const shown = useMemo(() => {
     const picked = sortFeatures(filterFeatures(all, direction, limit), sortBy);
     return direction === 'all' && residual ? [...picked, residual] : picked; // residual always last

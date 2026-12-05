@@ -34,6 +34,7 @@ export default function ModelMetricsChart({ channel, deployed = {} }) {
   const points = useMemo(() => shownModels.flatMap((m) => channel.metricNames.map((metric, i) => ({
     id: `${m.key}:${i}`, model: m, metric, value: m.values[i],
   }))), [shownModels, channel]);
+  // A shared truncated scale keeps unlike metrics comparable while preserving small score differences.
   const start = metricsScaleStart(channel.results.flatMap((r) => r.values));
   const height = MARGIN.top + channel.metricNames.length * ROW_HEIGHT + MARGIN.bottom;
 

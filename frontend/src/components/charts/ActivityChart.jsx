@@ -46,6 +46,7 @@ export default function ActivityChart({ buckets }) {
     () => (buckets ?? []).map((bucket) => ({ ...bucket, time: new Date(bucket.start).getTime() })),
     [buckets],
   );
+  // Zoom is local UI state: retain at least two points or fall back to the full 24-hour view.
   const shown = useMemo(() => {
     if (!zoom) return data;
     const inRange = data.filter((d) => d.time >= zoom[0] && d.time <= zoom[1]);

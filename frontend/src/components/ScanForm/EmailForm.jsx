@@ -27,6 +27,7 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan, onClear 
     Object.entries(example.fields).forEach(([name, value]) => setValue(name, value));
   }, [clearErrors, setValue]);
 
+  // Parent components use these methods to load examples or reset the form imperatively.
   useImperativeHandle(
     ref,
     () => ({ clearErrors, setFieldErrors, loadExample, resetForm }),
@@ -38,6 +39,7 @@ const EmailForm = forwardRef(function EmailForm({ isSubmitting, onScan, onClear 
     if (isSubmitting) return;
     const { valid, values } = await form.validateAll();
     if (!valid) return;
+    // Trim scanned text fields once before submission so stored and scored values stay consistent.
     onScan({
       subject: values.subject.trim(),
       body: values.body.trim(),

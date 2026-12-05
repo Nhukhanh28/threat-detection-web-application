@@ -21,6 +21,7 @@ export default function DonutChart({ slices, centerLabel = 'threats', emptyText 
   const [activeLabel, setActiveLabel] = useState(null);
 
   const visibleSlices = useMemo(() => slices.filter((slice) => !hidden.has(slice.label)), [slices, hidden]);
+  // Shares are recalculated only across visible categories, not across the original full list.
   const shares = useMemo(
     () => new Map(withShares(visibleSlices).map((slice) => [slice.label, slice.share])),
     [visibleSlices],

@@ -3,6 +3,7 @@ import { useId } from 'react';
 export default function SelectField({ label, name, value, error, onChange, onBlur, inputRef, options }) {
   const id = useId();
   const errorId = `${id}-error`;
+  // An empty value represents the unselected state and keeps the placeholder as an explicit choice.
 
   return (
     <div className={`field${error ? ' field--invalid' : ''}`}>

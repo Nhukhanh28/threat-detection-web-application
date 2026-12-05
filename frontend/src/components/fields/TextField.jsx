@@ -18,8 +18,10 @@ export default function TextField({
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
+  // Connect validation and hint text to the input for assistive technologies.
   const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(' ') || undefined;
   const count = typeof value === 'string' ? value.length : 0;
+  // Surface a warning near the limit before the browser or validation rejects an over-limit value.
   let countLevel = 'ok';
   if (maxLength != null && count > maxLength) countLevel = 'over';
   else if (maxLength != null && count >= maxLength * 0.9) countLevel = 'warn';

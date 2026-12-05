@@ -13,6 +13,7 @@ export default function NewScanPage({ onScanStart, isProcessing, onClearResult }
   }
 
   function showExamples() {
+    // Move both keyboard focus and viewport to the example section on small screens.
     const heading = document.getElementById('example-scan-title');
     heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     heading?.focus({ preventScroll: true });

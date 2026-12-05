@@ -7,6 +7,7 @@ function escapeRegExp(value) {
 export default function HighlightedText({ text, terms = [] }) {
   if (typeof text !== 'string' || !text) return null;
 
+  // Normalise API feature objects because explanations may contain names, URLs, or numeric token features.
   const featureTerms = (Array.isArray(terms) ? terms : [])
     .map((term) => {
       if (typeof term === 'string') {
@@ -33,6 +34,7 @@ export default function HighlightedText({ text, terms = [] }) {
     .filter((item) => item?.term || item?.pattern);
 
   const maxContribution = Math.max(1e-9, ...featureTerms.map((item) => item.contribution ?? 0));
+  // Match longer terms first to avoid splitting compound or overlapping model features incorrectly.
   const patterns = [...new Set(featureTerms.map((item) => item.pattern))]
     .sort((a, b) => b.length - a.length);
   if (patterns.length === 0) return text;

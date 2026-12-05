@@ -2,11 +2,13 @@ import './charts.css';
 
 function percentage(value) {
   if (!Number.isFinite(value)) return null;
+  // Clamp backend values to the gauge scale so malformed scores cannot break the SVG.
   return Math.max(0, Math.min(100, value));
 }
 
 function riskLabel(value) {
   if (value == null) return 'Risk data unavailable';
+  // These thresholds define the low, moderate, and high risk bands displayed by the gauge.
   if (value >= 70) return 'High risk';
   if (value >= 40) return 'Moderate risk';
   return 'Low risk';

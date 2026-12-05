@@ -16,6 +16,7 @@ const SIGNAL_SOURCE = {
 export default function ModelIndicators({ result, channel }) {
   const titleId = useId();
   const [showAll, setShowAll] = useState(false);
+  // Text channels explain the TF-IDF member, while other channels use their available explaining model.
   const isTextChannel = channel === 'email' || channel === 'sms';
   const panelTitle = isTextChannel
     ? 'Signals from the TF-IDF model'
@@ -23,6 +24,7 @@ export default function ModelIndicators({ result, channel }) {
   const features = Array.isArray(result?.top_features) ? result.top_features : [];
   const threatFeatures = features.filter((feature) => feature?.direction === 'threat');
   const safeFeatures = features.filter((feature) => feature?.direction === 'safe');
+  // Scale each signal against the largest contribution so its visual impact remains comparable.
   const maxContribution = Math.max(1e-9, ...features.map((feature) => Math.abs(feature?.contribution ?? 0)));
   const signalGroups = [
     { direction: 'threat', title: 'Towards threat', features: showAll ? threatFeatures : threatFeatures.slice(0, 3) },

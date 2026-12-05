@@ -85,6 +85,7 @@ export default function RiskTimeline({ channel, search, hours, selection, onSele
 
   const { points, fetchedAt } = data;
   const counts = useMemo(() => Object.fromEntries(DECISIONS.map((d) => [d.key, points.filter((p) => p.decision === d.key).length])), [points]);
+  // The x-axis is anchored to fetch time so cached and freshly loaded timelines use the same window.
   const innerWidth = Math.max(160, width - PAD.left - PAD.right);
   const innerHeight = HEIGHT - PAD.top - PAD.bottom;
   const scales = useMemo(() => {
