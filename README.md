@@ -147,6 +147,16 @@ npm run lint
 npm run build
 ```
 
+For browser-level dashboard chart and responsive-layout checks, install Playwright's Chromium once, then run from `frontend`:
+
+```powershell
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Playwright tests start their own Vite server and mock the dashboard API, so no backend or model files are required.
+
 ## Project structure
 
 - `backend/app/` — FastAPI routes, validation, model inference, and scan-history persistence

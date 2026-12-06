@@ -4,10 +4,10 @@ FastAPI service for email, SMS, Android, and Windows PE threat predictions. It v
 
 ## Quick start
 
-In VS Code, open **Terminal → New Terminal**. From the repository root, activate your backend environment and change to the `backend` directory. Use `.venv-backend` instead if you created the fresh environment in [Install](#install):
+In VS Code, open **Terminal → New Terminal**. From the repository root, activate the Python 3.12 backend environment created in [Install](#install):
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+.\.venv-backend\Scripts\Activate.ps1
 Set-Location backend
 
 # Start FastAPI with automatic reload when Python files are saved
@@ -16,7 +16,7 @@ python -m uvicorn app.main:app --reload
 
 If your terminal prompt already starts with the environment name and ends in `\backend>`, both setup commands are already done; just run the Uvicorn command.
 
-Leave that terminal running. Open [hdocs](http://127.0.0.1:8000/docs) in a browser to try the endpoints. Use a second terminal if you want to run cttp://127.0.0.1:8000/ommand-line requests while the server is active. Press `Ctrl+C` in the server terminal to stop it. If port 8000 is already in use, stop the other server process or choose another port with `--port 8001`.
+Leave that terminal running. Open [Swagger UI](http://127.0.0.1:8000/docs) in a browser to try the endpoints. Use a second terminal for command-line requests while the server is active. Press `Ctrl+C` in the server terminal to stop it. If port 8000 is already in use, stop the other server process or choose another port with `--port 8001`.
 
 The command is `python -m uvicorn app.main:app --reload`:
 
@@ -31,6 +31,26 @@ The command is `python -m uvicorn app.main:app --reload`:
 - PowerShell on Windows for the commands below.
 
 If the backend is already running in your existing environment, you can install only the test dependencies as described in [Testing](#testing). Do not install the full `requirements.txt` into the repository's existing Python 3.11 environment; some pinned ML package versions are not available for it.
+
+### Reproducing the model runtime
+
+The checked-in scikit-learn artifacts are normalized to scikit-learn 1.9.1, and the XGBoost artifacts record version 3.2.0. These versions are pinned in `requirements.txt`; using different versions can produce model-loading warnings or incompatible predictions. The root `environment.yml` defines the Python 3.12 training/runtime environment and installs the same pinned requirements.
+
+To reproduce the Conda environment from the repository root, run:
+
+```powershell
+conda env create -f environment.yml
+conda activate cos30049
+python -m pip install -r backend\requirements-test.txt
+```
+
+Or follow [Install](#install) to create the equivalent virtual environment. Verify the runtime from the activated environment:
+
+```powershell
+python -c "import sklearn, xgboost; print('scikit-learn', sklearn.__version__); print('xgboost', xgboost.__version__)"
+```
+
+Use this environment for model training scripts and notebooks as well as API serving. Select the `cos30049` Conda environment or `.venv-backend` as the notebook kernel before training, and keep estimator artifacts with the pinned dependency versions used to create them.
 
 ## Install
 
@@ -155,7 +175,7 @@ A file or row that fails does not stop the rest of the batch: it appears in `ite
 
 Successful predictions include an opaque UUID `id`, channel, label, confidence and threat scores, risk score, trust score, model agreement, automated action, model votes, class probabilities and the top contributing features. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
 
-This is a single-user demo and does not authenticate users or provide owner-scoped access. History endpoints expose scan summaries but no submitted message/file content. Text-scan explanations in saved reports redact source words and spans; the immediate scan response still includes them for the current report. Summaries expire after 24 hours and are purged at startup and on database-backed requests. Existing stored previews are redacted during startup migration.
+This is a single-user demo and does not authenticate users or provide owner-scoped access. History endpoints expose scan summaries but no submitted message/file content. Text-scan explanations in saved reports redact source words and spans while retaining contribution values; the immediate scan response still includes the full explanations for the current report. Summaries expire after 24 hours and are purged at startup and on database-backed requests. Existing stored previews are redacted during startup migration.
 
 Scores are on a 0–100 scale:
 
@@ -166,7 +186,7 @@ A scan whose trust score is below 85 (the `0.85` confidence threshold) is sent f
 
 ### Top contributing features
 
-Every prediction includes `top_features`: up to 10 features (set by `EXPLAIN_TOP_K` in `app/config.py`) ranked by how strongly they pushed this result, for the explainability chart. Each item has `feature`, a readable `display_name`, the input `value`, a signed `contribution` (positive pushes towards the harmful class) and `direction` (`threat` or `safe`). `explained_by` names the model used:
+Every immediate prediction response includes `top_features`: up to 10 features (set by `EXPLAIN_TOP_K` in `app/config.py`) ranked by how strongly they pushed this result, for the explainability chart. Each item has `feature`, a readable `display_name`, the input `value`, a signed `contribution` (positive pushes towards the harmful class) and `direction` (`threat` or `safe`). In saved email/SMS reports, source terms are replaced with generic labels so the contribution chart and history signal counts work without retaining words from the message. `explained_by` names the model used:
 
 - **Email and SMS:** the TF-IDF linear model (Logistic Regression for email, Linear SVM for SMS); contribution = TF-IDF weight × model coefficient. Terms are the cleaned words the model sees, with link, money and number placeholders shown as `[link]`, `[money amount]` and `[number]`. DistilBERT is not explained directly because that would be too slow per request.
 - **Android and PE:** the XGBoost model's per-prediction contributions (TreeSHAP, in log-odds). For PE, a feature with `value: 0` means the import is absent, and its absence still affects the score.
@@ -294,7 +314,7 @@ python -m pytest --html="$HOME\Downloads\test-report.html" --self-contained-html
 
 Open the file in a browser to see every test with its result and duration. It is saved outside the repository so it is not committed by mistake.
 
-The tests check how the application handles results, not how accurate the models are. Model accuracy (precision, recall, F1) was measured in Assignment 2. Saved scikit-learn artifacts may emit a version-mismatch warning if they were trained with a different scikit-learn version.
+The tests check how the application handles results, not how accurate the models are. Model accuracy (precision, recall, F1) was measured in Assignment 2. Use the pinned runtime above to avoid scikit-learn and XGBoost serialization-version warnings.
 
 ## Common issues
 
