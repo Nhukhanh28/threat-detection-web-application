@@ -155,7 +155,7 @@ A file or row that fails does not stop the rest of the batch: it appears in `ite
 
 Successful predictions include an opaque UUID `id`, channel, label, confidence and threat scores, risk score, trust score, model agreement, automated action, model votes, class probabilities and the top contributing features. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
 
-This is a single-user demo and does not authenticate users or provide owner-scoped access. History endpoints expose scan summaries but no message/file content. Summaries expire after 24 hours and are purged at startup and on database-backed requests. Existing stored previews are redacted during startup migration.
+This is a single-user demo and does not authenticate users or provide owner-scoped access. History endpoints expose scan summaries but no submitted message/file content. Text-scan explanations in saved reports redact source words and spans; the immediate scan response still includes them for the current report. Summaries expire after 24 hours and are purged at startup and on database-backed requests. Existing stored previews are redacted during startup migration.
 
 Scores are on a 0–100 scale:
 
@@ -252,7 +252,7 @@ python -m pip install -r requirements-test.txt
 python -m pytest
 ```
 
-The tests use an in-memory database and small stand-in models (`tests/stand_in_models.py`), so they run in seconds and never touch `scans.db`. Expected result: every test passes, except the real-model tests, which are skipped, and two known defects, which show as `xfailed` (see `tests/test_security.py`).
+The tests use an in-memory database and small stand-in models (`tests/stand_in_models.py`), so they run in seconds and never touch `scans.db`. Expected result: every test passes; real-model tests are skipped unless requested.
 
 ### Test levels
 

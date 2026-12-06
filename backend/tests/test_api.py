@@ -96,7 +96,13 @@ def test_known_sms_samples_are_returned_and_saved(
     reopened = client.get(f"/api/history/{returned['id']}")
 
     assert reopened.status_code == 200
-    assert reopened.json() == returned
+    saved = reopened.json()
+    assert saved["id"] == returned["id"]
+    assert saved["label"] == returned["label"]
+    assert saved["confidence"] == returned["confidence"]
+    assert saved["class_probabilities"] == returned["class_probabilities"]
+    assert saved["highlights"] == []
+    assert saved["indicators"] == []
 
 
 def test_history_result_returns_404_for_unknown_scan(client):

@@ -48,13 +48,26 @@ def is_listed(client, scan_id):
 
 
 def test_st01_new_scan_is_saved_and_can_be_reopened(client, models):
-    """NEW -> SAVED, then SAVED -> SAVED (reopen gives back exactly the same report)."""
+    """NEW -> SAVED, then SAVED -> SAVED (reopen gives a redacted report)."""
     result = scan_sms(client)
 
     assert result["label"] == "spam"
     assert result["action_status"] == "AUTOMATED_BLOCK"
     assert is_listed(client, result["id"])
-    assert client.get(f"/api/history/{result['id']}").json() == result
+    reopened = client.get(f"/api/history/{result['id']}").json()
+    assert reopened["id"] == result["id"]
+    assert reopened["label"] == result["label"]
+    assert reopened["confidence"] == result["confidence"]
+    assert reopened["highlights"] == []
+    assert reopened["indicators"] == []
+    assert all(feature["feature"].startswith("redacted_text_feature_") for feature in reopened["top_features"])
+    assert [
+        (feature["direction"], feature["contribution"])
+        for feature in reopened["top_features"]
+    ] == [
+        (feature["direction"], feature["contribution"])
+        for feature in result["top_features"]
+    ]
 
     dashboard = client.get("/api/history/dashboard", params={"tz_offset_minutes": 0}).json()
     assert dashboard["cards"]["total_today"] == 1

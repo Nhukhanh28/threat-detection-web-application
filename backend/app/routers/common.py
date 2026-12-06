@@ -30,7 +30,18 @@ def run_prediction(db: Session, channel: str, _preview: str, predict_fn, *args) 
     db.flush()
     response_model = MalwareResponse if channel in ("android", "pe") else PredictionResponse
     response = response_model.model_validate({"id": record.public_id, **result}).model_dump(mode="json")
-    record.result_json = json.dumps(response)
+    saved_response = response
+    if channel in ("email", "sms"):
+        saved_response = {**response, "highlights": [], "indicators": []}
+        saved_response["top_features"] = [
+            {
+                **feature,
+                "feature": f"redacted_text_feature_{index}",
+                "display_name": f"Redacted text feature {index}",
+            }
+            for index, feature in enumerate(response["top_features"], start=1)
+        ]
+    record.result_json = json.dumps(saved_response)
     db.commit()
     db.refresh(record)
     return {"id": record.public_id, **result}

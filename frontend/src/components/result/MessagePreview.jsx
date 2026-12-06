@@ -30,8 +30,8 @@ export default function MessagePreview({ channel, input: scanInput, result }) {
       {reopened ? (
         <p className="message-preview__not-kept">
           <strong>The original {isEmail ? 'email' : 'message'} is not kept.</strong> To protect what people
-          submit, the text is deleted as soon as it has been scanned; only the result is saved, for 24 hours.
-          The words that influenced the result are listed under <em>Signals from the TF-IDF model</em>.
+          submit, the text is deleted as soon as it has been scanned. A redacted result summary is saved for
+          24 hours; source words and text spans are removed from its explanations.
         </p>
       ) : (
         <>

@@ -2,10 +2,9 @@
 
 The lecture lists SQL injection, cross-site scripting, data protection and denial of
 service. The application has no user accounts, so authentication is not tested.
-SEC-07 and SEC-08 are known defects: they are marked `xfail` (expected to fail) and
-listed in the defect log of the test report. Remove the marker once a defect is fixed;
-pytest then reports the test as passing again.
 """
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -107,25 +106,35 @@ def test_sec06b_a_request_cannot_set_its_own_verdict(client, models):
     assert response.status_code == 422
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Defect D-07 (open): highlights and indicators keep words from the message in the "
-    "saved result for 24 hours. Remove this marker once they are no longer saved.",
-)
-def test_sec07_no_words_from_the_message_are_stored(client, models):
-    client.post("/api/predict/sms", json={"text": "Claim your FREE cash prize at http://win-prize.example/claim?id=55"})
+def test_sec07_text_scan_response_is_immediate_but_saved_report_is_redacted(client, models):
+    response = client.post(
+        "/api/predict/sms",
+        json={"text": "Claim your FREE cash prize at http://win-prize.example/claim?id=55"},
+    )
+    assert response.status_code == 200
+    immediate = response.json()
+    assert "win-prize.example" in str(immediate["indicators"])
+    assert any("cash" in feature["feature"] for feature in immediate["top_features"])
+    assert response.json()["top_features"]
 
     (record,) = stored_scans()
-    assert "win-prize.example" not in record.result_json  # the link from the message
+    saved = record.result_json
+    assert saved is not None
+    assert "win-prize.example" not in saved
+    assert "Claim" not in saved and "cash" not in saved and "prize" not in saved
+    saved_result = json.loads(saved)
+    assert saved_result["highlights"] == []
+    assert saved_result["indicators"] == []
+    assert all(
+        feature["feature"].startswith("redacted_text_feature_")
+        for feature in saved_result["top_features"]
+    )
+    assert any(feature["direction"] == "threat" for feature in saved_result["top_features"])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Defect D-09 (open): % and _ in the History search act as SQL LIKE wildcards. "
-    "Remove this marker once the search escapes them.",
-)
-def test_sec08_search_wildcards_are_treated_as_text(client):
+@pytest.mark.parametrize("search", ["%", "_", "\\"])
+def test_sec08_search_like_metacharacters_are_treated_as_text(client, search):
     add_scan("sms", "spam")
     add_scan("email", "phishing")
 
-    assert client.get("/api/history", params={"search": "%"}).json()["total"] == 0
+    assert client.get("/api/history", params={"search": search}).json()["total"] == 0

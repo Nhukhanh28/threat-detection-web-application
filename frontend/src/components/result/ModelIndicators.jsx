@@ -7,8 +7,8 @@ import './resultViews.css';
 
 // What one signal is for each input type, said once in the intro instead of on every card
 const SIGNAL_SOURCE = {
-  email: 'Each signal is a word from the email subject and body.',
-  sms: 'Each signal is a word from the SMS message.',
+  email: 'Text signals are derived from words in the email subject and body; saved reports redact the words.',
+  sms: 'Text signals are derived from words in the SMS message; saved reports redact the words.',
   pe: 'Each signal is a Windows API function that the file imports or does not import.',
   android: 'Each signal is an Android API call or permission feature.',
 };

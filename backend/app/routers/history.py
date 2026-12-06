@@ -142,11 +142,12 @@ def list_history(
     if label:
         query = query.filter(func.lower(ScanRecord.label) == label.strip().lower())
     if search and search.strip():
-        term = f"%{search.strip()}%"
+        value = search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        term = f"%{value}%"
         query = query.filter(or_(
-            ScanRecord.label.ilike(term),
-            ScanRecord.channel.ilike(term),
-            ScanRecord.public_id.ilike(term),
+            ScanRecord.label.ilike(term, escape="\\"),
+            ScanRecord.channel.ilike(term, escape="\\"),
+            ScanRecord.public_id.ilike(term, escape="\\"),
         ))
     if hours:
         since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=hours)
