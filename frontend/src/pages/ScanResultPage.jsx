@@ -1,0 +1,99 @@
+import { useEffect, useRef } from 'react';
+import EmailResultView from '../components/result/EmailResultView.jsx';
+import FileResultView from '../components/result/FileResultView.jsx';
+import SmsResultView from '../components/result/SmsResultView.jsx';
+import { reportTitle } from '../lib/historyFormat.js';
+import { routeHref } from '../lib/useHashRoute.js';
+import './ScanResultPage.css';
+import './pages.css';
+
+// Reports already printed from a History "Download PDF" click, so a re-render or React's
+// development double-run of effects never opens the dialog twice
+// WeakSet tracking prevents StrictMode or re-renders from opening the print dialog repeatedly.
+const printedReports = new WeakSet();
+const PRINT_DELAY_MS = 900; // lets the charts finish their entry animation before printing
+
+const CHANNEL_LABELS = {
+  email: 'Email',
+  sms: 'SMS',
+  pe: 'Windows PE file',
+  android: 'Android feature data',
+};
+
+function modelNames(models) {
+  if (!Array.isArray(models) || models.length === 0) return 'Not available';
+  return models.map((model) => {
+    const name = model?.name || model?.key || 'Model';
+    return Number.isFinite(model?.weight)
+      ? `${name} (${Math.round(model.weight * 100)}%)`
+      : name;
+  }).join(' + ');
+}
+
+export default function ScanResultPage({ scan }) {
+  const headingRef = useRef(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    headingRef.current?.focus();
+  }, []);
+
+  // The page title becomes the suggested file name in the browser's Save as PDF dialog
+  useEffect(() => {
+    if (!scan?.result) return undefined;
+    const previous = document.title;
+    document.title = reportTitle(scan.channel, scan.scannedAt);
+    return () => { document.title = previous; };
+  }, [scan]);
+
+  // History's "Download PDF" opens this page and then the same Save as PDF dialog as the
+  // report's own button, so both downloads give exactly this Detection Report
+  useEffect(() => {
+    if (!scan?.printOnOpen || printedReports.has(scan)) return undefined;
+    const timer = setTimeout(() => {
+      printedReports.add(scan);
+      window.print();
+    }, PRINT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [scan]);
+
+  if (!scan?.result) {
+    return (
+      <div className="page page--scan scan-result-page">
+        <section className="scan-result-page__empty">
+          <h1 ref={headingRef} tabIndex="-1">Detection Report unavailable</h1>
+          <p>Run a new scan to view its result.</p>
+          <a className="btn btn--primary" href={routeHref('scan')}>Start a new scan</a>
+        </section>
+      </div>
+    );
+  }
+
+  const { result, input, channel, scannedAt } = scan;
+
+  return (
+    <div className="page page--scan scan-result-page">
+      <header className="page__head scan-result-page__head">
+        <div>
+          <h1 ref={headingRef} tabIndex="-1">Detection Report</h1>
+          <p className="page__sub">
+            Scan completed · {new Date(scannedAt).toLocaleString('en-GB')}
+          </p>
+          <div className="scan-result-page__metadata">
+            <span><strong>Input type:</strong> {CHANNEL_LABELS[channel] ?? channel}</span>
+            <span><strong>Models:</strong> {modelNames(result.models)}</span>
+            <span><strong>Scan ID:</strong> {result.id ?? 'Not available'}</span>
+          </div>
+        </div>
+      </header>
+
+      {channel === 'email' ? (
+        <EmailResultView result={result} input={input} />
+      ) : channel === 'sms' ? (
+        <SmsResultView result={result} input={input} />
+      ) : (
+        <FileResultView result={result} input={input} channel={channel} />
+      )}
+    </div>
+  );
+}

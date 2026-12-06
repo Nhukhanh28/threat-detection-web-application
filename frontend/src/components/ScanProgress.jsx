@@ -8,21 +8,29 @@ const STEPS = [
   { label: 'Preparing Report' },
 ];
 
-export default function ScanProgress() {
+const SLOW_AFTER_MS = 10000;
+
+// Animated scanning steps, shown inside the ScanProcessing popup. titleId names the dialog.
+export default function ScanProgress({ titleId }) {
   const [activeStep, setActiveStep] = useState(1);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
+    // Timers advance the visual stages independently of the actual scan request.
     const detectionTimer = setTimeout(() => setActiveStep(2), 1500);
     const reportTimer = setTimeout(() => setActiveStep(3), 3500);
+    // The first scan after the backend starts loads the models, which can take a while
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
 
     return () => {
       clearTimeout(detectionTimer);
       clearTimeout(reportTimer);
+      clearTimeout(slowTimer);
     };
   }, []);
 
   return (
-    <main className="scan-progress" aria-busy="true">
+    <section className="scan-progress" aria-busy="true">
       <section className="scan-progress__card" aria-live="polite">
         <div className="scan-progress__spinner" aria-hidden="true">
           <svg viewBox="0 0 64 48">
@@ -30,7 +38,7 @@ export default function ScanProgress() {
             <path d="m15 12 17 13 17-13M5 13h4M3 22h6M5 31h4" />
           </svg>
         </div>
-        <h2>Scanning Your Submission...</h2>
+        <h2 id={titleId}>Scanning Your Submission...</h2>
         <p className="scan-progress__description">
           Our AI system is analyzing your email, SMS or file for
           <br className="scan-progress__desktop-break" /> phishing, spam and malware indicators.
@@ -58,11 +66,13 @@ export default function ScanProgress() {
           })}
         </ol>
 
-        <p className="scan-progress__notice">
+        <p className="scan-progress__notice" role="status">
           <span aria-hidden="true">i</span>
-          This usually takes a few seconds. Please do not close this page.
+          {slow
+            ? 'Still working. The first scan after the server starts can take up to a minute while the models load.'
+            : 'This usually takes a few seconds. Please do not close this page.'}
         </p>
       </section>
-    </main>
+    </section>
   );
 }

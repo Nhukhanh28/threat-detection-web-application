@@ -1,0 +1,205 @@
+.models__tabs {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+.models__tabs .segmented__btn {
+  font-size: 14px;
+  padding: 8px 14px;
+}
+
+.models__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.models__facts {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.models__facts div {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+}
+
+.models__facts dt,
+.models__rules dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.models__facts dd,
+.models__rules dd {
+  margin: 0;
+  font-size: 15px;
+}
+
+.models__hint {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 4px 0 12px;
+}
+
+.models__members {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.models__members li {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.4fr) 1fr 44px auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.models__member-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.models__weight {
+  height: 8px;
+  background: #e7edf2;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.models__weight span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.models__weight-text {
+  font-size: 14px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.models__status {
+  justify-self: start;
+}
+
+.models__status--loaded { background: #ddf3e3; color: #2e7d46; }
+.models__status--missing { background: #fbe1de; color: #a8322a; }
+.models__status--unknown { background: #eef0f3; color: #4f5d6b; }
+
+.models__rules {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.models__rules div {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+}
+
+.models__table-wrap {
+  overflow-x: auto;
+}
+
+.models__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  min-width: 560px;
+}
+
+.models__table th,
+.models__table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.models__table thead th {
+  background: #d6e4f1;
+  font-weight: 600;
+}
+
+.models__table th[scope='row'],
+.models__table thead th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+.models__row--deployed {
+  background: #f3faf9;
+}
+
+.models__best {
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.models__tag {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--accent);
+}
+
+@media (max-width: 1000px) {
+  .models__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .models__facts div,
+  .models__rules div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .models__members li {
+    grid-template-columns: 1fr 44px;
+  }
+
+  .models__weight {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* One-sentence summaries stay visible; the technical detail opens on click */
+.models__summary { margin: 6px 0 0; color: var(--ink); font-size: 16px; line-height: 1.5; }
+.models__more { margin-top: 10px; }
+.models__more > summary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none; /* replaced by the triangle below, which flex layout would otherwise hide */
+  cursor: pointer;
+}
+.models__more > summary::-webkit-details-marker { display: none; }
+/* Triangle that points right when closed and down when open, like "How is this calculated?" */
+.models__more > summary::before {
+  content: '';
+  flex: none;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 8px solid currentColor;
+  transition: transform 0.15s ease;
+}
+.models__more[open] > summary::before { transform: rotate(90deg); }
+.models__more > summary:hover { text-decoration: underline; }
+.models__more[open] > summary { margin-bottom: 6px; }

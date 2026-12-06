@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+/frontend/test-results/
+/frontend/playwright-report/
 
 # Editor directories and files
 .vscode/*
@@ -25,6 +27,9 @@ dist-ssr
 .venv/
 .venv-backend/
 node_modules/
+
+# Generated model metadata
+backend/models/*/training_args.bin
 
 # Python
 __pycache__/
@@ -42,5 +47,3 @@ htmlcov/
 *.db
 *.db-shm
 *.db-wal
-
-backend/scans.db

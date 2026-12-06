@@ -1,8 +1,10 @@
 export const SCAN_EXAMPLES = {
   email: {
     label: 'Email',
-    preview: 'Your account will be suspended. Click to verify your details…',
+    tryLabel: 'Try an email example',
+    preview: 'Your account will be suspended in 24 hours. Click here to verify…',
     fields: {
+      // Subject and body remain separate fields, and the form forwards both values to the scan service.
       subject: 'Urgent: verify your account',
       body: 'Your account will be suspended in 24 hours. Click here to verify your details and avoid losing access.',
       sender: 'security@example.com',
@@ -11,19 +13,58 @@ export const SCAN_EXAMPLES = {
   },
   sms: {
     label: 'SMS',
+    tryLabel: 'Try an SMS example',
     preview: 'Your package is waiting. Pay a small fee to arrange delivery…',
     fields: {
       message: 'Your package is waiting. Pay a small delivery fee now: https://example.com/parcel',
+      sender: '+84 92 555 0199',
+      receivedAt: '',
     },
   },
   malware: {
     label: 'File',
-    preview: 'Example PE feature data (JSON)',
+    tryLabel: 'Try a feature-file example',
+    preview: 'Windows PE feature file: the 35 imports of a normal C program',
     fileName: 'example-pe-features.json',
+    // A realistic import list. The old example listed only 2 imports, and the model read the
+    // ~1,000 missing imports as a packed file, so it showed "malware" for an empty example.
     fileContent: JSON.stringify({
       features: {
+        _cexit: 1,
+        exit: 1,
+        _exit: 1,
+        __getmainargs: 1,
+        _initterm: 1,
+        malloc: 1,
+        free: 1,
+        memcpy: 1,
+        memset: 1,
+        __set_app_type: 1,
+        __p__fmode: 1,
+        _onexit: 1,
+        GetModuleHandleA: 1,
         GetProcAddress: 1,
         ExitProcess: 1,
+        GetCommandLineA: 1,
+        SetUnhandledExceptionFilter: 1,
+        Sleep: 1,
+        GetStartupInfoA: 1,
+        GetLastError: 1,
+        DeleteCriticalSection: 1,
+        EnterCriticalSection: 1,
+        LeaveCriticalSection: 1,
+        InitializeCriticalSection: 1,
+        TlsGetValue: 1,
+        GetCurrentProcess: 1,
+        GetCurrentProcessId: 1,
+        GetCurrentThreadId: 1,
+        GetTickCount: 1,
+        QueryPerformanceCounter: 1,
+        GetSystemTimeAsFileTime: 1,
+        UnhandledExceptionFilter: 1,
+        TerminateProcess: 1,
+        VirtualProtect: 1,
+        VirtualQuery: 1,
       },
     }),
     fields: {

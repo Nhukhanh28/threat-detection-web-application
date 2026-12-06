@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import pytest
 
 
@@ -47,6 +49,24 @@ def test_known_sms_samples_are_returned_and_saved(
         trust_score=round((1 - probabilities[1]) * 100),
         action_status="AUTOMATED_BLOCK" if label == "spam" else "AUTOMATED_PASS",
         class_probabilities={"ham": probabilities[0], "spam": probabilities[1]},
+        highlights=[{
+            "field": "text",
+            "start": 0,
+            "end": 3,
+            "text": text[:3],
+            "feature": "win",
+            "direction": "threat",
+            "contribution": 0.5,
+        }],
+        indicators=[{
+            "field": "text",
+            "start": 0,
+            "end": 3,
+            "text": text[:3],
+            "code": "urgency_language",
+            "label": "Urgency language",
+            "severity": "medium",
+        }],
     )
     monkeypatch.setattr(text_ml_service, "predict_sms", lambda _text: result)
 
@@ -60,15 +80,35 @@ def test_known_sms_samples_are_returned_and_saved(
         "ham": probabilities[0],
         "spam": probabilities[1],
     }
+    assert returned["highlights"][0]["text"] == text[:3]
+    assert returned["indicators"][0]["code"] == "urgency_language"
     assert sum(returned["class_probabilities"].values()) == pytest.approx(1)
-    assert returned["id"] > 0
+    UUID(returned["id"])
 
     history = client.get("/api/history", params={"channel": "sms"})
 
     assert history.status_code == 200
-    assert len(history.json()) == 1
-    assert history.json()[0]["id"] == returned["id"]
-    assert history.json()[0]["input_preview"] == text
+    items = history.json()["items"]
+    assert len(items) == 1
+    assert items[0]["id"] == returned["id"]
+    assert "input_preview" not in items[0]
+
+    reopened = client.get(f"/api/history/{returned['id']}")
+
+    assert reopened.status_code == 200
+    saved = reopened.json()
+    assert saved["id"] == returned["id"]
+    assert saved["label"] == returned["label"]
+    assert saved["confidence"] == returned["confidence"]
+    assert saved["class_probabilities"] == returned["class_probabilities"]
+    assert saved["highlights"] == []
+    assert saved["indicators"] == []
+
+
+def test_history_result_returns_404_for_unknown_scan(client):
+    response = client.get("/api/history/999999")
+
+    assert response.status_code == 404
 
 
 def test_email_prediction_returns_label_confidence_and_probabilities(client, monkeypatch):
@@ -100,6 +140,7 @@ def test_email_prediction_returns_label_confidence_and_probabilities(client, mon
 
     assert response.status_code == 200
     returned = response.json()
+    UUID(returned["id"])
     assert returned["label"] == "phishing"
     assert returned["confidence"] == 0.88
     assert returned["class_probabilities"] == {
@@ -107,6 +148,20 @@ def test_email_prediction_returns_label_confidence_and_probabilities(client, mon
         "phishing": 0.88,
     }
     assert sum(returned["class_probabilities"].values()) == pytest.approx(1)
+
+
+def test_scan_ids_are_opaque_and_history_delete_uses_uuid(client, monkeypatch):
+    from app.services.text_llm_service import text_ml_service
+
+    monkeypatch.setattr(text_ml_service, "predict_sms", lambda _text: prediction_result())
+    response = client.post("/api/predict/sms", json={"text": "Test message"})
+    scan_id = response.json()["id"]
+    UUID(scan_id)
+
+    deleted = client.delete(f"/api/history/{scan_id}")
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": scan_id}
+    assert client.delete("/api/history/1").status_code == 404
 
 
 def test_sms_prediction_rejects_blank_text(client):
@@ -144,9 +199,7 @@ def test_pe_executable_upload_is_extracted_scored_and_saved(client, monkeypatch)
     assert response.json()["label"] == "malware"
     history = client.get("/api/history", params={"channel": "pe"})
     assert history.status_code == 200
-    assert history.json()[0]["input_preview"] == (
-        "File: sample.exe | Sender: sender@example.com | Received: 2026-10-06T10:24"
-    )
+    assert "input_preview" not in history.json()["items"][0]
 
 
 def test_pe_executable_upload_rejects_non_exe_extension(client):
@@ -205,7 +258,7 @@ def test_android_csv_upload_maps_model_features_and_saves_history(client, monkey
     assert response.status_code == 200
     assert response.json()["channel"] == "android"
     history = client.get("/api/history", params={"channel": "android"})
-    assert history.json()[0]["input_preview"] == "File: sample.csv"
+    assert "input_preview" not in history.json()["items"][0]
 
 
 def test_pe_json_feature_upload_uses_pe_model(client, monkeypatch):

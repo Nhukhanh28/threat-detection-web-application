@@ -1,8 +1,9 @@
 // The server must re-validate everything; client checks are only for convenience.
 
 const API_BASE = (import.meta.env?.VITE_API_URL ?? '').replace(/\/$/, '');
-const TIMEOUT_MS = 15000;
+const TEXT_TIMEOUT_MS = 60000;
 const FILE_TIMEOUT_MS = 60000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const ENDPOINTS = {
   email: '/api/predict/email',
@@ -11,9 +12,11 @@ const ENDPOINTS = {
   pe: '/api/predict/pe',
 };
 
+// Backend field name -> form field name, for showing server errors on the right field.
+// The Email tab uses the backend's own names (subject, body), and receivedAt is the same
+// on both sides, so only the SMS text needs an alias.
 const FIELD_ALIASES = {
-  text: 'message', // map backend SMS "text" back to form field "message" if needed
-  receivedAt: 'receivedDate',
+  text: 'message', // backend SMS "text" is the form's "message"
 };
 
 export class ScanError extends Error {
@@ -24,17 +27,6 @@ export class ScanError extends Error {
     this.status = status;
     this.fieldErrors = fieldErrors; // { formFieldName: message } or null
   }
-}
-
-function resolveFileEndpoint(payload) {
-  const rawType = String(payload?.fileType ?? '').toLowerCase();
-  if (rawType === 'android' || rawType === 'pe') {
-    return ENDPOINTS[rawType];
-  }
-  throw new ScanError('Please select a valid malware model type (android or pe).', {
-    kind: 'validation',
-    fieldErrors: { fileType: 'Select Android or PE.' },
-  });
 }
 
 function buildRequest(kind, payload) {
@@ -190,22 +182,27 @@ async function handleResponse(response) {
       status,
     });
   }
+  if (status === 404) {
+    throw new ScanError('The saved scan result was not found.', {
+      kind: 'server',
+      status,
+    });
+  }
   throw new ScanError('The server had a problem. Please try again shortly.', {
     kind: 'server',
     status,
   });
 }
 
-export async function submitScan(kind, payload, { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
+async function fetchWithTimeout(url, options, timeoutMs, signal) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const abort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', abort, { once: true });
+
   try {
-    const request = await buildRequest(kind, payload);
-    const response = await fetch(`${API_BASE}${request.endpoint}`, {
-      method: 'POST',
-      signal: controller.signal,
-      ...request.options,
-    });
+    const response = await fetch(url, { ...options, signal: controller.signal });
     return await handleResponse(response);
   } catch (err) {
     if (err instanceof ScanError) throw err;
@@ -217,5 +214,49 @@ export async function submitScan(kind, payload, { timeoutMs = kind === 'malware'
     });
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
-};
+}
+
+export async function submitScan(
+  kind,
+  payload,
+  { timeoutMs = kind === 'malware' ? FILE_TIMEOUT_MS : TEXT_TIMEOUT_MS, signal } = {},
+) {
+  const request = await buildRequest(kind, payload);
+  return fetchWithTimeout(`${API_BASE}${request.endpoint}`, {
+    method: 'POST',
+    ...request.options,
+  }, timeoutMs, signal);
+}
+
+export async function fetchScanResult(scanId, { signal } = {}) {
+  const id = typeof scanId === 'string' ? scanId : '';
+  if (!UUID_PATTERN.test(id)) {
+    throw new ScanError('The scan ID is invalid.', { kind: 'validation' });
+  }
+
+  return fetchWithTimeout(`${API_BASE}/api/history/${encodeURIComponent(id)}`, {
+    method: 'GET',
+  }, TEXT_TIMEOUT_MS, signal);
+}
+
+// "Report a wrong result": saves the label the scan should have had (POST /api/feedback).
+// Only the scan ID, the chosen label and an optional short reason are sent; never the message.
+export async function submitFeedback({ scanId, correctLabel, comment = '' }, { signal } = {}) {
+  if (!UUID_PATTERN.test(String(scanId ?? ''))) {
+    throw new ScanError('This scan has no ID, so feedback cannot be linked to it.', { kind: 'validation' });
+  }
+  try {
+    return await fetchWithTimeout(`${API_BASE}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scan_id: scanId, correct_label: correctLabel, comment: comment.trim() || null }),
+    }, TEXT_TIMEOUT_MS, signal);
+  } catch (err) {
+    if (err instanceof ScanError && err.status === 404) {
+      throw new ScanError('This scan is no longer available. Scans are kept for 24 hours.', { kind: 'server', status: 404 });
+    }
+    throw err;
+  }
+}

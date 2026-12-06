@@ -1,10 +1,11 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+// New Scan form: Email / SMS / File tabs. Starts a scan with the validated input, and shows
+// errors the server returns for an input on the field that needs fixing.
+import { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import EmailForm from './EmailForm.jsx';
 import SmsForm from './SmsForm.jsx';
 import FileForm from './FileForm.jsx';
-import ErrorBanner from '../ErrorBanner.jsx';
-import { submitScan } from '../../api/scanApi.js';
 import { SCAN_EXAMPLES } from '../scanExamples.js';
+import { ScanContext } from '../../context/scanContext.js';
 import './ScanForm.css';
 
 const TABS = [
@@ -13,15 +14,32 @@ const TABS = [
   { id: 'malware', label: 'File', Form: FileForm },
 ];
 
-// Holds the active tab, submit state and server errors.
 // All three forms stay mounted (inactive ones are hidden), so each tab keeps its draft.
-const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
+const ScanForm = forwardRef(function ScanForm({ onScanStart, isProcessing, onClearResult }, ref) {
   const [activeTab, setActiveTab] = useState('email');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [serverError, setServerError] = useState(null);
-
   const submittingRef = useRef(false); // blocks rapid double-clicks before state updates
   const formRefs = { email: useRef(null), sms: useRef(null), malware: useRef(null) };
+
+  const { registerFormErrors } = useContext(ScanContext);
+
+  useEffect(() => {
+    if (!isProcessing) submittingRef.current = false;
+  }, [isProcessing]);
+
+  // When the server rejects an input, the scanning popup sends the user back here: open the
+  // right tab and show the server's message under the field to fix (instead of retrying it).
+  const emailRef = formRefs.email;
+  const smsRef = formRefs.sms;
+  const fileRef = formRefs.malware;
+  useEffect(() => {
+    const refs = { email: emailRef, sms: smsRef, malware: fileRef };
+    registerFormErrors((tab, fields) => {
+      setActiveTab(tab);
+      // wait one tick so the form is visible and usable again before focusing the field
+      setTimeout(() => refs[tab]?.current?.setFieldErrors(fields), 0);
+    });
+    return () => registerFormErrors(null);
+  }, [registerFormErrors, emailRef, smsRef, fileRef]);
 
   useImperativeHandle(ref, () => ({
     loadExample(channel) {
@@ -31,7 +49,6 @@ const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
         throw new Error(`No scan example exists for channel "${channel}".`);
       }
       formRef.current?.loadExample(example);
-      setServerError(null);
       setActiveTab(channel);
     },
   }));
@@ -39,30 +56,18 @@ const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
   function switchTab(id) {
     if (id === activeTab) return;
     formRefs[activeTab].current?.clearErrors(); // errors are cleared, drafts are kept
-    setServerError(null);
     setActiveTab(id);
   }
 
-  async function handleScan(kind, payload) {
-    if (submittingRef.current) return;
+  function clearActiveForm() {
+    formRefs[activeTab].current?.resetForm();
+    onClearResult?.();
+  }
+
+  function handleScan(kind, payload) {
+    if (submittingRef.current || isProcessing) return;
     submittingRef.current = true;
-    setIsSubmitting(true);
-    onSubmitting?.(true);
-    setServerError(null);
-    try {
-      const result = await submitScan(kind, payload);
-      onResult?.(result, kind);
-    } catch (err) {
-      if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
-        formRefs[kind].current?.setFieldErrors(err.fieldErrors);
-      } else {
-        setServerError(err);
-      }
-    } finally {
-      submittingRef.current = false;
-      setIsSubmitting(false);
-      onSubmitting?.(false);
-    }
+    onScanStart(kind, payload);
   }
 
   return (
@@ -77,7 +82,7 @@ const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
             aria-selected={activeTab === id}
             aria-controls={`panel-${id}`}
             className={`tabs__tab${activeTab === id ? ' tabs__tab--active' : ''}`}
-            disabled={isSubmitting}
+            disabled={isProcessing}
             onClick={() => switchTab(id)}
           >
             <span className="tabs__icon" aria-hidden="true">
@@ -86,7 +91,7 @@ const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
               ) : id === 'sms' ? (
                 <svg viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H8l-5 3V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3z" /></svg>
               ) : (
-                <svg viewBox="0 0 24 24"><path d="M8 3h8l4 4v14H8z" /><path d="M16 3v5h5M5 7H4v14h12v-1" /></svg>
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /> <polyline points="14 2 14 8 20 8" /></svg>
               )}
             </span>
             {label}
@@ -94,11 +99,14 @@ const ScanForm = forwardRef(function ScanForm({ onResult, onSubmitting }, ref) {
         ))}
       </div>
 
-      <ErrorBanner error={serverError} onDismiss={() => setServerError(null)} />
-
       {TABS.map(({ id, Form }) => (
         <div key={id} id={`panel-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={activeTab !== id}>
-          <Form ref={formRefs[id]} isSubmitting={isSubmitting} onScan={(payload) => handleScan(id, payload)} />
+          <Form
+            ref={formRefs[id]}
+            isSubmitting={isProcessing}
+            onScan={(payload) => handleScan(id, payload)}
+            onClear={clearActiveForm}
+          />
         </div>
       ))}
     </section>

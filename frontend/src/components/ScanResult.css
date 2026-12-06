@@ -1,22 +1,240 @@
-.scan-result {
-  margin-top: 20px;
-  padding: 24px;
-  border: 1px solid #d6e1e8;
-  border-radius: 12px;
-  background: #fff;
-  color: #14323f;
-  text-align: left;
+.trust-assessment {
+  min-width: 0;
+  padding: 16px 19px 18px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
-.scan-result h2 { margin: 0 0 12px; }
-.scan-result__chart { margin-top: 24px; }
-.scan-result__chart h3 { text-align: center; }
-.scan-result__hint { margin: 0; font-size: 13px; color: #5d7380; }
-.scan-result dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
-.scan-result dl div { background: #f1f7fa; border-radius: 6px; padding: 12px; }
-.scan-result dt { color: #5d7380; font-size: 13px; }
-.scan-result dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.trust-assessment > h2 {
+  margin: 0 0 2px;
+  color: #526579;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
 
-@media (max-width: 640px) {
-  .scan-result dl { grid-template-columns: 1fr; }
+.trust-assessment__headline {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+  text-align: center;
+}
+
+.trust-assessment__headline {
+  margin-bottom: 10px;
+}
+
+/* Opens the in-app "Report a wrong result" popup (FeedbackDialog.jsx) */
+.trust-assessment__feedback-toggle {
+  display: block;
+  min-height: 44px;
+  margin: 0 auto 14px;
+  padding: 8px 16px;
+  border: 1px solid #a9bac8;
+  border-radius: 8px;
+  background: #fff;
+  color: #176f76;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trust-assessment__feedback-toggle:hover { background: #f1f7f7; }
+
+/* Risk and trust side by side, each with its plain-English meaning */
+.score-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+
+.score-tiles__item {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.score-tiles__item dt { color: var(--ink-strong); font-size: 15px; font-weight: 700; }
+.score-tiles__item dd { margin: 0; }
+.score-tiles__value strong { color: var(--ink-strong); font-size: 28px; font-weight: 800; }
+.score-tiles__value span { margin-left: 2px; color: var(--muted); font-size: 15px; }
+.score-tiles__meaning { color: var(--muted); font-size: 14px; line-height: 1.4; }
+
+@media (max-width: 480px) {
+  .score-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+
+.trust-assessment__headline--threat {
+  color: #b83232;
+}
+
+.trust-assessment__headline--review {
+  color: #9a6800;
+}
+
+.trust-assessment__headline--safe {
+  color: #28714d;
+}
+
+.trust-assessment__gauge {
+  display: flex;
+  justify-content: center;
+}
+
+.class-probabilities {
+  width: min(660px, 100%);
+  margin: -2px auto 0;
+}
+
+.class-probabilities__bar {
+  display: flex;
+  height: 15px;
+  overflow: hidden;
+  border: 1px solid #dfe6ed;
+  border-radius: 10px;
+  background: #e7edf3;
+}
+
+.class-probabilities__segment {
+  display: block;
+  min-width: 0;
+}
+
+.class-probabilities__segment--threat {
+  background: #c83d3d;
+}
+
+.class-probabilities__segment--safe {
+  background: #258f78;
+}
+
+.class-probabilities__labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  color: #334155;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.class-probabilities__labels > span:last-child {
+  text-align: right;
+}
+
+.class-probabilities__caption {
+  margin: 4px 0 0;
+  color: #526579;
+  font-size: 12px;
+  text-align: center;
+}
+
+.trust-assessment__disclaimer {
+  margin: 8px 0 0;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.trust-assessment__link {
+  display: grid;
+  gap: 3px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px solid #edc884;
+  border-radius: 7px;
+  background: #fff8e9;
+  color: #57400e;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.trust-assessment__link span {
+  color: #705100;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trust-assessment__calculation {
+  margin-top: 9px;
+  color: #334155;
+  font-size: 14px;
+}
+
+.trust-assessment__calculation summary {
+  width: fit-content;
+  color: #176f76;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trust-assessment__calculation p {
+  margin: 8px 0 0;
+  line-height: 1.45;
+}
+
+.trust-assessment__warning {
+  margin-top: 12px;
+  padding: 9px 13px;
+  border-radius: 7px;
+  background: #fff3d4;
+  color: #705100;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.trust-assessment__action {
+  margin-top: 10px;
+  padding: 12px 16px 14px;
+  border-radius: 10px;
+  background: #d8e6f8;
+  color: #25364b;
+  font-size: 15px;
+}
+
+.trust-assessment__action strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #2f5670;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+@media (max-width: 680px) {
+  .trust-assessment__headline {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 420px) {
+  .trust-assessment {
+    padding: 14px;
+  }
+
+  .trust-assessment__gauge {
+    justify-content: center;
+  }
+
+  .trust-assessment__headline {
+    font-size: 21px;
+  }
+
+  .trust-assessment__feedback-toggle {
+    width: 100%;
+  }
+
+  .class-probabilities__labels {
+    font-size: 13px;
+  }
 }

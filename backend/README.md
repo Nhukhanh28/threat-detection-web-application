@@ -4,10 +4,10 @@ FastAPI service for email, SMS, Android, and Windows PE threat predictions. It v
 
 ## Quick start
 
-In VS Code, open **Terminal → New Terminal**. From the repository root, activate your backend environment and change to the `backend` directory. Use `.venv-backend` instead if you created the fresh environment in [Install](#install):
+In VS Code, open **Terminal → New Terminal**. From the repository root, activate the Python 3.12 backend environment created in [Install](#install):
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+.\.venv-backend\Scripts\Activate.ps1
 Set-Location backend
 
 # Start FastAPI with automatic reload when Python files are saved
@@ -16,7 +16,7 @@ python -m uvicorn app.main:app --reload
 
 If your terminal prompt already starts with the environment name and ends in `\backend>`, both setup commands are already done; just run the Uvicorn command.
 
-Leave that terminal running. Open [hdocs](http://127.0.0.1:8000/docs) in a browser to try the endpoints. Use a second terminal if you want to run cttp://127.0.0.1:8000/ommand-line requests while the server is active. Press `Ctrl+C` in the server terminal to stop it. If port 8000 is already in use, stop the other server process or choose another port with `--port 8001`.
+Leave that terminal running. Open [Swagger UI](http://127.0.0.1:8000/docs) in a browser to try the endpoints. Use a second terminal for command-line requests while the server is active. Press `Ctrl+C` in the server terminal to stop it. If port 8000 is already in use, stop the other server process or choose another port with `--port 8001`.
 
 The command is `python -m uvicorn app.main:app --reload`:
 
@@ -31,6 +31,26 @@ The command is `python -m uvicorn app.main:app --reload`:
 - PowerShell on Windows for the commands below.
 
 If the backend is already running in your existing environment, you can install only the test dependencies as described in [Testing](#testing). Do not install the full `requirements.txt` into the repository's existing Python 3.11 environment; some pinned ML package versions are not available for it.
+
+### Reproducing the model runtime
+
+The checked-in scikit-learn artifacts are normalized to scikit-learn 1.9.1, and the XGBoost artifacts record version 3.2.0. These versions are pinned in `requirements.txt`; using different versions can produce model-loading warnings or incompatible predictions. The root `environment.yml` defines the Python 3.12 training/runtime environment and installs the same pinned requirements.
+
+To reproduce the Conda environment from the repository root, run:
+
+```powershell
+conda env create -f environment.yml
+conda activate cos30049
+python -m pip install -r backend\requirements-test.txt
+```
+
+Or follow [Install](#install) to create the equivalent virtual environment. Verify the runtime from the activated environment:
+
+```powershell
+python -c "import sklearn, xgboost; print('scikit-learn', sklearn.__version__); print('xgboost', xgboost.__version__)"
+```
+
+Use this environment for model training scripts and notebooks as well as API serving. Select the `cos30049` Conda environment or `.venv-backend` as the notebook kernel before training, and keep estimator artifacts with the pinned dependency versions used to create them.
 
 ## Install
 
@@ -97,9 +117,11 @@ In Swagger UI, expand an endpoint, select **Try it out**, enter the JSON request
 | `POST` | `/api/predict/email` | Classify an email |
 | `POST` | `/api/predict/sms` | Classify an SMS |
 | `POST` | `/api/predict/malware/file` | Automatically classify a PE `.exe` or Android/PE CSV/JSON feature file |
+| `POST` | `/api/predict/malware/batch` | Scan up to 20 files at once; each `.exe`, CSV row or JSON list item is one scan |
 | `GET` | `/api/features/{channel}` | List loaded feature names for `android` or `pe` |
 | `GET` | `/api/history` | List recent prediction records |
 | `GET` | `/api/history/stats` | Count history records by channel and label |
+| `GET` | `/api/history/dashboard` | Dashboard summary: today vs. same time yesterday, threat distribution, 24 hourly buckets, recent scans |
 | `DELETE` | `/api/history/{scan_id}` | Delete one history record |
 
 ### Example request bodies
@@ -143,11 +165,35 @@ The single malware file endpoint accepts multipart form data with a `file` field
 
 All uploads have a 25 MB limit. Optional `sender` and `receivedAt` fields are recorded as scan-history context; they are not model inputs. Older per-channel JSON prediction routes remain available for compatibility but are hidden from Swagger UI.
 
+### Batch upload
+
+`POST /api/predict/malware/batch` accepts multipart form data with one or more `files` fields (at most 20) plus the same optional `sender` and `receivedAt` fields. Each file follows the single-file rules above, except that a CSV may contain up to 200 data rows and a JSON file may contain a list of up to 200 `{"features": {...}}` objects. Every `.exe`, CSV row and JSON list item becomes one scan and is saved to history (CSV previews include the row number).
+
+A file or row that fails does not stop the rest of the batch: it appears in `items` with `ok: false` and an `error` message. The response also gives `total`, `succeeded`, `failed` and `label_counts` for a summary chart.
+
 ### Prediction response
 
-Successful predictions include the stored history `id`, channel, label, confidence and threat scores, trust score, automated action, model votes, and class probabilities. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
+Successful predictions include an opaque UUID `id`, channel, label, confidence and threat scores, risk score, trust score, model agreement, automated action, model votes, class probabilities and the top contributing features. Malware responses can also include a category, candidate label, and unknown feature names. For PE predictions, `label: "uncertain"` means the model's candidate is below the confidence required for an automated decision; `candidate_label` and `class_probabilities` show the model's lean.
 
-`trust_score` is on a 0–100 scale, with higher meaning safer. PE malware scoring uses a `0.70` malware threshold, while the `0.85` confidence threshold controls whether the result is automatically passed/blocked or sent for human review. The malware threshold is configured in `app/config.py`.
+This is a single-user demo and does not authenticate users or provide owner-scoped access. History endpoints expose scan summaries but no submitted message/file content. Text-scan explanations in saved reports redact source words and spans while retaining contribution values; the immediate scan response still includes the full explanations for the current report. Summaries expire after 24 hours and are purged at startup and on database-backed requests. Existing stored previews are redacted during startup migration.
+
+Scores are on a 0–100 scale:
+
+- `risk_score`: how dangerous the input looks, `P(harmful) × 100`. Higher means more dangerous.
+- `trust_score`: how far the verdict can be trusted. It is the ensemble's confidence in the chosen label, reduced when the models disagree: `trust = 100 × confidence × (0.5 + 0.5 × agreement)`, where `agreement` is the weighted share of models that voted for the final label. With all models agreeing, trust equals confidence; if every model disagrees, it is halved. The formula is in `app/services/scoring.py`.
+
+A scan whose trust score is below 85 (the `0.85` confidence threshold) is sent for human review instead of being passed or blocked automatically. PE malware scoring also uses a `0.70` malware threshold. Both thresholds are configured in `app/config.py`.
+
+### Top contributing features
+
+Every immediate prediction response includes `top_features`: up to 10 features (set by `EXPLAIN_TOP_K` in `app/config.py`) ranked by how strongly they pushed this result, for the explainability chart. Each item has `feature`, a readable `display_name`, the input `value`, a signed `contribution` (positive pushes towards the harmful class) and `direction` (`threat` or `safe`). In saved email/SMS reports, source terms are replaced with generic labels so the contribution chart and history signal counts work without retaining words from the message. `explained_by` names the model used:
+
+- **Email and SMS:** the TF-IDF linear model (Logistic Regression for email, Linear SVM for SMS); contribution = TF-IDF weight × model coefficient. Terms are the cleaned words the model sees, with link, money and number placeholders shown as `[link]`, `[money amount]` and `[number]`. DistilBERT is not explained directly because that would be too slow per request.
+- **Android and PE:** the XGBoost model's per-prediction contributions (TreeSHAP, in log-odds). For PE, a feature with `value: 0` means the import is absent, and its absence still affects the score.
+
+If the explaining model fails to load, predictions still work and `top_features` is empty.
+
+Email and SMS responses also include `highlights` and `indicators`. A highlight maps a contributing text feature to one or more matching spans in the submitted text and includes `field`, `start`, `end`, `text`, `feature`, `direction` and `contribution`. Offsets are zero-based, end-exclusive Python string positions, relative to the indicated validated `text`, `subject` or `body` field (surrounding whitespace is trimmed by request validation). URL, money and number model tokens map back to their original source spans. `indicators` are deterministic rule matches (currently URLs, urgency language, credential/account requests and prize/money offers); each includes a `code`, `label`, `severity`, `field`, `start`, `end` and `text`. These are signals for review, not verdicts. Malware predictions return empty arrays for both fields.
 
 The `action_status` is one of `AUTOMATED_PASS`, `AUTOMATED_BLOCK`, or `FLAGGED_FOR_HUMAN_REVIEW`. Treat model output as a detection result for review, not as a guarantee that a message or file is safe.
 
@@ -171,6 +217,7 @@ Model files are local artifacts under `models/`. If an artifact is missing or ca
 ## Configuration and data
 
 - **History database:** SQLite at `backend/scans.db` by default. Set `DATABASE_URL` before starting the server to use another SQLAlchemy database URL.
+  On startup the app adds any new nullable columns (such as `risk_score`, `trust_score` and `action_status`) to an existing `scans` table, so older `scans.db` files keep working without being deleted.
 - **CORS:** `ALLOWED_ORIGINS` is a comma-separated environment variable; it defaults to `http://localhost:5173`.
 - **Model paths, ensemble weights, and confidence threshold:** configured in `app/config.py`.
 - **Input and response validation:** defined in `app/schemas.py`.
@@ -186,7 +233,7 @@ Keep local model artifacts and databases in their expected locations, and do not
 - `app/services/`: text preprocessing, model loading, malware inference, and ensemble logic.
 - `app/db.py` and `app/orm.py`: database engine, request sessions, and SQLAlchemy scan-history model.
 - `models/`: local serialized model artifacts.
-- `tests/`: API and schema tests.
+- `tests/`: unit, integration, system, acceptance, security and performance tests (see Testing).
 
 ## Where to write backend code
 
@@ -225,14 +272,49 @@ python -m pip install -r requirements-test.txt
 python -m pytest
 ```
 
-The test files cover:
+The tests use an in-memory database and small stand-in models (`tests/stand_in_models.py`), so they run in seconds and never touch `scans.db`. Expected result: every test passes; real-model tests are skipped unless requested.
 
-- `tests/test_schemas.py`: request-model validation and cleanup.
-- `tests/test_api.py`: FastAPI request handling and prediction history persistence, using deterministic mocked inference.
-- `tests/conftest.py`: an isolated in-memory SQLite database for each API test.
-- `scripts/test_load_smoke.py`: loading and running saved model artifacts.
+### Test levels
 
-The API tests do not measure model accuracy. Evaluate accuracy separately with labeled examples and metrics such as precision, recall, and F1. Saved scikit-learn artifacts may emit a version-mismatch warning if they were trained with a different scikit-learn version; the smoke test passing does not prove prediction quality.
+Tests are grouped into the four levels of functional testing. Run one level with `-m`:
+
+| Command | Level | What it covers |
+|---|---|---|
+| `python -m pytest -m unit` | Unit | One function or class on its own: schemas, scoring, preprocessing, explainers, language check. |
+| `python -m pytest -m integration` | Integration | API routes working with the database and services (every test that uses the `client` fixture). |
+| `python -m pytest -m system` | System | Complete workflows: scan, reopen, report, delete and 24-hour expiry (`test_scan_lifecycle.py`). |
+| `python -m pytest -m acceptance` | Acceptance | User stories, such as "check a suspicious SMS" (`test_acceptance.py`). |
+
+Non-functional tests have their own markers: `-m security` (`test_security.py`) and `-m performance` (`test_performance.py`).
+
+`tests/conftest.py` tags each existing test as `unit` or `integration` automatically; new system and acceptance files set their level with `pytestmark`.
+
+### Test design techniques
+
+- **Equivalence partitioning and boundary values:** `test_input_boundaries.py` (text lengths, feature counts, upload size, History filters, 24-hour retention, language-check thresholds).
+- **Decision table:** `test_recommendation_decision_table.py` (when a scan is blocked, allowed or sent for human review).
+- **State transitions:** `test_scan_lifecycle.py` (saved, reported, deleted, expired).
+- **Error guessing:** invalid files, injection strings and empty feature rows in the files above.
+
+Test IDs (such as `BV-12` or `DT-03`) appear in the test names and match the test-case table in the project report.
+
+### Real models
+
+`test_real_models.py` loads the real files from `models/` and checks known examples, the result contract, deterministic output and harmless formatting changes. It is slow, so it runs only when asked:
+
+```powershell
+python -m pytest -m model --run-models
+```
+
+### HTML test report
+
+```powershell
+python -m pytest --html="$HOME\Downloads\test-report.html" --self-contained-html
+```
+
+Open the file in a browser to see every test with its result and duration. It is saved outside the repository so it is not committed by mistake.
+
+The tests check how the application handles results, not how accurate the models are. Model accuracy (precision, recall, F1) was measured in Assignment 2. Use the pinned runtime above to avoid scikit-learn and XGBoost serialization-version warnings.
 
 ## Common issues
 

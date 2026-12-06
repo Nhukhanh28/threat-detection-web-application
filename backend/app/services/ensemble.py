@@ -4,6 +4,7 @@ from typing import Any, Callable
 import numpy as np
 
 from app.config import CONFIDENCE_THRESHOLD, ENSEMBLES
+from app.services.scoring import member_agreement, risk_score, trust_fraction, trust_score
 
 STATUS_PASS = "AUTOMATED_PASS"
 STATUS_BLOCK = "AUTOMATED_BLOCK"
@@ -74,7 +75,9 @@ class SoftVotingEnsemble:
         confidence = float(avg[best])
         threat = float(avg[1])
 
-        if confidence < self.threshold:
+        # Trust = confidence in the verdict, reduced when members disagree (see scoring.py)
+        agreement = member_agreement(probs, weights, best, self.positive_threshold)
+        if trust_fraction(confidence, agreement) < self.threshold:
             status = STATUS_REVIEW
         else:
             status = STATUS_BLOCK if best == 1 else STATUS_PASS
@@ -95,7 +98,9 @@ class SoftVotingEnsemble:
             "candidate_label": self.class_names[candidate],
             "confidence": round(confidence, 4),
             "threat_score": round(threat, 4),
-            "trust_score": round((1 - threat) * 100),
+            "risk_score": risk_score(threat),
+            "trust_score": trust_score(confidence, agreement),
+            "agreement": round(agreement, 4),
             "action_status": status,
             "models_agree": len({int(p.argmax()) for p in probs}) == 1,
             "models": votes,

@@ -1,0 +1,414 @@
+/* Shared chart styles (donut, activity line, top features). */
+.chart-empty {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend i {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.chart-tooltip {
+  position: absolute;
+  transform: translateX(-50%);
+  background: #17303f;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(23, 48, 63, 0.2);
+  z-index: 5;
+}
+
+/* Donut */
+.donut {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.donut__svg {
+  width: 200px;
+  height: 200px;
+  flex: none;
+  overflow: visible;
+}
+
+.donut__slice {
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.15s;
+  outline: none;
+}
+
+/* Hover/focus grows the slice; the others fade (D3 sets these classes) */
+.donut__slice--active { transform: scale(1.06); }
+.donut__slice--dim { opacity: 0.35; }
+.donut__slice:focus-visible { stroke: #7fb4d1; stroke-width: 3; }
+
+.donut__side {
+  flex: 1;
+  min-width: 180px;
+}
+
+.donut__hint {
+  margin: 6px 10px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.donut__value {
+  font-size: 38px;
+  font-weight: 700;
+  fill: var(--ink-strong);
+}
+
+.donut__label {
+  font-size: 14px;
+  fill: var(--muted);
+}
+
+.donut__legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.donut__legend-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.donut__legend-item--active {
+  background: var(--surface-muted);
+}
+
+.donut__legend-item:focus-visible { outline: 3px solid #7fb4d1; outline-offset: 1px; }
+
+/* Hidden categories stay in the legend so they can be switched back on */
+.donut__legend-item--off { color: var(--muted); }
+.donut__legend-item--off .donut__swatch { opacity: 0.3; }
+.donut__legend-item--off .donut__name { text-decoration: line-through; }
+
+.donut__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.donut__share {
+  font-weight: 600;
+}
+
+/* Activity line chart */
+.activity {
+  position: relative;
+  width: 100%;
+}
+
+.activity__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.activity__hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Legend entries double as on/off switches for each line */
+.chart-legend__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chart-legend__toggle:hover { border-color: var(--border); }
+.chart-legend__toggle:focus-visible { outline: 3px solid #7fb4d1; outline-offset: 1px; }
+.chart-legend__toggle i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+.chart-legend__toggle--off { opacity: 0.45; text-decoration: line-through; }
+
+.activity__plot {
+  position: relative;
+}
+
+.activity__svg {
+  display: block;
+  border-radius: 6px;
+}
+
+/* Clicking or dragging focuses the chart too; only keyboard focus needs a visible ring */
+.activity__svg:focus { outline: none; }
+.activity__svg:focus-visible { outline: 3px solid #7fb4d1; outline-offset: 2px; }
+
+.activity__grid {
+  stroke: #e3eaf0;
+  stroke-dasharray: 4 4;
+}
+
+.activity__tick,
+.activity__x-axis text,
+.activity__y-axis text {
+  font-size: 13px;
+  fill: var(--muted);
+}
+
+.activity__area { stroke: none; }
+
+/* D3 brush: drag across the plot to zoom into a time range */
+.activity__brush .overlay { cursor: crosshair; }
+.activity__brush .selection { fill: var(--chart-scans); fill-opacity: 0.12; stroke: var(--chart-scans); }
+
+.activity__line {
+  fill: none;
+  stroke-width: 2.4;
+}
+
+.activity__guide {
+  stroke: #9fb3c2;
+  stroke-dasharray: 3 3;
+}
+
+/* Top features (Chart 3) */
+.features {
+  margin-top: 24px;
+}
+
+.features__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.features__head h3 {
+  font-size: 18px;
+}
+
+.features__sub {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 4px;
+  max-width: 520px;
+}
+
+.features__controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.segmented__btn {
+  border: 0;
+  background: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.segmented__btn--on {
+  background: var(--surface);
+  color: var(--ink-strong);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+.features__limit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.features__limit select {
+  font: inherit;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .donut {
+    justify-content: center;
+  }
+}
+
+/* Risk score half-gauge */
+.risk-gauge {
+  position: relative;
+  width: min(260px, 100%);
+  height: 150px;
+  margin: 0 auto 12px;
+  text-align: center;
+}
+
+.risk-gauge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.risk-gauge__track,
+.risk-gauge__value {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: butt;
+}
+
+.risk-gauge__track {
+  stroke: #d7e4f6;
+}
+
+.risk-gauge--threat .risk-gauge__value {
+  stroke: #c83d3d;
+}
+
+.risk-gauge--review .risk-gauge__value {
+  stroke: #d39b35;
+}
+
+.risk-gauge--safe .risk-gauge__value {
+  stroke: #2e9e5b;
+}
+
+.risk-gauge__number {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  width: 100%;
+  color: #202b3c;
+  font-size: 25px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.risk-gauge--threat .risk-gauge__number {
+  color: #b83232;
+}
+
+.risk-gauge--review .risk-gauge__number {
+  color: #9a6800;
+}
+
+.risk-gauge--safe .risk-gauge__number {
+  color: #28714d;
+}
+
+.risk-gauge__label {
+  position: absolute;
+  top: 85px;
+  left: 0;
+  width: 100%;
+  color: #61758d;
+  font-size: 13px;
+}
+
+.risk-gauge__range {
+  position: absolute;
+  right: 3px;
+  bottom: 0;
+  left: 3px;
+  display: flex;
+  justify-content: space-between;
+  color: #61758d;
+  font-size: 12px;
+}
+
+/* Download a chart as PNG or SVG (ChartDownload.jsx) */
+.chart-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chart-download__label { margin-right: 2px; }
+
+.chart-download__btn {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chart-download__btn:hover { background: var(--surface-muted); }
+.chart-download__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chart-download__error { color: #a8322a; }
+.chart-download__status { color: var(--good); font-weight: 600; }
+.chart-download__status:empty { display: none; }
+
+/* Phones: 44px-tall touch targets */
+@media (max-width: 640px) {
+  .chart-download__btn { min-width: 44px; min-height: 44px; }
+}
+
+@media print {
+  .chart-download { display: none; }
+}

@@ -1,0 +1,318 @@
+.dash__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dash__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.dash__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px rgba(46, 158, 91, 0.18);
+}
+
+.dash__dot--off {
+  background: var(--bad);
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.18);
+}
+
+/* Summary cards: 4 across on desktop, 2 on tablet, 1 on mobile */
+.dash__cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.stat__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.stat__icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--chart-phishing);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stat__title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.stat__title small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stat__value {
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--ink-strong);
+  margin: 16px 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__change {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.stat__change--good span:first-child,
+.stat__change--good {
+  color: var(--good);
+}
+
+.stat__change--bad {
+  color: var(--bad);
+}
+
+/* Charts row: donut narrower, line chart wider (Figma) */
+.dash__charts {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 20px;
+}
+
+.dash__chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pill {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Recent scan feed */
+.feed__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  table-layout: fixed;
+}
+
+.feed__table th {
+  background: #d6e4f1;
+  color: var(--ink);
+  text-align: left;
+  font-weight: 600;
+  padding: 12px 16px;
+}
+
+/* Six columns: Time, Type, Result, Risk, Decision, View report */
+.feed__table th:nth-child(1) { width: 11%; }
+.feed__table th:nth-child(2) { width: 12%; }
+.feed__table th:nth-child(3) { width: 19%; }
+.feed__table th:nth-child(4) { width: 22%; }
+.feed__table th:nth-child(5) { width: 17%; }
+.feed__table th:nth-child(6) { width: 19%; }
+
+.feed__table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.feed__risk {
+  --risk-color: #2e7d46;
+  display: grid;
+  gap: 4px;
+}
+
+.feed__risk--moderate { --risk-color: #c27a17; }
+.feed__risk--high { --risk-color: #c0392b; }
+
+.feed__risk-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.feed__risk-row strong {
+  min-width: 2.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.feed__risk-track {
+  flex: 1;
+  max-width: 140px;
+  height: 8px;
+  border-radius: 999px;
+  background: #e6ebf0;
+  overflow: hidden;
+}
+
+.feed__risk-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--risk-color);
+}
+
+.feed__risk-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.feed__action {
+  text-align: right;
+}
+
+.feed__action .btn-quiet {
+  white-space: nowrap;
+}
+
+.feed__action .btn-quiet:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.feed__row--new {
+  animation: feed-flash 2.4s ease-out;
+}
+
+@keyframes feed-flash {
+  from { background: #fff4d6; }
+  to { background: transparent; }
+}
+
+/* First-visit placeholders (DonutPlaceholder, ActivityPlaceholder, FeedPlaceholderRows) */
+.dash__placeholder-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dash__placeholder-toolbar {
+  justify-content: flex-start;
+}
+
+.feed__row--placeholder td {
+  height: 76px; /* same as a loaded row */
+}
+
+/* The comparison with yesterday takes two lines in the four-column layout */
+.dash__placeholder-change {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 3px 0 4px;
+}
+
+@media (max-width: 1200px) {
+  .dash__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash__charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Mobile: the feed table turns into one card per scan */
+@media (max-width: 640px) {
+  /* Phone layout wraps the chart legends onto more lines */
+  .dash__placeholder-toolbar .skeleton:not(:last-child) { height: 44px !important; } /* touch-size toggles */
+  .dash__placeholder-toolbar { min-height: 118px; align-content: flex-start; }
+  .dash__placeholder-lines { min-height: 221px; justify-content: center; }
+  .feed__row--placeholder { min-height: 260px; } /* same as a loaded scan card */
+  .feed__row--placeholder td { height: auto; }
+  .dash__placeholder-change .skeleton + .skeleton { display: none; }
+  .dash__cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .stat__value {
+    font-size: 30px;
+    margin: 10px 0 4px;
+  }
+
+  .feed__table thead {
+    display: none;
+  }
+
+  .feed__table,
+  .feed__table tbody,
+  .feed__table tr,
+  .feed__table td {
+    display: block;
+    width: 100%;
+  }
+
+  .feed__table tr {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+
+  .feed__table td {
+    border: 0;
+    padding: 4px 0;
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: 8px;
+  }
+
+  .feed__table td > * {
+    justify-self: start;
+  }
+
+  .feed__table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .feed__risk {
+    width: 100%;
+  }
+
+  /* The button has no label in front of it on mobile */
+  .feed__table td.feed__action {
+    display: block;
+    padding-top: 8px;
+    text-align: left;
+  }
+
+  .feed__table td.feed__action::before {
+    content: none;
+  }
+}

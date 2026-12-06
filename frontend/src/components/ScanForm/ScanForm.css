@@ -6,7 +6,7 @@
   --muted: #5d7380;
   --tab-bg: #e3edf5;
   --danger: #c0392b;
-  --amber: #b7791f;
+  --amber: #8a5a12; /* darker amber: 4.5:1 or more on white, so warnings stay readable */
   background: #fff;
   border-radius: 14px;
   padding: 28px 36px 32px;
@@ -31,28 +31,31 @@
 
 /* form layout */
 .scan-form__form { display: flex; flex-direction: column; gap: 20px; }
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.row > .field { width: 100%; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .scan-form { padding: 20px; } }
 
 /* fields */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field__label { font-size: 17px; font-weight: 600; }
 .field__optional { font-weight: 400; color: var(--muted); font-size: 14px; }
+.field__required { font-weight: 400; color: var(--muted); font-size: 14px; }
 .field input:not([type='file']), .field textarea, .field select {
-  width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; color: var(--ink);
+  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--ink);
   border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; background: #fff;
 }
-.field textarea { resize: vertical; min-height: 200px; padding-bottom: 28px; }
+.field textarea { resize: vertical; min-height: 200px; }
+@media (max-width: 640px) { .field textarea { min-height: 170px; } }
 .field input:focus, .field textarea:focus, .field select:focus { outline: 3px solid #7fb4d1; outline-offset: 1px; }
 .field--invalid input, .field--invalid textarea, .field--invalid select { border-color: var(--danger); }
-.field__hint { margin: 0; font-size: 13px; color: var(--muted); }
-.field__error { margin: 0; font-size: 13px; color: var(--danger); }
-.field__warn { margin: 0; font-size: 13px; color: var(--amber); }
-
-.textarea-wrap { position: relative; }
-.counter { position: absolute; right: 12px; bottom: 8px; font-size: 12px; color: var(--muted); pointer-events: none; }
-.counter--warn { color: var(--amber); font-weight: 600; }
-.counter--over { color: var(--danger); font-weight: 600; }
+.field__hint { margin: 0; font-size: 14px; color: var(--muted); }
+.field__error { margin: 0; font-size: 14px; color: var(--danger); }
+.field__warn { margin: 0; font-size: 14px; color: var(--amber); }
+/* Not-English notice: bold so it is noticed (it never blocks the scan) */
+.field__notice { font-weight: 600; }
+.field-counter { align-self: flex-end; font-size: 13px; color: var(--muted); }
+.field-counter--warn { color: var(--amber); font-weight: 600; }
+.field-counter--over { color: var(--danger); font-weight: 600; }
 
 .file-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .file-row__name { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
@@ -64,8 +67,30 @@
 .file-dropzone--active { background: #eaf6fb; border-color: var(--primary); border-style: solid; }
 .file-dropzone__icon { width: 48px; height: 48px; fill: none; stroke: #087f75; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 8px; }
 .file-dropzone__browse { font-size: 14px; font-weight: 600; }
+.file-dropzone__support { max-width: 46ch; margin-top: 6px; font-size: 14px; color: var(--muted); } /* EXE vs CSV/JSON help line */
 .file-row__selected { justify-content: space-between; background: #eff8fc; border-radius: 6px; padding: 12px 14px; }
 .file-row__selected .file-row__name { flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+
+/* chosen file card used by FileField (icon, name, size, remove) */
+.file-card {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 32px; align-items: center; gap: 14px;
+  background: #eff8fc; border-radius: 6px; padding: 10px 14px;
+}
+.file-card__icon {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: #fff;
+}
+.file-card__icon svg, .file-card__remove svg {
+  width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.file-card__name { display: grid; gap: 2px; min-width: 0; font-size: 14px; }
+.file-card__name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-card__name span { color: var(--muted); font-size: 13px; }
+.file-card__remove {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 6px; background: none; cursor: pointer;
+}
+.file-card__remove:hover { background: #dde9f5; }
+.file-card__remove:focus-visible { outline: 3px solid #7fb4d1; outline-offset: 2px; }
 
 /* buttons */
 .btn { font: inherit; font-weight: 600; border-radius: 6px; cursor: pointer; padding: 12px 20px; border: 1px solid transparent; }
@@ -73,8 +98,12 @@
 .btn--primary:hover:not(:disabled) { background: var(--primary-dark); }
 .btn--primary:disabled { opacity: .75; cursor: progress; }
 .btn--secondary { background: var(--tab-bg); color: var(--ink); border-color: var(--border); }
+.btn--secondary:disabled { cursor: not-allowed; opacity: .6; }
+.btn--secondary:hover:not(:disabled) { background: #d5e5ee; border-color: var(--primary); }
+.scan-form__actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.scan-form__clear { min-width: 80px; padding: 12px 16px; }
 .btn--block { width: 100%; }
-.link-btn { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; align-self: flex-start; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; align-self: flex-start; }
 
 .spinner {
   width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
@@ -87,3 +116,11 @@
 .banner--info { background: #e5f2f4; color: #0f4c5c; }
 .banner__icon { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; flex: none; }
 .banner--error { background: #fdecea; color: #8a1f14; justify-content: space-between; margin-bottom: 20px; }
+
+/* File tab: the "Not supported" line inside the info box under the form (FileForm.jsx) */
+.upload-types__no {
+  display: block;
+  margin-top: 4px;
+  color: var(--warn);
+  font-weight: 600;
+}

@@ -92,3 +92,31 @@ test('email scan submits JSON to its prediction endpoint', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test('SMS scan includes optional sender and received date in its request', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestUrl;
+  let requestOptions;
+  globalThis.fetch = async (url, options) => {
+    requestUrl = url;
+    requestOptions = options;
+    return { ok: true, status: 200, json: async () => ({ channel: 'sms' }) };
+  };
+
+  try {
+    await submitScan('sms', {
+      message: 'Your package is waiting.',
+      sender: 'Delivery Support',
+      receivedAt: '2026-11-27T10:24',
+    });
+
+    assert.equal(requestUrl, '/api/predict/sms');
+    assert.deepEqual(JSON.parse(requestOptions.body), {
+      text: 'Your package is waiting.',
+      sender: 'Delivery Support',
+      receivedAt: '2026-11-27T10:24',
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

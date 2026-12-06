@@ -1,1 +1,0 @@
-Connection successful! Ready for Assignment 2 execution.

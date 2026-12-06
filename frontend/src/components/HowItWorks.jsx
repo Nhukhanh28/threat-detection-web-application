@@ -1,8 +1,8 @@
 export default function HowItWorks() {
   const steps = [
-    { title: 'Submit', description: 'Paste a message, enter the sender, or upload a file.' },
-    { title: 'Analyze', description: 'Our models check for phishing and malware indicators.' },
-    { title: 'Get results', description: 'Review the risk level, probabilities, and recommended action.' },
+    { title: 'Submit', description: 'Enter an email body or SMS message, add optional sender details, or upload a supported file.' },
+    { title: 'Analyze', description: 'Our models check messages and file features for phishing, spam, and malware indicators.' },
+    { title: 'Get results', description: 'Review the assessment, class probabilities, model signals, and recommended action.' },
   ];
 
   return (

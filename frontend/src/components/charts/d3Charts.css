@@ -1,0 +1,189 @@
+/* D3 charts on the Detection Report: model votes and malware family. */
+.votes-chart,
+.family-chart {
+  position: relative; /* anchors the .chart-tooltip */
+  min-width: 0;
+  margin: 0;
+}
+
+.votes-chart__svg,
+.family-chart__svg {
+  display: block;
+  overflow: visible;
+  font: 12px var(--sans);
+}
+
+.votes-chart__axis text,
+.family-chart__axis text { fill: var(--muted); font-size: 12px; }
+.votes-chart__axis path,
+.votes-chart__axis line,
+.family-chart__axis path,
+.family-chart__axis line { stroke: var(--border); }
+
+/* Bars take each model's own colour (lib/modelColors.js); the ensemble also gets an outline */
+.votes-chart__bar--ensemble { stroke: var(--ink-strong); stroke-width: 1.5; }
+
+/* Outcome zones: faint tints with a text label, so colour is never the only cue */
+.votes-chart__zone--allowed rect { fill: #e8f5ec; }
+.votes-chart__zone--review rect { fill: #fdf3e1; }
+.votes-chart__zone--blocked rect { fill: #fbe9e7; }
+.votes-chart__zone-label { fill: var(--muted); font-size: 12px; font-weight: 600; }
+.votes-chart__zone--blocked .votes-chart__zone-label { fill: #a8322a; }
+.votes-chart__zone--allowed .votes-chart__zone-label { fill: #2e7d46; }
+.votes-chart__zone--review .votes-chart__zone-label { fill: #8a5a10; }
+
+.votes-chart__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.votes-chart__key-item::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 2px;
+  vertical-align: -1px;
+  content: '';
+}
+
+.votes-chart__key-item--allowed::before { background: #e8f5ec; }
+.votes-chart__key-item--review::before { background: #fdf3e1; }
+.votes-chart__key-item--blocked::before { background: #fbe9e7; }
+
+.votes-chart__note { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+.votes-chart__value,
+.family-chart__value { fill: var(--ink); font-size: 13px; font-weight: 600; }
+
+.votes-chart__label text { text-anchor: end; }
+.votes-chart__name { fill: var(--ink-strong); font-size: 14px; font-weight: 600; }
+.votes-chart__weight { fill: var(--muted); font-size: 12px; }
+
+
+.family-chart__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.family-chart__bar { fill: #9bb7c4; }
+.family-chart__bar--predicted { fill: var(--chart-threat-bar); }
+.family-chart__name { fill: var(--ink); font-size: 13px; }
+.family-chart__name--predicted { font-weight: 700; }
+
+/* Invisible hover/focus targets; the outline shows keyboard focus */
+.votes-chart__hit,
+.family-chart__hit {
+  fill: transparent;
+  cursor: default;
+  outline: none;
+}
+
+.votes-chart__hit:focus-visible,
+.family-chart__hit:focus-visible {
+  stroke: #7fb4d1;
+  stroke-width: 2;
+}
+
+.votes-chart .chart-tooltip,
+.family-chart .chart-tooltip { transform: none; } /* left is already clamped inside the chart */
+
+/* Top contributing features (diverging bars, D3) */
+.features-d3 {
+  position: relative; /* anchors the .chart-tooltip */
+  min-width: 0;
+  margin: 0;
+}
+
+.features-d3__svg {
+  display: block;
+  overflow: visible;
+  font: 12px var(--sans);
+}
+
+.features-d3__head { fill: var(--muted); font-size: 13px; }
+.features-d3__zero { stroke: var(--border-strong, #9aa8b4); stroke-width: 1; }
+.features-d3__name { fill: var(--ink); font-size: 13px; }
+.features-d3__bar--threat { fill: var(--chart-threat-bar); }
+.features-d3__bar--safe { fill: var(--chart-safe-bar); }
+.features-d3__bar--residual { fill: #b9c4cd; }
+.features-d3__value { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.features-d3__value--threat { fill: var(--chart-threat-bar); }
+.features-d3__value--safe { fill: var(--chart-safe-bar); }
+
+.features-d3__hit {
+  fill: transparent;
+  outline: none;
+}
+
+.features-d3__hit:focus-visible {
+  fill: rgba(47, 127, 134, 0.08);
+  stroke: var(--accent, #2f7f86);
+  stroke-width: 2;
+}
+
+.features-d3__row:hover .features-d3__name { font-weight: 600; }
+
+.votes-chart__toolbar { display: flex; justify-content: flex-end; margin-bottom: 2px; }
+.family-chart__actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* History risk timeline (scatter + brush) */
+.timeline { display: grid; gap: 8px; }
+.timeline__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.timeline__title { margin: 0; font-size: 17px; }
+.timeline__sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.timeline__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--ink); }
+.timeline__legend li { display: inline-flex; align-items: center; gap: 6px; }
+.timeline__count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.timeline__plot { position: relative; min-width: 0; }
+/* First visit: a placeholder over the empty chart area until the points arrive */
+.timeline__placeholder { position: absolute; inset: 0; }
+.timeline__svg { display: block; overflow: visible; font: 11px var(--sans); }
+.timeline__axis text { fill: var(--muted); font-size: 12px; }
+.timeline__axis path, .timeline__axis line { stroke: var(--border); }
+.timeline__grid line { stroke: #e9eef2; stroke-dasharray: 3 3; }
+.timeline__grid path { display: none; }
+.timeline__ylabel { fill: var(--muted); font-size: 12px; }
+.timeline__point { stroke: #ffffff; stroke-width: 1.2; transition: opacity 0.2s; }
+.timeline__point--dim { opacity: 0.18; }
+.timeline__brush .selection { fill: var(--accent); fill-opacity: 0.12; stroke: var(--accent); }
+.timeline__note { margin: 0; color: var(--muted); font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline__point { transition: none; }
+}
+
+/* Model Info: test-set results dot plot */
+.metrics { position: relative; min-width: 0; margin: 0 0 14px; }
+.metrics__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.metrics__legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; padding: 0; list-style: none; }
+.metrics__legend-item {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+}
+.metrics__legend-item--off { opacity: 0.45; text-decoration: line-through; }
+.metrics__legend-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.metrics__swatch { width: 11px; height: 11px; border-radius: 50%; }
+.metrics__tag { padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+.metrics__plot { position: relative; min-width: 0; }
+.metrics__svg { display: block; overflow: visible; font: 12px var(--sans); }
+.metrics__rule { stroke: #e9eef2; }
+.metrics__metric { fill: var(--ink); font-size: 13px; }
+.metrics__axis text { fill: var(--muted); font-size: 12px; }
+.metrics__axis path, .metrics__axis line { stroke: var(--border); }
+.metrics__axis-label { fill: var(--muted); font-size: 12px; }
+.metrics__dot { stroke: #ffffff; stroke-width: 2; outline: none; }
+.metrics__dot:focus-visible { stroke: var(--ink-strong); stroke-width: 2.5; }

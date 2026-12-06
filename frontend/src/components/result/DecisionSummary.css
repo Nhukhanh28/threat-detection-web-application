@@ -1,0 +1,71 @@
+/* The recommendation box at the top of the Detection Report. Large title, icon and colour,
+   so it is the first thing a user reads (colour is never the only cue: the title says it) */
+.decision-summary {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  margin-top: 4px;
+  padding: 16px 18px;
+  border: 1px solid #d7dee6;
+  border-left-width: 6px;
+  border-radius: 12px;
+  background: #f6f8fa;
+  color: #25364b;
+}
+
+.decision-summary__icon {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.decision-summary__label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.decision-summary__title {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.decision-summary__text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.decision-summary--malware { border-color: #efc5c0; border-left-color: #b83232; background: #fdf1ef; }
+.decision-summary--malware .decision-summary__icon,
+.decision-summary--malware .decision-summary__title { color: #9b261b; }
+.decision-summary--safe { border-color: #c4e3cf; border-left-color: #24683c; background: #eff8f2; }
+.decision-summary--safe .decision-summary__icon,
+.decision-summary--safe .decision-summary__title { color: #24683c; }
+.decision-summary--review { border-color: #f0d9b0; border-left-color: #b77712; background: #fdf6e8; }
+.decision-summary--review .decision-summary__icon,
+.decision-summary--review .decision-summary__title { color: #8a5a12; }
+
+@media (max-width: 480px) {
+  .decision-summary { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; padding: 14px; }
+  .decision-summary__icon { width: 32px; height: 32px; }
+  .decision-summary__title { font-size: 20px; }
+}
+
+@media print {
+  .decision-summary {
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
